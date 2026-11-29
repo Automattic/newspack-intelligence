@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.3] - 2026-11-28
+
 ### Changed
 
 - **The Graph's filters fold away atop its list.** The "Items shared, at least" slider and the type checkboxes sat in a row above the canvas; they now sit in a Filters disclosure, closed at first, at the top of the column beside the canvas, where they stay while an entity is inspected.
