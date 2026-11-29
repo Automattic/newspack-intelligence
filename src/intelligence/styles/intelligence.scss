@@ -567,6 +567,18 @@ $graph-chrome: 340px;
 	}
 }
 
+// The filters folded atop the column, and the list or inspector under them.
+.newspack-intelligence__graph-filters,
+.newspack-intelligence__graph-pane {
+	display: flex;
+	flex-direction: column;
+	gap: base.$space-sm;
+}
+
+.newspack-intelligence__graph-filters > summary {
+	cursor: pointer;
+}
+
 // In the order of typeWords; of 3, 6 and 7, slot 7 is farthest from the rest.
 $type-slots: 1, 2, 4, 5, 8, 7;
 

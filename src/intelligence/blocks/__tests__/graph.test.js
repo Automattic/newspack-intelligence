@@ -1031,6 +1031,48 @@ describe( 'the inspector', () => {
 	} );
 } );
 
+describe( 'its filters', () => {
+	const filters = () => screen.getByText( 'Filters' ).closest( 'details' );
+
+	it( 'fold shut atop the list beside the canvas, the slider and every type inside', async () => {
+		await open( 9, [] );
+		const column = filters().parentElement;
+		expect( filters().open ).toBe( false );
+		expect( column ).toHaveClass( 'newspack-intelligence__graph-list' );
+		expect( column.firstElementChild ).toBe( filters() );
+		expect(
+			within( filters() ).getByRole( 'spinbutton', {
+				name: 'Items shared, at least',
+			} )
+		).toHaveValue( 9 );
+		expect( within( filters() ).getAllByRole( 'checkbox' ) ).toHaveLength(
+			6
+		);
+		expect(
+			document.querySelector( '.newspack-intelligence__controls' )
+		).toBeNull();
+	} );
+
+	it( 'stay to widen again once they leave nothing to draw', async () => {
+		await open( 9, [] );
+		fireEvent.click( screen.getByRole( 'checkbox', { name: 'Outfit' } ) );
+		slide( 50 );
+		expect( drawn().nodes ).toEqual( [] );
+		expect(
+			within( filters() ).getByRole( 'checkbox', { name: 'Outfit' } )
+		).not.toBeChecked();
+		expect( slider() ).toHaveValue( 50 );
+	} );
+
+	it( 'stay atop the column while an entity is inspected', async () => {
+		await open();
+		press( node( HARBOR ) );
+		const column = filters().parentElement;
+		expect( column.firstElementChild ).toBe( filters() );
+		expect( column ).toContainElement( inspector( 'Harbor Ledger' ) );
+	} );
+} );
+
 describe( 'its controls', () => {
 	it( 'write the least shared it opens at', () => {
 		const setAttributes = jest.fn();

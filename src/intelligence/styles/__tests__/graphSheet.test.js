@@ -69,7 +69,10 @@ const paint = ( part, at, longhand ) => {
 			<div class="newspack-intelligence__graph-canvas">
 				<svg class="${ BLOCK }">${ part }</svg>
 			</div>
-			<div class="newspack-intelligence__graph-list"></div>
+			<div class="newspack-intelligence__graph-list">
+				<details class="newspack-intelligence__graph-filters"></details>
+				<div class="newspack-intelligence__graph-pane"></div>
+			</div>
 		</div></div>`;
 	const el = document.querySelector( at );
 	const [ one, two ] = ORDERS.map( ( sheets ) =>
@@ -425,6 +428,19 @@ describe( 'the graph’s paint', () => {
 		expect(
 			paint( '', '.newspack-intelligence__graph-list', 'overflow-y' )
 		).toBe( 'auto' );
+	} );
+
+	it( 'stacks the folded filters and the list or inspector under them, each a column', () => {
+		[
+			'.newspack-intelligence__graph-filters',
+			'.newspack-intelligence__graph-pane',
+		].forEach( ( at ) =>
+			expect(
+				[ 'display', 'flex-direction', 'gap' ].map( ( longhand ) =>
+					paint( '', at, longhand )
+				)
+			).toEqual( [ 'flex', 'column', '8px' ] )
+		);
 	} );
 
 	it( 'rules its list off from the canvas, as the class graph rules its inspector', () => {

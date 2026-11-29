@@ -4,7 +4,7 @@
  * and a line for each one and what its Related list holds, sharing at least
  * the slider's count of items. The slider filters what it holds, and so does
  * a checkbox for each type, organizations alone at first, which lays the
- * graph out afresh.
+ * graph out afresh. Both fold shut atop the column beside the canvas.
  *
  * A press on the canvas selects an entity and lights what it reaches, and a
  * double press or Enter opens its profile. The list beside it, each entity a
@@ -229,7 +229,7 @@ const EntityList = memo( function EntityList( {
 		labelOf( entity ).toLowerCase().includes( wanted )
 	);
 	return (
-		<div className="newspack-intelligence__graph-list" ref={ column }>
+		<div className="newspack-intelligence__graph-pane" ref={ column }>
 			<SearchControl
 				ref={ search }
 				label={ __( 'Find a name', 'newspack-intelligence' ) }
@@ -334,7 +334,7 @@ function Inspector( { graph, entities, selected, onSelect, onClose } ) {
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape bubbles up from the controls inside; the column takes no input itself.
 		<div
-			className="newspack-intelligence__graph-list"
+			className="newspack-intelligence__graph-pane"
 			onKeyDown={ ( e ) => 'Escape' === e.key && onClose() }
 		>
 			<Section
@@ -457,10 +457,6 @@ function View( { attributes } ) {
 	};
 	return (
 		<div>
-			<div className="newspack-intelligence__controls">
-				<SharedControl value={ minShared } onChange={ setMinShared } />
-				<TypesControl value={ types } onChange={ pickTypes } />
-			</div>
 			<AnswerBody
 				read={ read }
 				rows="entities"
@@ -478,25 +474,40 @@ function View( { attributes } ) {
 							selected={ selected }
 							onSelect={ setPicked }
 						/>
-						{ null === selected ? (
-							<EntityList
-								entities={ shown.entities }
-								onSelect={ setPicked }
-								text={ text }
-								onText={ setText }
-								all={ all }
-								onAll={ showAll }
-								returnTo={ returnTo }
-							/>
-						) : (
-							<Inspector
-								graph={ graph }
-								entities={ shown.entities }
-								selected={ selected }
-								onSelect={ setPicked }
-								onClose={ close }
-							/>
-						) }
+						<div className="newspack-intelligence__graph-list">
+							<details className="newspack-intelligence__graph-filters">
+								<summary>
+									{ __( 'Filters', 'newspack-intelligence' ) }
+								</summary>
+								<SharedControl
+									value={ minShared }
+									onChange={ setMinShared }
+								/>
+								<TypesControl
+									value={ types }
+									onChange={ pickTypes }
+								/>
+							</details>
+							{ null === selected ? (
+								<EntityList
+									entities={ shown.entities }
+									onSelect={ setPicked }
+									text={ text }
+									onText={ setText }
+									all={ all }
+									onAll={ showAll }
+									returnTo={ returnTo }
+								/>
+							) : (
+								<Inspector
+									graph={ graph }
+									entities={ shown.entities }
+									selected={ selected }
+									onSelect={ setPicked }
+									onClose={ close }
+								/>
+							) }
+						</div>
 					</div>
 				) }
 			</AnswerBody>

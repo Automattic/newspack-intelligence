@@ -105,10 +105,10 @@ describe( 'Graph', () => {
 				],
 			},
 		} );
+		await screen.findByRole( 'button', { name: 'Harbor Ledger' } );
 		expect(
 			screen.getByRole( 'spinbutton', { name: 'Items shared, at least' } )
 		).toHaveValue( 13 );
-		await screen.findByRole( 'button', { name: 'Harbor Ledger' } );
 	} );
 
 	it( 'offers a curator Edit layout in its ⋯ menu, and a reader no menu', async () => {
