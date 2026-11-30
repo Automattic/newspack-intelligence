@@ -8,10 +8,14 @@
  * own — an extraction deletes the item's claims, topic links and theme, a
  * `subjects_extracted` the item's extracted subjects, a `link_retracted` the
  * one link row it keys, and an `item_purged` the rows that stream has written
- * about its item by then — and the ontology stream's `lens_removed` and
- * `watch_removed`, the one lens or watch row each keys. Each table is written
- * by one stream alone, so a replayed event writes what it wrote before and the
- * streams project the same rows in any order. A row naming an entity that has
+ * about its item by then — and the ontology stream's: `lens_removed` and
+ * `watch_removed` the one lens or watch row each keys, `item_moved` and
+ * `item_uncollected` the placement of each tier they name in the folder
+ * left, `item_included` the item's exclusion, `themes_rejoined` the pair's
+ * `themes_apart` row, and `churn_note_set` the client's note before it
+ * writes the new one. Each table is written by one stream alone, so a
+ * replayed event writes what it wrote before and the streams project the
+ * same rows in any order. A row naming an entity that has
  * no `entities` row yet is left to the readers' join. A machine's proposal
  * writes with `ignore` and a person's creation with `set`, so a machine never
  * overwrites a person. Every ontology event also lands in `events`, ignored by
@@ -218,8 +222,8 @@ class Projector_Node extends Timer_Node implements Shutdown_Sweeper {
 	 * nothing, as do rows a later resolution of the item writes. A heuristic
 	 * or gated stand-in only fills an item that has no extraction yet (`STAND_IN`), so
 	 * it never replaces a call's extraction, its claims, topics or theme. A
-	 * proposed link's evidence, which one written before proposals carried it
-	 * lacks, projects as '', as an asserted link's always does, and an
+	 * proposed link carrying no evidence projects its evidence as '', as an
+	 * asserted link's always does, and an
 	 * extraction carrying no rank reason projects one of '' and a null kind
 	 * subject. An ask writes
 	 * its row with `ignore`, so its answer or failure, a whole-row `set`,

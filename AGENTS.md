@@ -655,7 +655,7 @@ marking each cut; '' for a link an identifier found, or a name that is not
 spelled in any sentence. `Resolver::linked()` alone decides that a proposed link carries it
 and an asserted one does not. Each `Intel_Event::KINDS` row ends with its
 optional string fields and the bytes each takes, `evidence` on those two
-kinds; one written before proposals carried it has none, `validate()`
+kinds, optional, `validate()`
 refuses one that is present and not a string within the cap, and the
 projector writes a missing one, and every asserted link's, as ''. An
 `extraction_recorded` carries `theme` the same way, at
@@ -2377,7 +2377,7 @@ dead-letter dir derived from them, are refused (see Streams). Uninstall reaches 
 the substrate possibly inactive, so it and everything it calls use no
 substrate class.
 
-**Curation.** `Intelligence_CI` also answers twenty-three curation commands, each
+**Curation.** `Intelligence_CI` also answers twenty-five curation commands, each
 declaring `tune`, each writing one ontology event through
 `Stream_Writer::append()` and answering `{ ok, event_id }`; the two
 creations add the key they minted. `Graph_Curation` holds them:

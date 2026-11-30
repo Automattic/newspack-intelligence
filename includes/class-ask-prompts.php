@@ -62,6 +62,9 @@ final class Ask_Prompts {
 	/** One citation group, `[2]` or `[1, 3]`. */
 	private const CITATION = '/\[\s*(\d+(?:\s*,\s*\d+)*)\s*\]/u';
 
+	/** One citation group with the whitespace before it, removed together. */
+	private const CITED = '/\s*\[\s*\d+(?:\s*,\s*\d+)*\s*\]/u';
+
 	/**
 	 * Where an answer's line breaks into sentences: after a `.`, `!` or `?`
 	 * not followed by citations, unless the period ends a lone capital
@@ -290,7 +293,7 @@ final class Ask_Prompts {
 				$cites[] = (int) $number;
 			}
 		}
-		$text = \trim( (string) \preg_replace( '/\s+/u', ' ', (string) \preg_replace( self::CITATION, '', $m[1] ) ) );
+		$text = \trim( (string) \preg_replace( '/\s+/u', ' ', (string) \preg_replace( self::CITED, '', $m[1] ) ) );
 		if ( '' === $text || [] === $cites || \max( $cites ) > $given || \min( $cites ) < 1 ) {
 			return null;
 		}

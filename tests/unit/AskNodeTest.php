@@ -442,6 +442,17 @@ final class AskNodeTest extends TestCase {
 		$this->assertSame( [ 'sentences' => $kept, 'dropped' => 0 ], Ask_Prompts::parse_answer( $raw, 2 ) );
 	}
 
+	/** A citation inside a sentence leaves no space before the punctuation after it. */
+	public function test_a_citation_inside_a_sentence_leaves_no_gap(): void {
+		$this->assertSame(
+			[
+				'sentences' => [ [ 'text' => 'Harbor Gazette left in March, and Kestrel Daily followed.', 'cites' => [ 3, 2 ] ] ],
+				'dropped'   => 0,
+			],
+			Ask_Prompts::parse_answer( 'Harbor Gazette left in March [3], and Kestrel Daily followed [2].', 3 )
+		);
+	}
+
 	/** An answer keeps its first MAX_SENTENCES cited sentences and counts the rest dropped. */
 	public function test_an_answer_keeps_at_most_its_sentence_cap(): void {
 		$this->out->outcomes[ Ask_Prompts::PLAN ]   = [ 'content' => self::PLAN ];

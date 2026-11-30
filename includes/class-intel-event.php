@@ -75,10 +75,9 @@ final class Intel_Event {
 	 * item-scoped kind but the record and the purge carries its item's
 	 * `retrieved_ts`, the canonical's for a supersession, which dates its
 	 * rows; a purge writes no row. A proposal's `evidence`, the sentence it
-	 * was found in, is optional: one written before proposals carried it has
-	 * none. So is an extraction's `theme`, the problem or event its item is
-	 * an instance of: one naming none, or written before extractions named
-	 * one, has none, and a blank one is refused; and so are its
+	 * was found in, is optional. So is an extraction's `theme`, the problem
+	 * or event its item is an instance of: one naming none has none, and a
+	 * blank one is refused; and so are its
 	 * `kind_subject`, the linked entity whose churn a CHURN_KINDS item
 	 * reports, and its `rank_reason`, the sentence saying why it ranks. A
 	 * link a person adds names the role it is added in. A

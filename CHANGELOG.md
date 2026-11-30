@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An Ask answer no longer leaves a space before punctuation where a citation sat inside a sentence.** "left in March [1], and" now reads "left in March, and", not "left in March , and".
+- **Three command descriptions in the catalog and the MCP door now match what the commands answer.** `search` names importance in its group ranking. `ask_result` says `dropped` also counts the sentences past the cap and those cut to fit one line. `health` names every field each slice answers.
+
 ## [0.52.5] - 2026-11-30
 
 ### Changed
