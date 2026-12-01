@@ -4,7 +4,7 @@
  * items are about it.
  */
 
-import { circleSize } from '@newspack-nodes/shared/forceGraph';
+import { circleSize, nameTheMost } from '@newspack-nodes/shared/forceGraph';
 import { entityName, itemsPhrase, metaLine, pageFormat } from './format';
 import { word, words } from './words';
 
@@ -106,9 +106,6 @@ const CIRCLE_SCALE = 3;
 /** The least radius a circle takes before its scale, a fifth of the most. */
 const LEAST_RADIUS = 5;
 
-/** How many entities, those the most items are about, are named at every scale. */
-const LANDMARKS = 12;
-
 /**
  * The answer as the force graph draws it: every entity, colored by its
  * type's place in the vocabulary, a circle sized by its share of the most
@@ -134,7 +131,8 @@ export function toEntityGraph( { entities, pairs }, { minShared } ) {
 		0
 	);
 	const count = pageFormat( Intl.NumberFormat );
-	const nodes = joined.map( ( entity, place ) => ( {
+	const items = new Map( joined.map( ( { key, items: n } ) => [ key, n ] ) );
+	const drawnNodes = joined.map( ( entity ) => ( {
 		id: entity.key,
 		label: labelOf( entity ),
 		className: `is-type-${ types.indexOf( entity.type ) + 1 }`,
@@ -142,8 +140,8 @@ export function toEntityGraph( { entities, pairs }, { minShared } ) {
 		charge: JOINED_CHARGE,
 		size: CIRCLE_SCALE * circleSize( entity.items, most, LEAST_RADIUS ),
 		detail: count.format( entity.items ),
-		landmark: place < LANDMARKS,
 	} ) );
+	const nodes = nameTheMost( drawnNodes, ( { id } ) => items.get( id ) );
 	const links = drawn.map( ( [ a, b, shared ] ) => {
 		const [ source, target ] = [ entities[ a ].key, entities[ b ].key ];
 		return {

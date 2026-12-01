@@ -100,6 +100,7 @@ describe( 'toEntityGraph', () => {
 				size: 75,
 				detail: '31',
 				landmark: true,
+				quiet: false,
 			},
 			{
 				id: 'person:ida-marsh',
@@ -110,6 +111,7 @@ describe( 'toEntityGraph', () => {
 				size: sized( 12, 31 ),
 				detail: '12',
 				landmark: true,
+				quiet: false,
 			},
 			{
 				id: 'organization:prairie-signal',
@@ -120,11 +122,12 @@ describe( 'toEntityGraph', () => {
 				size: sized( 7, 31 ),
 				detail: '7',
 				landmark: true,
+				quiet: false,
 			},
 		] );
 	} );
 
-	it( 'names the twelve entities the most items are about at every scale', () => {
+	it( 'names the twelve entities the most items are about at every scale, the rest on demand', () => {
 		const many = {
 			entities: Array.from( { length: 14 }, ( _, place ) => ( {
 				key: `topic:kea-${ place }`,
@@ -139,11 +142,39 @@ describe( 'toEntityGraph', () => {
 				3,
 			] ),
 		};
+		const { nodes } = toEntityGraph( many, { minShared: 1 } );
+		expect( nodes.map( ( { landmark } ) => landmark ) ).toEqual( [
+			...Array( 12 ).fill( true ),
+			false,
+			false,
+		] );
+		expect( nodes.map( ( { quiet } ) => quiet ) ).toEqual( [
+			...Array( 12 ).fill( false ),
+			true,
+			true,
+		] );
+	} );
+
+	it( 'names by items, whatever order the answer gives', () => {
+		const rising = {
+			entities: Array.from( { length: 14 }, ( _, place ) => ( {
+				key: `topic:weka-${ place }`,
+				name: `Weka ${ place }`,
+				type: 'topic',
+				roles: [],
+				items: place + 1,
+			} ) ),
+			pairs: Array.from( { length: 13 }, ( _, place ) => [
+				place,
+				place + 1,
+				3,
+			] ),
+		};
 		expect(
-			toEntityGraph( many, { minShared: 1 } ).nodes.map(
-				( { landmark } ) => landmark
-			)
-		).toEqual( [ ...Array( 12 ).fill( true ), false, false ] );
+			toEntityGraph( rising, { minShared: 1 } )
+				.nodes.filter( ( { quiet } ) => quiet )
+				.map( ( { id } ) => id )
+		).toEqual( [ 'topic:weka-0', 'topic:weka-1' ] );
 	} );
 
 	it( 'draws no entity a line does not join', () => {
