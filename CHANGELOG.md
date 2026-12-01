@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.6] - 2026-11-30
+
+### Changed
+
+- **The debug overlay's force canvas names an idle node only on demand** (newspack-nodes 2.170.1): a node at 0/s shows its label while hovered, selected or in the hull in focus, or once the view is at twice scale or nearer.
+
 ### Fixed
 
 - **An Ask answer no longer leaves a space before punctuation where a citation sat inside a sentence.** "left in March [1], and" now reads "left in March, and", not "left in March , and".
