@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.7] - 2026-12-01
+
 ### Changed
 - The Graph tab names any entity outside the twelve the most items are about only under the pointer, selected or zoomed in, and a tie for the twelfth falls to the lesser key, whatever order the answer gives. Needs newspack-nodes 2.170.2 to build.
 
