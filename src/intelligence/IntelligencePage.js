@@ -32,9 +32,7 @@ import { Confirm } from '@newspack-nodes/shared/components/Modal';
 import './styles/intelligence.scss';
 
 /** The edit slot, which hands every prop past `context` to the editor. */
-const EditSlot = /** @type {import('react').ComponentType<Object>} */ (
-	CompositionEditSlot
-);
+const EditSlot = CompositionEditSlot;
 
 /**
  * The watch a link opens the page on, as the watcher's email names it

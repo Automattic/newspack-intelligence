@@ -8,8 +8,8 @@ import { circleSize, nameTheMost } from '@newspack-nodes/shared/forceGraph';
 import { entityName, itemsPhrase, metaLine, pageFormat } from './format';
 import { word, words } from './words';
 
-/** @typedef {import('@newspack-nodes/shared/forceGraph/ForceGraph').GraphNode} GraphNode */
-/** @typedef {import('@newspack-nodes/shared/forceGraph/ForceGraph').GraphLink} GraphLink */
+/** @typedef {import('@newspack-nodes/shared/forceGraph/model').GraphNode} GraphNode */
+/** @typedef {import('@newspack-nodes/shared/forceGraph/model').GraphLink} GraphLink */
 
 /**
  * An entity as `graph` answers it.

@@ -125,15 +125,27 @@ const Previewing = createContext( null );
 const nothing = () => {};
 
 /**
+ * What Intelligence's edit slot hands the editor, past what every slot does.
+ *
+ * @typedef {import('@newspack-nodes/shared/composition/editorRegistry').SlotProps & EditorSlotOwn} EditorSlot
+ */
+
+/**
+ * @typedef {Object} EditorSlotOwn
+ * @property {import('@newspack-nodes/shared/composition/page/editMode').EditTarget} target The page and the subject it was opened from.
+ * @property {?number}                                                               since  The reader's last look, which the Briefing's blocks read.
+ * @property {import('../hooks/usePageRead').SharedReads}                            reads  The page's shared reads, which its blocks read.
+ */
+
+/** @typedef {import('@newspack-nodes/shared/composition/page/mountComposedEditor').ComposedEditorOptions<EditorSlot>} EditorOptions */
+
+/**
  * The page the editor's blocks stand on: the page edited, previewing the
  * team view or the entity it was opened from until another is picked.
  *
- * @param {Object}                                                                props
- * @param {Object}                                                                props.slot        What the page's edit slot hands the editor.
- * @param {import('@newspack-nodes/shared/composition/page/editMode').EditTarget} props.slot.target The page and the subject it was opened from.
- * @param {?number}                                                               props.slot.since  The reader's last look, which the Briefing's blocks read.
- * @param {import('../hooks/usePageRead').SharedReads}                            props.slot.reads  The page's shared reads, which its blocks read.
- * @param {import('react').ReactNode}                                             props.children    The editor.
+ * @param {Object}                    props
+ * @param {EditorSlot}                props.slot     What the page's edit slot hands the editor.
+ * @param {import('react').ReactNode} props.children The editor.
  * @return {import('react').ReactElement} The editor, on its page.
  */
 function EditorPage( { slot: { target, since, reads }, children } ) {
@@ -206,19 +218,23 @@ function PreviewWith() {
  * Mount the localized context's editor: its blocks against their views,
  * core's left to core, under the page's heading and its page.
  *
- * @param {import('@newspack-nodes/shared/composition/page/mountComposedEditor').LocalizedComposition}       localized What `Composition::editor()` localized.
- * @param {Object<string,import('@newspack-nodes/shared/composition/CompositionView').CompositionBlockView>} views     Every block's view.
+ * @param {import('@newspack-nodes/shared/composition/page/mountComposedEditor').LocalizedComposition} localized What `Composition::editor()` localized.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').CompositionViews}              views     Every block's view.
  * @throws {Error} Naming a localized block with no view.
  */
 export function mountLayoutEditor( localized, views ) {
 	const page = Object.keys( PAGES ).find(
 		( one ) => layoutContext( one ) === localized.context
 	);
-	mountComposedEditor( localized, views, {
-		heading: HEADINGS[ page ](),
-		wrap: ( children, slot ) => (
-			<EditorPage slot={ slot }>{ children }</EditorPage>
-		),
-		preview: PreviewWith,
-	} );
+	mountComposedEditor(
+		localized,
+		views,
+		/** @satisfies {EditorOptions} */ ( {
+			heading: HEADINGS[ page ](),
+			wrap: ( children, slot ) => (
+				<EditorPage slot={ slot }>{ children }</EditorPage>
+			),
+			preview: PreviewWith,
+		} )
+	);
 }
