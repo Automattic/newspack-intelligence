@@ -55,10 +55,10 @@ or a hook naming a node class by string. `lint:php` pairs phpcs, the ABSPATH gua
 sniff among its rules, with the same comment rule. lint-staged adds `scripts/reorder-node-methods.{js,php} --check`,
 which orders every top-level class in a staged file: a `Node` subclass takes the
 newspaper order, and every other class takes the generic one — the constructor
-first, then a topological walk of the call graph. The `includes/**/*.php` and
-`src/**/*.{js,jsx}` entries also pass `--all-classes`, which neither twin
-recognizes — both drop an unknown `--` token — so those two entries do exactly
-what the plain `--check` entries do.
+first, then a topological walk of the call graph. The `*.{js,jsx,ts,tsx}` entry
+runs the JS twin and the `*.php` entry the PHP one; the `includes/**/*.php`
+entry runs the PHP twin a second time over the same files, with the same
+`--check`, so it adds nothing.
 
 PHPUnit runs from `tests/`, and the static tools run on the host. The test
 bootstrap loads WordPress's own `WP_HTML_Tag_Processor` and `WP_Http`, which

@@ -1,28 +1,32 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"entry": [
-		"src/*/index.js",
-		"src/intelligence/layout-editor.js",
+		"src/*/index.{js,jsx,ts,tsx}",
+		"src/intelligence/layout-editor.{js,jsx,ts,tsx}",
 		"scripts/*.{js,mjs}"
 	],
 	"project": [
-		"src/**/*.js",
+		"src/**/*.{js,jsx,ts,tsx}",
 		"!src/**/__tests__/**",
 		"!src/**/__mocks__/**",
 		"!src/test-helpers/**"
 	],
 	"paths": {
 		"@newspack-nodes/runtime": [
-			"../newspack-nodes/src/runtime/index.js"
+			"../newspack-nodes/src/runtime/index",
+			".newspack-nodes/src/runtime/index"
 		],
 		"@newspack-nodes/shared/*": [
-			"../newspack-nodes/src/shared/*"
+			"../newspack-nodes/src/shared/*",
+			".newspack-nodes/src/shared/*"
 		],
 		"@newspack-nodes/shared": [
-			"../newspack-nodes/src/shared/index.js"
+			"../newspack-nodes/src/shared/index",
+			".newspack-nodes/src/shared/index"
 		],
 		"@newspack-nodes/debug-overlay": [
-			"../newspack-nodes/src/debug-overlay/DebugOverlay.js"
+			"../newspack-nodes/src/debug-overlay/DebugOverlay",
+			".newspack-nodes/src/debug-overlay/DebugOverlay"
 		]
 	},
 	"ignoreBinaries": [

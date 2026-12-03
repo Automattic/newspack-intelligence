@@ -5,6 +5,8 @@
  * (build alias + jest moduleNameMapper resolve them at runtime); the subpath
  * `@newspack-nodes/shared/*` is whitelisted via the no-unresolved `ignore`.
  */
+const typescript = require( './scripts/eslint-typescript.cjs' );
+
 module.exports = {
 	root: true,
 	extends: [
@@ -25,11 +27,8 @@ module.exports = {
 		'no-bitwise': 'off',
 		// warn/error are real logging; still flag stray console.log/debug/info.
 		'no-console': [ 'error', { allow: [ 'warn', 'error' ] } ],
-		// `_`-prefixed args are intentionally unused (override parity).
-		'no-unused-vars': [
-			'error',
-			{ ignoreRestSiblings: true, argsIgnorePattern: '^_' },
-		],
+		// The `.ts` rule's options, so the two languages agree.
+		'no-unused-vars': [ 'error', typescript.unusedVars ],
 		'react/forbid-component-props': [
 			'error',
 			{
@@ -49,7 +48,10 @@ module.exports = {
 	},
 	overrides: [
 		{
-			files: [ '**/@(test|__tests__)/**/*.js', '**/?(*.)test.js' ],
+			files: [
+				'**/@(test|__tests__)/**/*.@(js|jsx|ts|tsx)',
+				'**/?(*.)test.@(js|jsx|ts|tsx)',
+			],
 			extends: [ 'plugin:@wordpress/eslint-plugin/test-unit' ],
 		},
 		{
@@ -61,6 +63,7 @@ module.exports = {
 				'jsdoc/require-param': 'off',
 			},
 		},
+		typescript.override,
 	],
 	settings: {
 		'import/core-modules': [

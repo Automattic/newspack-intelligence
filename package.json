@@ -10,12 +10,12 @@
 		"watch": "npm run clean && node scripts/build.mjs --watch",
 		"clean": "rm -rf build",
 		"release:archive": "./build-release.sh",
-		"fix:js": "eslint --fix --no-error-on-unmatched-pattern 'src/**/*.{js,jsx}' 'scripts/**/*.mjs'",
+		"fix:js": "eslint --fix --no-error-on-unmatched-pattern 'src/**/*.{js,jsx,ts,tsx}' 'scripts/**/*.mjs'",
 		"fix:php": "./vendor/bin/phpcbf",
 		"fix:scss": "stylelint --customSyntax postcss-scss --fix 'src/**/*.scss'",
-		"format": "prettier --write 'src/**/*.{js,jsx,scss,json}'",
-		"format:js": "prettier --write 'src/**/*.{js,jsx}'",
-		"lint:js": "eslint --no-error-on-unmatched-pattern 'src/**/*.{js,jsx}' 'scripts/**/*.mjs' && node scripts/lint-comments.mjs . && node scripts/lint-contract.mjs",
+		"format": "prettier --write 'src/**/*.{js,jsx,ts,tsx,scss,json}'",
+		"format:js": "prettier --write 'src/**/*.{js,jsx,ts,tsx}'",
+		"lint:js": "eslint --no-error-on-unmatched-pattern 'src/**/*.{js,jsx,ts,tsx}' 'scripts/**/*.mjs' && node scripts/lint-comments.mjs . && node scripts/lint-contract.mjs",
 		"lint:php": "./vendor/bin/phpcs && php scripts/lint-comments.php .",
 		"lint:phpstan": "vendor/bin/phpstan analyse -c phpstan-deadcode.neon --memory-limit=2G --no-progress",
 		"lint:deadcode:js": "knip --no-progress",
@@ -23,7 +23,7 @@
 		"lint:shell": "shellcheck scripts/pre-push scripts/pre-push.local scripts/*.sh",
 		"make-pot": "wp i18n make-pot . languages/newspack-intelligence.pot --domain=newspack-intelligence --exclude=node_modules,build,vendor,tests,release",
 		"test:js": "jest --passWithNoTests",
-		"test:js:coverage": "jest --passWithNoTests --coverage --collectCoverageFrom='src/**/*.{js,jsx}' --coverageReporters=json-summary --coverageReporters=text",
+		"test:js:coverage": "jest --passWithNoTests --coverage --collectCoverageFrom='src/**/*.{js,jsx,ts,tsx}' --coverageReporters=json-summary --coverageReporters=text",
 		"lint:types": "tsc -p tsconfig.check.json --pretty false",
 		"lint:deadcode": "npm run lint:phpstan"
 	},
@@ -43,6 +43,7 @@
 		"@babel/parser": "^7.29.8",
 		"@babel/preset-env": "^7.29.5",
 		"@babel/preset-react": "^7.28.5",
+		"@babel/preset-typescript": "^7.29.7",
 		"@commitlint/cli": "^20.1.0",
 		"@commitlint/config-conventional": "^19.8.1",
 		"@testing-library/jest-dom": "^6.6.3",
@@ -68,7 +69,7 @@
 	},
 	"lint-staged": {
 		"*": "node scripts/lint-english.mjs",
-		"*.{js,jsx}": [
+		"*.{js,jsx,ts,tsx}": [
 			"prettier --write",
 			"eslint",
 			"node scripts/reorder-node-methods.js --check",
