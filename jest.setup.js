@@ -36,7 +36,7 @@ import '@testing-library/jest-dom';
 // console.error (mirrors the sibling newspack-nodes setup).
 //
 // The substrate's `Core.stderr()` and `printLessOften()`
-// (newspack-nodes/src/runtime/core.js) route node faults, rate-limited logs, and
+// (newspack-nodes/src/runtime/core.ts) route node faults, rate-limited logs, and
 // dropped-message notices through console.warn (never console.error, to skip
 // devtools' error counter), each line stamped `YYYY-MM-DD HH:MM:SS <zone> <argv0>: `.
 // Those are expected spam on any test exercising a fault path, so warn lines
