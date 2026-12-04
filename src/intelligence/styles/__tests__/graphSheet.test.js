@@ -200,7 +200,7 @@ const typeColors = ( slug, longhand = 'stroke', view = '', element = 'rect' ) =>
  */
 const mixOf = ( value ) => {
 	const [ , color, share, other ] = value.match(
-		/^color-mix\(in srgb, (#[0-9a-f]{3,6}) (\d+)%, (#[0-9a-f]{3,6}|transparent)\)$/i
+		/^color-mix\(in srgb, (#[0-9a-f]{3,6}) (\d+)%, (#[0-9a-f]{3,6})\)$/i
 	);
 	return { color, share: Number( share ), with: other };
 };
@@ -259,9 +259,10 @@ describe( 'the graph’s paint', () => {
 					expect( color ).toMatch( /^#[0-9a-f]{6}$/i )
 				);
 				typeColors( slug, 'fill' ).forEach( ( fill, i ) => {
-					const { color, share } = mixOf( fill );
-					expect( color ).toBe( slots[ i ] );
-					expect( share ).toBe( 35 );
+					const mix = mixOf( fill );
+					expect( mix.color ).toBe( slots[ i ] );
+					expect( mix.share ).toBe( 35 );
+					expect( mix.with ).toBe( tokenOf( slug, '--paper-3' ) );
 				} );
 			} );
 
@@ -316,7 +317,7 @@ describe( 'the graph’s paint', () => {
 				).toBe( tokenOf( slug, '--ink' ) );
 			} );
 
-			it( 'draws a line faintly at rest, full when lit, and fainter dimmed', () => {
+			it( 'draws a line faintly at rest over the page’s ground, in the accent lit, and fainter dimmed', () => {
 				const stroke = ( names ) =>
 					paintedOn(
 						slug,
@@ -327,12 +328,14 @@ describe( 'the graph’s paint', () => {
 				const share = ( names ) => {
 					const mix = mixOf( stroke( names ) );
 					expect( mix.color ).toBe( tokenOf( slug, '--ink-3' ) );
-					expect( mix.with ).toBe( 'transparent' );
+					expect( mix.with ).toBe( tokenOf( slug, '--paper-3' ) );
 					return mix.share;
 				};
 				expect( share( '' ) ).toBe( dark ? 50 : 35 );
 				expect( share( 'is-dimmed' ) ).toBe( dark ? 20 : 10 );
-				expect( stroke( 'is-lit' ) ).toBe( tokenOf( slug, '--cyan' ) );
+				expect( stroke( 'is-lit' ) ).toBe(
+					tokenOf( slug, dark ? '--cyan' : '--cyan-dark' )
+				);
 			} );
 
 			it( 'strengthens a line at rest while names are hidden, and leaves a lit or dimmed one', () => {
@@ -387,16 +390,20 @@ describe( 'the graph’s paint', () => {
 			Number( node( nodes[ 0 ].className, 'opacity' ) )
 		).toBeLessThan( 0.5 );
 		expect( node( nodes[ 5 ].className, 'opacity' ) ).toBeUndefined();
-		expect( line( links[ 0 ].className, 'stroke' ) ).toMatch(
-			/ 10%, transparent\), .* 20%, transparent\)\)$/
+		expect( line( links[ 0 ].className, 'stroke' ) ).toBe(
+			line( 'is-dimmed', 'stroke' )
+		);
+		expect( line( 'is-dimmed', 'stroke' ) ).not.toBe(
+			line( '', 'stroke' )
 		);
 	} );
 
 	it( 'lights the selected entity’s lines in the accent', () => {
 		const { nodes, links } = graphOf( 'person:heron' );
 		expect( line( links[ 0 ].className, 'stroke' ) ).toBe(
-			'var(--cyan, var(--np-primary))'
+			line( 'is-lit', 'stroke' )
 		);
+		expect( line( 'is-lit', 'stroke' ) ).not.toBe( line( '', 'stroke' ) );
 		expect( node( nodes[ 0 ].className, 'opacity' ) ).toBeUndefined();
 		expect( line( '', 'stroke' ) ).toMatch(
 			/^light-dark\(color-mix\(in srgb, var\(--ink-3, var\(--np-text-secondary\)\) 35%/

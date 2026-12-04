@@ -586,6 +586,9 @@ $type-slots: 1, 2, 4, 5, 8, 7;
 .newspack-intelligence__graph-canvas {
 	$colors: ();
 
+	// The canvas sits on the page, so its paint mixes over the page's ground.
+	--force-graph-ground: var(--paper-3, var(--np-surface-muted));
+
 	@each $slot in $type-slots {
 		$colors: map.set(
 			$colors,
