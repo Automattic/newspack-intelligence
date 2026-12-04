@@ -37,13 +37,16 @@ function signalsArgs( page, lens ) {
 }
 
 /**
- * @param {Object}          props
- * @param {PulseAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {?import('react').ReactElement} The block.
  */
 function View( { attributes } ) {
-	const args = signalsArgs( useIntelPage(), attributes.lens );
-	const read = useIntelRead( `block:pulse:${ useId() }`, 'signals', args );
+	const { lens } = /** @type {PulseAttributes} */ ( attributes );
+	const args = signalsArgs( useIntelPage(), lens );
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<import('../components/TrendTable').SignalsAnswer>} */ (
+			useIntelRead( `block:pulse:${ useId() }`, 'signals', args )
+		);
 	if ( null === args ) {
 		return null;
 	}
@@ -58,19 +61,18 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                   props
- * @param {PulseAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<PulseAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
 function Controls( { attributes, setAttributes } ) {
+	const { lens: picked } = /** @type {PulseAttributes} */ ( attributes );
 	return (
 		<LensTokens
 			label={ __(
 				'Team view (on the Briefing)',
 				'newspack-intelligence'
 			) }
-			value={ attributes.lens ? [ attributes.lens ] : [] }
+			value={ picked ? [ picked ] : [] }
 			max={ 1 }
 			onChange={ ( [ lens = '' ] ) => setAttributes( { lens } ) }
 		/>

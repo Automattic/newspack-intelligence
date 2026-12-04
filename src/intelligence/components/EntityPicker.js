@@ -14,6 +14,13 @@ import PickerEscape, {
 	composing,
 } from '@newspack-nodes/shared/components/PickerEscape';
 
+/**
+ * What `names` answers (`Graph_Query::names()`): the entities whose names
+ * the prefix leads, each by the name it shows.
+ *
+ * @typedef {{entities: Array<{entity_key: string, name: string}>, available: boolean}} NamesAnswer
+ */
+
 /** The fewest letters, marks or digits a prefix `names` is asked about holds. */
 export const MIN_PREFIX = 2;
 
@@ -47,11 +54,16 @@ const significant = ( text ) =>
  */
 export function useEntityNames( text ) {
 	const prefix = text.trim();
-	const names = useIntelRead(
-		`names:${ useId() }`,
-		'names',
-		significant( prefix ) < MIN_PREFIX ? null : commandArgs( { prefix } )
-	);
+	const names =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<NamesAnswer>} */ (
+			useIntelRead(
+				`names:${ useId() }`,
+				'names',
+				significant( prefix ) < MIN_PREFIX
+					? null
+					: commandArgs( { prefix } )
+			)
+		);
 	const entities = names.answer?.entities;
 	const options = useMemo( () => optionsOf( entities ?? [] ), [ entities ] );
 	return { options, error: names.error, refresh: names.refresh };
@@ -60,7 +72,7 @@ export function useEntityNames( text ) {
 /**
  * An answer's options, a name two entities share labelled with each key.
  *
- * @param {Array<{entity_key: string, name: string}>} entities The answer.
+ * @param {NamesAnswer['entities']} entities The answer.
  * @return {Array<{value: string, label: string, name: string}>} The options.
  */
 function optionsOf( entities ) {

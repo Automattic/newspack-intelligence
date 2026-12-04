@@ -54,6 +54,82 @@ const SKELETON_ROWS = 5;
 const ROW = '[data-review-row]';
 
 /**
+ * One proposed link as `review links` answers it
+ * (`Graph_Query::proposed_links()`).
+ *
+ * @typedef {Object} ReviewLink
+ * @property {string}  item_key   The item.
+ * @property {string}  entity_key The entity proposed.
+ * @property {?string} name       Its name, null for none.
+ * @property {?string} type       Its type.
+ * @property {string}  role       What it is to the item.
+ * @property {string}  method     How it was found.
+ * @property {number}  confidence How sure the finding is, 0 to 1.
+ * @property {string}  evidence   The sentence it quotes, '' for none.
+ * @property {string}  title      The item's title.
+ * @property {string}  url        The item's URL.
+ * @property {number}  item_links Every entity the item proposes.
+ */
+
+/** @typedef {{links: ReviewLink[], total: number, next: ?string, available: boolean}} LinksAnswer */
+
+/**
+ * One item of the match queue, its links gathered (`byItem()`).
+ *
+ * @typedef {{item_key: string, url: string, title: string, links: ReviewLink[], more: number}} LinkItemRow
+ */
+
+/**
+ * One proposed entity as `review entities` answers it
+ * (`Graph_Query::proposed_entities()`), with the items citing it.
+ *
+ * @typedef {Object} ProposedEntity
+ * @property {string}                                                                  entity_key Its key.
+ * @property {?string}                                                                 type       Its type.
+ * @property {?string}                                                                 name       Its name, null for none.
+ * @property {Array<{item_key: string, url: string, title: string, evidence: string}>} items      The items citing it.
+ */
+
+/** @typedef {{entities: ProposedEntity[], total: number, next: ?string, available: boolean}} EntitiesAnswer */
+
+/**
+ * Two themes worth merging, as `theme_suggestions` answers them, the one
+ * with more stories first.
+ *
+ * @typedef {Object} ThemeSuggestion
+ * @property {Array<{theme: string, stories: number}>} themes The two themes.
+ * @property {string[]}                                words  The words both names hold.
+ * @property {number}                                  shared The entities both themes' stories are about.
+ */
+
+/** @typedef {{suggestions: ThemeSuggestion[], total: number, available: boolean}} SuggestionsAnswer */
+
+/**
+ * A row's judgment while the page holds it.
+ *
+ * @typedef {Object} Judged
+ * @property {string} queue   The row's queue.
+ * @property {string} words   Its verdict in words.
+ * @property {string} label   What the row is called.
+ * @property {string} state   `waiting`, `sent`, `landed` or `refused`.
+ * @property {string} [error] The refusal, once refused.
+ */
+
+/**
+ * One row's write as a judgment sends it: the row's key, the send, and the
+ * verdict it shows.
+ *
+ * @typedef {{key: string, run: () => string[], verdict: string}} RowWrite
+ */
+
+/**
+ * A DataViews action over a list's rows.
+ *
+ * @template R
+ * @typedef {NonNullable<import('@newspack-nodes/shared/components/DataViewsList').DataViewsListProps<R>['actions']>[number]} ListAction
+ */
+
+/**
  * The review keys' legend, in words.
  *
  * @return {string} The legend.
@@ -80,7 +156,7 @@ const emptyText = () =>
  * is to the item, how it was found and how sure the finding was, an exact
  * match at full confidence, else the percentage.
  *
- * @param {Object} link The proposed link.
+ * @param {ReviewLink} link The proposed link.
  * @return {string} The sentence.
  */
 function howFound( link ) {
@@ -103,7 +179,7 @@ function howFound( link ) {
 /**
  * A proposed link's key: its item and entity.
  *
- * @param {Object} link The link.
+ * @param {{item_key: string, entity_key: string}} link The link.
  * @return {string} The key.
  */
 const linkKey = ( link ) =>
@@ -120,7 +196,7 @@ const themesKey = ( themes ) => JSON.stringify( [ ...themes ].sort() );
 /**
  * A suggested pair of themes' key.
  *
- * @param {Object} pair The pair.
+ * @param {ThemeSuggestion} pair The pair.
  * @return {string} The key.
  */
 const pairKey = ( pair ) =>
@@ -147,8 +223,8 @@ const JUDGED_BY = {
  * in one pass: each row the item's key, URL and title, its links, and
  * `more`, how many its `item_links` holds beyond those listed.
  *
- * @param {Array<Object>} listed The links the queue lists.
- * @return {Array<{item_key: string, url: string, title: string, links: Array<Object>, more: number}>} The rows.
+ * @param {ReviewLink[]} listed The links the queue lists.
+ * @return {LinkItemRow[]} The rows.
  */
 function byItem( listed ) {
 	const rows = new Map();
@@ -185,7 +261,11 @@ function beside( keys, leaving ) {
 	);
 }
 
-/** The keys each queue's answer lists, as its rows are keyed. */
+/**
+ * The keys each queue's answer lists, as its rows are keyed.
+ *
+ * @type {{links: (answer: LinksAnswer) => string[], entities: (answer: EntitiesAnswer) => string[], themes: (answer: SuggestionsAnswer) => string[]}}
+ */
 const LISTED = {
 	links: ( answer ) => answer.links.map( linkKey ),
 	entities: ( answer ) => answer.entities.map( entityKey ),
@@ -199,7 +279,7 @@ const LISTED = {
  *
  * @param {string}                                                   queue  The queue, a key of `LISTED`.
  * @param {?Set<string>}                                             listed The keys it lists, null before it answers.
- * @param {(drops: (key: string, entry: Object) => boolean) => void} forget Forgets the judgments `drops` names.
+ * @param {(drops: (key: string, entry: Judged) => boolean) => void} forget Forgets the judgments `drops` names.
  */
 function useForgotten( queue, listed, forget ) {
 	useEffect( () => {
@@ -219,6 +299,33 @@ function useForgotten( queue, listed, forget ) {
  * holds its write as the latest, the Undo that takes it back.
  *
  * @typedef {{words: string, undo: ?{message: string, onUndo: () => void}}} Verdict
+ */
+
+/**
+ * One queue Review lists: its read, its rows, and how a curator judges them,
+ * `J` what its Row asks answers for, a row or one link of it.
+ *
+ * @template R
+ * @template J
+ * @typedef {Object} ReviewQueue
+ * @property {string}                                          id            The queue.
+ * @property {string}                                          name          Its tab's words.
+ * @property {?number}                                         count         The rows the whole queue holds, while answered.
+ * @property {import('./useQueuePage').Read<{next?: ?string}>} read          Its read, its rows in place, a paged queue's naming the cursor after its page.
+ * @property {boolean}                                         paged         Whether it is read a page at a time.
+ * @property {string}                                          rows          The answer's row list.
+ * @property {R[]}                                             items         Its rows.
+ * @property {(row: R) => string}                              getItemId     A row's key.
+ * @property {import('react').ComponentType<{item: R}>}        Row           Draws a row.
+ * @property {(row: R) => string}                              [selectLabel] Names a row's checkbox.
+ * @property {false|((row: J) => Object<string, Function>)}    judgeOf       A row's answers by name, as its Row takes them; false for a reader.
+ * @property {Array<ListAction<R>>}                            actions       Its bulk judgments.
+ */
+
+/**
+ * Any of Review's three queues, each with its own row types.
+ *
+ * @typedef {DrawnQueue<LinkItemRow, ReviewLink> | DrawnQueue<ProposedEntity, ProposedEntity> | DrawnQueue<ThemeSuggestion, ThemeSuggestion>} AnyQueue
  */
 
 /**
@@ -372,7 +479,7 @@ function Answers( { label, yesLabel, onYes, onNo, children } ) {
  * the last answer under them.
  *
  * @param {Object}                                       props
- * @param {Object}                                       props.link    The link.
+ * @param {ReviewLink}                                   props.link    The link.
  * @param {(key: string) => void}                        props.onOpen  Opens the entity.
  * @param {?{onYes: () => void, onNo: () => void}|false} props.judge   A curator's answers, or none.
  * @param {?Verdict}                                     props.verdict Its judgment, or null.
@@ -432,12 +539,12 @@ function LinkRow( { link, onOpen, judge, verdict, refusal } ) {
  * each entity proposed for it, and in muted text how many more wait beyond
  * them.
  *
- * @param {Object}                                                          props
- * @param {Object}                                                          props.item      The item, holding its `links`.
- * @param {(key: string) => void}                                           props.onOpen    Opens an entity.
- * @param {((link: Object) => {onYes: () => void, onNo: () => void})|false} props.judgeOf   A link's answers, or none.
- * @param {(key: string) => ?Verdict}                                       props.verdictOf A row's judgment.
- * @param {(key: string) => ?string}                                        props.refusalOf A row's refusal.
+ * @param {Object}                                                              props
+ * @param {LinkItemRow}                                                         props.item      The item, holding its `links`.
+ * @param {(key: string) => void}                                               props.onOpen    Opens an entity.
+ * @param {((link: ReviewLink) => {onYes: () => void, onNo: () => void})|false} props.judgeOf   A link's answers, or none.
+ * @param {(key: string) => ?Verdict}                                           props.verdictOf A row's judgment.
+ * @param {(key: string) => ?string}                                            props.refusalOf A row's refusal.
  * @return {import('react').ReactElement} The item.
  */
 function LinkItem( { item, onOpen, judgeOf, verdictOf, refusalOf } ) {
@@ -481,12 +588,12 @@ function LinkItem( { item, onOpen, judgeOf, verdictOf, refusalOf } ) {
  * it with the sentence each was found in, and a curator's answers, Same
  * as… among them, until it is judged, then its verdict.
  *
- * @param {Object}                                                                                props
- * @param {Object}                                                                                props.item      The entity.
- * @param {(key: string) => void}                                                                 props.onOpen    Opens it.
- * @param {((entity: Object) => {onYes: () => void, onNo: () => void, onSame: () => void})|false} props.judgeOf   Its answers, or none.
- * @param {(key: string) => ?Verdict}                                                             props.verdictOf A row's judgment.
- * @param {(key: string) => ?string}                                                              props.refusalOf A row's refusal.
+ * @param {Object}                                                                                        props
+ * @param {ProposedEntity}                                                                                props.item      The entity.
+ * @param {(key: string) => void}                                                                         props.onOpen    Opens it.
+ * @param {((entity: ProposedEntity) => {onYes: () => void, onNo: () => void, onSame: () => void})|false} props.judgeOf   Its answers, or none.
+ * @param {(key: string) => ?Verdict}                                                                     props.verdictOf A row's judgment.
+ * @param {(key: string) => ?string}                                                                      props.refusalOf A row's refusal.
  * @return {import('react').ReactElement} The row.
  */
 function EntityRow( { item: entity, onOpen, judgeOf, verdictOf, refusalOf } ) {
@@ -584,11 +691,11 @@ const storiesOf = ( side ) =>
  * merges the other into it, and Not the same, until it is judged, then its
  * verdict.
  *
- * @param {Object}                                                                                        props
- * @param {Object}                                                                                        props.item      The pair, as `theme_suggestions` answers it.
- * @param {((pair: Object) => {onKeep: (from: string, into: string) => void, onApart: () => void})|false} props.judgeOf   Its answers, or none.
- * @param {(key: string) => ?Verdict}                                                                     props.verdictOf A row's judgment.
- * @param {(key: string) => ?string}                                                                      props.refusalOf A row's refusal.
+ * @param {Object}                                                                                                 props
+ * @param {ThemeSuggestion}                                                                                        props.item      The pair, as `theme_suggestions` answers it.
+ * @param {((pair: ThemeSuggestion) => {onKeep: (from: string, into: string) => void, onApart: () => void})|false} props.judgeOf   Its answers, or none.
+ * @param {(key: string) => ?Verdict}                                                                              props.verdictOf A row's judgment.
+ * @param {(key: string) => ?string}                                                                               props.refusalOf A row's refusal.
  * @return {import('react').ReactElement} The row.
  */
 function ThemePair( { item: pair, judgeOf, verdictOf, refusalOf } ) {
@@ -746,6 +853,48 @@ function MergeDialog( {
 }
 
 /**
+ * What a queue's list shares with every queue's: its paging, its selection,
+ * its row props and what DataViews takes past them, none of it a row.
+ *
+ * @typedef {Omit<import('@newspack-nodes/shared/components/DataViewsList').DataViewsListProps, 'items' | 'getItemId' | 'render' | 'actions' | 'selectLabel' | 'fields'> & Object<string, unknown>} SharedListProps
+ */
+
+/**
+ * A queue with its rows' keys and its list.
+ *
+ * @template R
+ * @template J
+ * @typedef {ReviewQueue<R, J> & {keys: () => string[], list: (shared: SharedListProps) => import('react').ReactElement}} DrawnQueue
+ */
+
+/**
+ * A queue with its rows' keys and its list drawn from it while its row
+ * type is known, so neither loses it once Review holds its queues together.
+ *
+ * @template R
+ * @template J
+ * @param {ReviewQueue<R, J>} queue The queue.
+ * @return {DrawnQueue<R, J>} The queue, drawn.
+ */
+const drawn = ( queue ) => ( {
+	...queue,
+	keys: () => queue.items.map( queue.getItemId ),
+	list: ( shared ) => (
+		<DataViewsList
+			key={ queue.id }
+			items={ queue.items }
+			getItemId={ queue.getItemId }
+			render={ queue.Row }
+			actions={ queue.actions }
+			{ ...shared }
+			{ ...( 0 < queue.actions.length && {
+				selectLabel: queue.selectLabel,
+			} ) }
+		/>
+	),
+} );
+
+/**
  * Review: under the shared header, which says what the queues are for,
  * three queues behind tabs, each counted by the `total` its read
  * answers — the proposed links, one row per item asking of each entity
@@ -808,7 +957,13 @@ export default function Review( { canTune, onOpenEntity } ) {
 		'entities',
 		LISTED.entities
 	);
-	const themes = useIntelRead( 'review:themes', 'theme_suggestions', [] );
+	const themes =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<SuggestionsAnswer>} */ (
+			useIntelRead( 'review:themes', 'theme_suggestions', [] )
+		);
+	const linksAnswer = links.answer;
+	const entitiesAnswer = entities.answer;
+	const themesAnswer = themes.answer;
 	const themesListed = useMemo(
 		() => themes.answer && new Set( LISTED.themes( themes.answer ) ),
 		[ themes.answer ]
@@ -829,7 +984,9 @@ export default function Review( { canTune, onOpenEntity } ) {
 	);
 
 	// Each judged row by key: its queue, verdict, label, state and refusal.
-	const [ judged, setJudged ] = useState( () => new Map() );
+	const [ judged, setJudged ] = useState(
+		() => /** @type {Map<string, Judged>} */ ( new Map() )
+	);
 	const mark = ( queue, key, words, label ) =>
 		setJudged( ( was ) =>
 			new Map( was ).set( key, { queue, words, label, state: 'waiting' } )
@@ -942,7 +1099,7 @@ export default function Review( { canTune, onOpenEntity } ) {
 		} ),
 	};
 
-	const entityRows = entities.answer?.entities ?? [];
+	const entityRows = entitiesAnswer?.entities ?? [];
 	const entityKeys = entityRows
 		.map( entityKey )
 		.filter( ( key ) => ! verdictOf( key ) );
@@ -972,7 +1129,7 @@ export default function Review( { canTune, onOpenEntity } ) {
 	/** The words naming a queue's row, as the answer shown lists it. */
 	const labelOf = {
 		links: ( key ) => {
-			const link = ( links.answer?.links ?? [] ).find(
+			const link = ( linksAnswer?.links ?? [] ).find(
 				( one ) => key === linkKey( one )
 			);
 			return link
@@ -991,7 +1148,7 @@ export default function Review( { canTune, onOpenEntity } ) {
 			return entity ? entityName( entity ) : key;
 		},
 		themes: ( key ) => {
-			const pair = themes.answer?.suggestions.find(
+			const pair = themesAnswer?.suggestions.find(
 				( one ) => key === pairKey( one )
 			);
 			return pair
@@ -1011,9 +1168,9 @@ export default function Review( { canTune, onOpenEntity } ) {
 	 * that throws is its row's refusal, and a write, once sent, keeps its
 	 * verdict showing until a read no longer lists the row.
 	 *
-	 * @param {string}                                                     queue   The rows' queue.
-	 * @param {Array<{key: string, run: () => string[], verdict: string}>} run     The rows' writes.
-	 * @param {string}                                                     message What the snackbar says.
+	 * @param {string}     queue   The rows' queue.
+	 * @param {RowWrite[]} run     The rows' writes.
+	 * @param {string}     message What the snackbar says.
 	 */
 	const judgeAll = ( queue, run, message ) => {
 		run.forEach( ( one ) =>
@@ -1047,14 +1204,15 @@ export default function Review( { canTune, onOpenEntity } ) {
 	 * and focus moved to the row taking the run's place; a row it holds no
 	 * write for, every match of it judged, is not eligible.
 	 *
-	 * @param {string}                                                                      queue    The rows' queue.
-	 * @param {string}                                                                      id       The action's id.
-	 * @param {string}                                                                      label    Its words.
-	 * @param {import('react').ReactElement}                                                icon     Its glyph, which a narrow toolbar shows.
-	 * @param {string[]}                                                                    keys     The rows still owed a judgment, by key, in order.
-	 * @param {(row: Object) => Array<{key: string, run: () => string[], verdict: string}>} writesOf A checked row's writes, its judged rows left out.
-	 * @param {(count: number) => string}                                                   said     What the snackbar says of so many writes.
-	 * @return {Object} The DataViews action.
+	 * @template R
+	 * @param {string}                       queue    The rows' queue.
+	 * @param {string}                       id       The action's id.
+	 * @param {string}                       label    Its words.
+	 * @param {import('react').ReactElement} icon     Its glyph, which a narrow toolbar shows.
+	 * @param {string[]}                     keys     The rows still owed a judgment, by key, in order.
+	 * @param {(row: R) => RowWrite[]}       writesOf A checked row's writes, its judged rows left out.
+	 * @param {(count: number) => string}    said     What the snackbar says of so many writes.
+	 * @return {ListAction<R>} The DataViews action.
 	 */
 	const runAction = ( queue, id, label, icon, keys, writesOf, said ) => ( {
 		id,
@@ -1076,6 +1234,11 @@ export default function Review( { canTune, onOpenEntity } ) {
 		},
 	} );
 
+	/**
+	 * @param {'confirm_link' | 'reject_link'} verb The judgment.
+	 * @param {ReviewLink}                     link The link judged.
+	 * @return {() => string[]} Its send.
+	 */
 	const sendLink = ( verb, link ) => () =>
 		writes[ verb ].run( {
 			item: link.item_key,
@@ -1087,6 +1250,10 @@ export default function Review( { canTune, onOpenEntity } ) {
 		accept_entity: () => __( 'Accepted.', 'newspack-intelligence' ),
 		reject_entity: () => __( 'Rejected.', 'newspack-intelligence' ),
 	};
+	/**
+	 * @param {'confirm_link' | 'reject_link'} verb The judgment.
+	 * @return {(row: LinkItemRow) => RowWrite[]} An item's writes, its judged links left out.
+	 */
 	const linkWrites = ( verb ) => ( row ) =>
 		row.links
 			.filter( ( link ) => ! verdictOf( linkKey( link ) ) )
@@ -1095,8 +1262,17 @@ export default function Review( { canTune, onOpenEntity } ) {
 				run: sendLink( verb, link ),
 				verdict: VERDICTS[ verb ](),
 			} ) );
+	/**
+	 * @param {'accept_entity' | 'reject_entity'} verb   The judgment.
+	 * @param {ProposedEntity}                    entity The entity judged.
+	 * @return {() => string[]} Its send.
+	 */
 	const sendEntity = ( verb, entity ) => () =>
 		writes[ verb ].run( { key: entity.entity_key } );
+	/**
+	 * @param {'accept_entity' | 'reject_entity'} verb The judgment.
+	 * @return {(entity: ProposedEntity) => RowWrite[]} An entity's write, none once judged.
+	 */
 	const entityWrites = ( verb ) => ( entity ) =>
 		verdictOf( entity.entity_key )
 			? []
@@ -1107,7 +1283,7 @@ export default function Review( { canTune, onOpenEntity } ) {
 						verdict: VERDICTS[ verb ](),
 					},
 			  ];
-	const linkRows = byItem( links.answer?.links ?? [] );
+	const linkRows = byItem( linksAnswer?.links ?? [] );
 	const linkKeys = linkRows
 		.flatMap( ( row ) => row.links.map( linkKey ) )
 		.filter( ( key ) => ! verdictOf( key ) );
@@ -1118,274 +1294,292 @@ export default function Review( { canTune, onOpenEntity } ) {
 			name
 		);
 
+	/** @type {AnyQueue[]} */
 	const queues = [
-		{
-			id: 'links',
-			name: __( 'Suggested matches', 'newspack-intelligence' ),
-			count: links.answer ? links.answer.total : null,
-			read: links.answer
-				? { ...links, answer: { ...links.answer, items: linkRows } }
-				: links,
-			paged: true,
-			rows: 'items',
-			items: linkRows,
-			getItemId: itemKey,
-			Row: LinkItem,
-			selectLabel: ( row ) => selectLabel( row.title ),
-			judgeOf:
-				canTune &&
-				( ( link ) => {
-					const key = linkKey( link );
-					const name = entityName( link );
-					return {
-						onYes: () =>
-							judge( 'links' )(
-								key,
-								sendLink( 'confirm_link', link ),
-								sprintf(
-									/* translators: %s: the entity's name. */
-									__(
-										'Confirmed %s.',
-										'newspack-intelligence'
+		drawn(
+			/** @type {ReviewQueue<LinkItemRow, ReviewLink>} */ ( {
+				id: 'links',
+				name: __( 'Suggested matches', 'newspack-intelligence' ),
+				count: linksAnswer ? linksAnswer.total : null,
+				read: linksAnswer
+					? { ...links, answer: { ...linksAnswer, items: linkRows } }
+					: links,
+				paged: true,
+				rows: 'items',
+				items: linkRows,
+				getItemId: itemKey,
+				Row: LinkItem,
+				selectLabel: ( row ) => selectLabel( row.title ),
+				judgeOf:
+					canTune &&
+					( ( link ) => {
+						const key = linkKey( link );
+						const name = entityName( link );
+						return {
+							onYes: () =>
+								judge( 'links' )(
+									key,
+									sendLink( 'confirm_link', link ),
+									sprintf(
+										/* translators: %s: the entity's name. */
+										__(
+											'Confirmed %s.',
+											'newspack-intelligence'
+										),
+										name
 									),
-									name
+									VERDICTS.confirm_link()
 								),
-								VERDICTS.confirm_link()
-							),
-						onNo: () =>
-							judge( 'links' )(
-								key,
-								sendLink( 'reject_link', link ),
-								sprintf(
-									/* translators: %s: the entity's name. */
-									__(
-										'Rejected %s.',
-										'newspack-intelligence'
+							onNo: () =>
+								judge( 'links' )(
+									key,
+									sendLink( 'reject_link', link ),
+									sprintf(
+										/* translators: %s: the entity's name. */
+										__(
+											'Rejected %s.',
+											'newspack-intelligence'
+										),
+										name
 									),
-									name
+									VERDICTS.reject_link()
 								),
-								VERDICTS.reject_link()
+						};
+					} ),
+				actions: canTune
+					? [
+							runAction(
+								'links',
+								'confirm',
+								__( 'Yes, it is', 'newspack-intelligence' ),
+								check,
+								linkKeys,
+								linkWrites( 'confirm_link' ),
+								( count ) =>
+									sprintf(
+										/* translators: %d: how many matches. */
+										_n(
+											'Confirmed %d match.',
+											'Confirmed %d matches.',
+											count,
+											'newspack-intelligence'
+										),
+										count
+									)
 							),
-					};
-				} ),
-			actions: canTune
-				? [
-						runAction(
-							'links',
-							'confirm',
-							__( 'Yes, it is', 'newspack-intelligence' ),
-							check,
-							linkKeys,
-							linkWrites( 'confirm_link' ),
-							( count ) =>
-								sprintf(
-									/* translators: %d: how many matches. */
-									_n(
-										'Confirmed %d match.',
-										'Confirmed %d matches.',
-										count,
-										'newspack-intelligence'
+							runAction(
+								'links',
+								'reject',
+								__( 'No', 'newspack-intelligence' ),
+								closeSmall,
+								linkKeys,
+								linkWrites( 'reject_link' ),
+								( count ) =>
+									sprintf(
+										/* translators: %d: how many matches. */
+										_n(
+											'Rejected %d match.',
+											'Rejected %d matches.',
+											count,
+											'newspack-intelligence'
+										),
+										count
+									)
+							),
+					  ]
+					: [],
+			} )
+		),
+		drawn(
+			/** @type {ReviewQueue<ProposedEntity, ProposedEntity>} */ ( {
+				id: 'entities',
+				name: __( 'Suggested names', 'newspack-intelligence' ),
+				count: entitiesAnswer ? entitiesAnswer.total : null,
+				read: entities,
+				paged: true,
+				rows: 'entities',
+				items: entityRows,
+				getItemId: entityKey,
+				Row: EntityRow,
+				selectLabel: ( entity ) => selectLabel( entityName( entity ) ),
+				judgeOf:
+					canTune &&
+					( ( entity ) => {
+						const key = entity.entity_key;
+						const name = entityName( entity );
+						return {
+							onYes: () =>
+								judge( 'entities' )(
+									key,
+									sendEntity( 'accept_entity', entity ),
+									sprintf(
+										/* translators: %s: the entity's name. */
+										__(
+											'Accepted %s.',
+											'newspack-intelligence'
+										),
+										name
 									),
-									count
-								)
-						),
-						runAction(
-							'links',
-							'reject',
-							__( 'No', 'newspack-intelligence' ),
-							closeSmall,
-							linkKeys,
-							linkWrites( 'reject_link' ),
-							( count ) =>
-								sprintf(
-									/* translators: %d: how many matches. */
-									_n(
-										'Rejected %d match.',
-										'Rejected %d matches.',
-										count,
-										'newspack-intelligence'
-									),
-									count
-								)
-						),
-				  ]
-				: [],
-		},
-		{
-			id: 'entities',
-			name: __( 'Suggested names', 'newspack-intelligence' ),
-			count: entities.answer ? entities.answer.total : null,
-			read: entities,
-			paged: true,
-			rows: 'entities',
-			items: entityRows,
-			getItemId: entityKey,
-			Row: EntityRow,
-			selectLabel: ( entity ) => selectLabel( entityName( entity ) ),
-			judgeOf:
-				canTune &&
-				( ( entity ) => {
-					const key = entity.entity_key;
-					const name = entityName( entity );
-					return {
-						onYes: () =>
-							judge( 'entities' )(
-								key,
-								sendEntity( 'accept_entity', entity ),
-								sprintf(
-									/* translators: %s: the entity's name. */
-									__(
-										'Accepted %s.',
-										'newspack-intelligence'
-									),
-									name
+									VERDICTS.accept_entity()
 								),
-								VERDICTS.accept_entity()
-							),
-						onNo: () =>
-							judge( 'entities' )(
-								key,
-								sendEntity( 'reject_entity', entity ),
-								sprintf(
-									/* translators: %s: the entity's name. */
-									__(
-										'Rejected %s.',
-										'newspack-intelligence'
+							onNo: () =>
+								judge( 'entities' )(
+									key,
+									sendEntity( 'reject_entity', entity ),
+									sprintf(
+										/* translators: %s: the entity's name. */
+										__(
+											'Rejected %s.',
+											'newspack-intelligence'
+										),
+										name
 									),
-									name
+									VERDICTS.reject_entity()
 								),
-								VERDICTS.reject_entity()
+							onSame: () =>
+								setMerging( {
+									key,
+									name,
+									into: null,
+									sent: false,
+								} ),
+						};
+					} ),
+				actions: canTune
+					? [
+							runAction(
+								'entities',
+								'confirm',
+								__( 'Add it', 'newspack-intelligence' ),
+								check,
+								entityKeys,
+								entityWrites( 'accept_entity' ),
+								( count ) =>
+									sprintf(
+										/* translators: %d: how many names. */
+										_n(
+											'Accepted %d name.',
+											'Accepted %d names.',
+											count,
+											'newspack-intelligence'
+										),
+										count
+									)
 							),
-						onSame: () =>
-							setMerging( {
-								key,
-								name,
-								into: null,
-								sent: false,
-							} ),
-					};
-				} ),
-			actions: canTune
-				? [
-						runAction(
-							'entities',
-							'confirm',
-							__( 'Add it', 'newspack-intelligence' ),
-							check,
-							entityKeys,
-							entityWrites( 'accept_entity' ),
-							( count ) =>
-								sprintf(
-									/* translators: %d: how many names. */
-									_n(
-										'Accepted %d name.',
-										'Accepted %d names.',
-										count,
-										'newspack-intelligence'
+							runAction(
+								'entities',
+								'reject',
+								__( 'No', 'newspack-intelligence' ),
+								closeSmall,
+								entityKeys,
+								entityWrites( 'reject_entity' ),
+								( count ) =>
+									sprintf(
+										/* translators: %d: how many names. */
+										_n(
+											'Rejected %d name.',
+											'Rejected %d names.',
+											count,
+											'newspack-intelligence'
+										),
+										count
+									)
+							),
+					  ]
+					: [],
+			} )
+		),
+		drawn(
+			/** @type {ReviewQueue<ThemeSuggestion, ThemeSuggestion>} */ ( {
+				id: 'themes',
+				name: __( 'Similar themes', 'newspack-intelligence' ),
+				count: themesAnswer ? themesAnswer.total : null,
+				read: themes,
+				paged: false,
+				rows: 'suggestions',
+				items: themesAnswer?.suggestions ?? [],
+				getItemId: pairKey,
+				Row: ThemePair,
+				judgeOf:
+					canTune &&
+					( ( pair ) => {
+						const key = pairKey( pair );
+						return {
+							onKeep: ( from, into ) =>
+								judge( 'themes' )(
+									key,
+									() =>
+										writes.merge_theme.run( {
+											from,
+											into,
+										} ),
+									sprintf(
+										/* translators: 1: the theme merged away, 2: the theme it merges into. */
+										__(
+											'Merged %1$s into %2$s.',
+											'newspack-intelligence'
+										),
+										from,
+										into
 									),
-									count
-								)
-						),
-						runAction(
-							'entities',
-							'reject',
-							__( 'No', 'newspack-intelligence' ),
-							closeSmall,
-							entityKeys,
-							entityWrites( 'reject_entity' ),
-							( count ) =>
-								sprintf(
-									/* translators: %d: how many names. */
-									_n(
-										'Rejected %d name.',
-										'Rejected %d names.',
-										count,
-										'newspack-intelligence'
-									),
-									count
-								)
-						),
-				  ]
-				: [],
-		},
-		{
-			id: 'themes',
-			name: __( 'Similar themes', 'newspack-intelligence' ),
-			count: themes.answer ? themes.answer.total : null,
-			read: themes,
-			paged: false,
-			rows: 'suggestions',
-			items: themes.answer?.suggestions ?? [],
-			getItemId: pairKey,
-			Row: ThemePair,
-			judgeOf:
-				canTune &&
-				( ( pair ) => {
-					const key = pairKey( pair );
-					return {
-						onKeep: ( from, into ) =>
-							judge( 'themes' )(
-								key,
-								() => writes.merge_theme.run( { from, into } ),
-								sprintf(
-									/* translators: 1: the theme merged away, 2: the theme it merges into. */
-									__(
-										'Merged %1$s into %2$s.',
-										'newspack-intelligence'
-									),
-									from,
-									into
+									sprintf(
+										/* translators: %s: the theme kept. */
+										__(
+											'Kept "%s".',
+											'newspack-intelligence'
+										),
+										into
+									)
 								),
-								sprintf(
-									/* translators: %s: the theme kept. */
-									__( 'Kept "%s".', 'newspack-intelligence' ),
-									into
-								)
-							),
-						onApart: () =>
-							judge( 'themes' )(
-								key,
-								() =>
-									writes.keep_themes_apart.run( {
-										theme: pair.themes[ 0 ].theme,
-										other: pair.themes[ 1 ].theme,
-									} ),
-								sprintf(
-									/* translators: 1: one theme, 2: the theme it is kept apart from. */
-									__(
-										'Kept %1$s and %2$s apart.',
-										'newspack-intelligence'
+							onApart: () =>
+								judge( 'themes' )(
+									key,
+									() =>
+										writes.keep_themes_apart.run( {
+											theme: pair.themes[ 0 ].theme,
+											other: pair.themes[ 1 ].theme,
+										} ),
+									sprintf(
+										/* translators: 1: one theme, 2: the theme it is kept apart from. */
+										__(
+											'Kept %1$s and %2$s apart.',
+											'newspack-intelligence'
+										),
+										pair.themes[ 0 ].theme,
+										pair.themes[ 1 ].theme
 									),
-									pair.themes[ 0 ].theme,
-									pair.themes[ 1 ].theme
+									__(
+										'Not the same.',
+										'newspack-intelligence'
+									)
 								),
-								__( 'Not the same.', 'newspack-intelligence' )
-							),
-					};
-				} ),
-			actions: [],
-		},
+						};
+					} ),
+				actions: [],
+			} )
+		),
 	];
 	const shown = queues.find( ( queue ) => open === queue.id );
 	const onPage = new Set(
 		'links' === open
 			? linkRows.flatMap( ( row ) => row.links.map( linkKey ) )
-			: shown.items.map( shown.getItemId )
+			: shown.keys()
 	);
 	const elsewhere = [ ...judged ].filter(
 		( [ key, entry ] ) => 'refused' === entry.state && ! onPage.has( key )
 	);
 	const totalItems = shown.paged ? shown.count ?? 0 : shown.items.length;
-	const pages = shown.read.answer?.next
+	const shownAnswer = shown.read.answer;
+	const pages = shownAnswer?.next
 		? Math.max( page + 1, Math.ceil( totalItems / REVIEW_PAGE ) )
 		: page;
 	const emptied =
 		shown.paged &&
 		1 < page &&
 		! paged.paging &&
-		Boolean( shown.read.answer ) &&
+		Boolean( shownAnswer ) &&
 		0 === shown.items.length &&
-		! shown.read.answer.next;
+		! shownAnswer.next;
 	useEffect( () => {
 		if ( emptied ) {
 			land( page - 1 );
@@ -1470,43 +1664,37 @@ export default function Review( { canTune, onOpenEntity } ) {
 										label={ shown.name }
 										describedBy={ describedBy }
 									>
-										<DataViewsList
-											key={ shown.id }
-											items={ shown.items }
-											getItemId={ shown.getItemId }
-											view={ {
+										{ shown.list( {
+											view: {
 												type: 'list',
 												page,
 												perPage: Math.max(
 													shown.items.length,
 													1
 												),
-											} }
-											onChangeView={ ( moved ) => {
+											},
+											onChangeView: ( moved ) => {
 												if ( moved.page !== page ) {
 													land( moved.page );
 												}
-											} }
-											isLoading={ paged?.paging }
-											empty={ emptyText() }
-											paginationInfo={ {
+											},
+											isLoading: paged?.paging,
+											empty: emptyText(),
+											paginationInfo: {
 												totalItems,
 												totalPages: pages,
-											} }
-											render={ shown.Row }
-											rowProps={ {
+											},
+											rowProps: {
 												onOpen: onOpenEntity,
 												judgeOf: shown.judgeOf,
 												verdictOf,
 												refusalOf,
-											} }
-											actions={ shown.actions }
-											{ ...( 0 < shown.actions.length && {
+											},
+											...( 0 < shown.actions.length && {
 												selection: checked,
 												onChangeSelection: setChecked,
-												selectLabel: shown.selectLabel,
-											} ) }
-										/>
+											} ),
+										} ) }
 									</ReviewList>
 								) }
 							</AnswerBody>

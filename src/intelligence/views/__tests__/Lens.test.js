@@ -144,6 +144,31 @@ const headerOf = ( name ) =>
 		.getByRole( 'heading', { level: 2, name } )
 		.closest( '.newspack-nodes-composed-section-head' );
 
+/**
+ * Save a new view named `Herons 7341` beside a saved one counting 7,342
+ * items this week, the read never listing the new one, so it stays held.
+ */
+const holdHeronsBesideSaved = async () => {
+	props.canTune = true;
+	wire.replies.lenses = {
+		...LENSES,
+		lenses: [ { ...LENSES.lenses[ 0 ], week_items: 7342 } ],
+	};
+	wire.replies.save_lens = { ok: true, event_id: 'ev-herons' };
+	renderOnPage( <Harness /> );
+	fireEvent.click(
+		await screen.findByRole( 'button', { name: 'New view' } )
+	);
+	const dialog = screen.getByRole( 'dialog', { name: 'New team view' } );
+	fireEvent.change( within( dialog ).getByLabelText( 'Name' ), {
+		target: { value: 'Herons 7341' },
+	} );
+	fireEvent.click(
+		within( dialog ).getByRole( 'button', { name: 'Save view' } )
+	);
+	await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).toBeNull() );
+};
+
 describe( 'Lens', () => {
 	it( 'stands under the shared header, New view at its end for a curator, and heads the open view the same way', async () => {
 		props.canTune = true;
@@ -184,6 +209,20 @@ describe( 'Lens', () => {
 			screen.getByText( 'What clients complain about' )
 		).toBeInTheDocument();
 		expect( wire.sent( 'lenses' ) ).toEqual( [ [] ] );
+	} );
+
+	it( 'counts nothing new in the rail for a view held until it saves', async () => {
+		await holdHeronsBesideSaved();
+		const rail = screen.getByRole( 'navigation', { name: 'Team views' } );
+		expect(
+			within( rail ).getByRole( 'button', {
+				name: 'Support desk 7342 new',
+			} )
+		).toBeInTheDocument();
+		const herons = within( rail ).getByRole( 'button', {
+			name: /^Herons 7341/,
+		} );
+		expect( herons ).toHaveTextContent( /^Herons 7341$/ );
 	} );
 
 	it( 'renders the pulse line, the chart and the theme groups under the fixed header, in that order', async () => {
@@ -799,6 +838,21 @@ describe( 'Lens', () => {
 					level: 2,
 					name: 'Developer shipping',
 				} )
+			).toBeInTheDocument();
+		} );
+
+		it( 'counts nothing new in the select for a view held until it saves', async () => {
+			await holdHeronsBesideSaved();
+			const select = screen.getByRole( 'combobox', {
+				name: 'Team view',
+			} );
+			expect(
+				within( select ).getByRole( 'option', {
+					name: 'Support desk, 7342 new',
+				} )
+			).toBeInTheDocument();
+			expect(
+				within( select ).getByRole( 'option', { name: 'Herons 7341' } )
 			).toBeInTheDocument();
 		} );
 	} );

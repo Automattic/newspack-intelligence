@@ -10,11 +10,11 @@ import IntelligenceLayout from '../layout/IntelligenceLayout';
  * The Graph tab: the page data's graph layout under the shared header, whose
  * ⋯ menu offers a curator **Edit layout**.
  *
- * @param {Object}                                                props
- * @param {Object}                                                props.layout     What the page data answered for the graph's context.
- * @param {boolean}                                               props.canTune    Whether the reader may curate, which offers Edit layout.
- * @param {Partial<import('../layout/PageContext').IntelActions>} props.actions    What the blocks open.
- * @param {(layout: Object) => void}                              props.onRestored Takes the default a curator restored.
+ * @param {Object}                                                                                          props
+ * @param {import('@newspack-nodes/shared/composition/page/ComposedLayout').PageLayout}                     props.layout     What the page data answered for the graph's context.
+ * @param {boolean}                                                                                         props.canTune    Whether the reader may curate, which offers Edit layout.
+ * @param {Partial<import('../layout/PageContext').IntelActions>}                                           props.actions    What the blocks open.
+ * @param {(layout: import('@newspack-nodes/shared/composition/useComposition').CompositionAnswer) => void} props.onRestored Takes the default a curator restored.
  * @return {import('react').ReactElement} The view.
  */
 export default function Graph( { layout, canTune, actions, onRestored } ) {

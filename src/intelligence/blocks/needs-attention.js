@@ -56,6 +56,28 @@ function useFirstPaint() {
 	return fades;
 }
 
+/** @typedef {import('../components/TrendTable').Signal} Signal */
+/** @typedef {import('../components/ChurnNote').ChurnNoteRecord} ChurnNoteRecord */
+
+/**
+ * What `briefing signals` answers (`Intelligence_Briefing::signals()`):
+ * each open client signalling or carrying a churn note, each team view
+ * signalling, and whether any held the history its rules judge by.
+ *
+ * @typedef {Object} AttentionAnswer
+ * @property {Array<{entity_key: string, name: string, signals: Signal[], churn_note: ?ChurnNoteRecord}>} clients   The clients, by name.
+ * @property {Array<{lens_key: string, name: string, signals: Signal[]}>}                                 lenses    The team views, by name.
+ * @property {boolean}                                                                                    judged    Whether any held enough history.
+ * @property {boolean}                                                                                    available False when the graph would not open.
+ */
+
+/**
+ * A row the block lists: a client's churn note, or a signal of a client or
+ * a team view, each opening what it is about.
+ *
+ * @typedef {{key: string, name: string, open: () => void, span?: string, signal?: Signal, note?: ChurnNoteRecord}} AttentionRow
+ */
+
 /**
  * @typedef {Object} AttentionAttributes
  * @property {string}   heading The heading.
@@ -68,11 +90,11 @@ function useFirstPaint() {
  * Each noted client the block admits, as a row, then each signal, the most
  * recent first.
  *
- * @param {Object}                 answer     The `briefing signals` answer.
- * @param {AttentionAttributes}    attributes The block's attributes.
- * @param {Object}                 actions    The page's actions.
- * @param {Object<string, string>} spans      Each team view's span, by key.
- * @return {Array<{key: string, name: string, open: () => void, span?: string, signal?: Object, note?: Object}>} The rows.
+ * @param {AttentionAnswer}                              answer     The `briefing signals` answer.
+ * @param {AttentionAttributes}                          attributes The block's attributes.
+ * @param {import('../layout/PageContext').IntelActions} actions    The page's actions.
+ * @param {Object<string, string>}                       spans      Each team view's span, by key.
+ * @return {AttentionRow[]} The rows.
  */
 function rowsOf( answer, { clients, lenses }, actions, spans ) {
 	const noted = ( clients ? answer.clients : [] )
@@ -118,7 +140,7 @@ function rowsOf( answer, { clients, lenses }, actions, spans ) {
 
 /**
  * @param {Object}                 props
- * @param {Object}                 props.answer     The `briefing signals` answer.
+ * @param {AttentionAnswer}        props.answer     The `briefing signals` answer.
  * @param {AttentionAttributes}    props.attributes The block's attributes.
  * @param {Object<string, string>} props.spans      Each team view's span, by key.
  * @return {import('react').ReactElement} The rows, or why there are none.
@@ -189,15 +211,19 @@ function Rows( { answer, attributes, spans } ) {
 }
 
 /**
- * @param {Object}              props
- * @param {AttentionAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
-function View( { attributes } ) {
-	const read = useIntelRead( 'briefing:signals', 'briefing', [ 'signals' ] );
+function View( { attributes: given } ) {
+	const attributes = /** @type {AttentionAttributes} */ ( given );
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<AttentionAnswer>} */ (
+			useIntelRead( 'briefing:signals', 'briefing', [ 'signals' ] )
+		);
 	const lenses = usePageRead( 'lenses' );
+	const listed = lenses.answer;
 	const spans = Object.fromEntries(
-		( lenses.answer?.lenses ?? [] )
+		( listed?.lenses ?? [] )
 			.filter( ( lens ) => lens.filters.bucket )
 			.map( ( lens ) => [ lens.lens_key, lens.filters.bucket ] )
 	);
@@ -220,12 +246,11 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                       props
- * @param {AttentionAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<AttentionAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {AttentionAttributes} */ ( given );
 	return (
 		<>
 			<TextControl

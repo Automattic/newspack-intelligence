@@ -27,6 +27,10 @@ import { editLayoutControl } from '@newspack-nodes/shared/composition/page';
 import { PAGES } from '../layout/editMode';
 import IntelligenceLayout from '../layout/IntelligenceLayout';
 
+/** @typedef {import('../components/ChurnNote').ChurnNoteRecord} ChurnNoteRecord */
+/** @typedef {import('../hooks/usePageRead').WatchTarget} WatchTarget */
+/** @typedef {import('@newspack-nodes/shared/composition/page/ComposedLayout').PageLayout} PageLayout */
+
 /**
  * The UTC year of a Unix time.
  *
@@ -39,7 +43,7 @@ const yearOf = ( ts ) => utcDay( ts ).slice( 0, 4 );
  * What an entity is, in words: a client since the year it became one, a
  * former client over the years it was one, else its type's word.
  *
- * @param {Object} entity The record.
+ * @param {import('../blocks/record').EntityAnswer} entity The record.
  * @return {string} The type line.
  */
 function typeLine( entity ) {
@@ -79,10 +83,10 @@ function typeLine( entity ) {
  * The form keeping a client's churn-risk note: what puts it at risk, who
  * owns it, the next step and its day. Saving an empty text clears the note.
  *
- * @param {Object}                 props
- * @param {?Object}                props.note     The note it edits, or null.
- * @param {(note: Object) => void} props.onSave   Sends the note.
- * @param {() => void}             props.onCancel Closes the form.
+ * @param {Object}                          props
+ * @param {?ChurnNoteRecord}                props.note     The note it edits, or null.
+ * @param {(note: ChurnNoteRecord) => void} props.onSave   Sends the note.
+ * @param {() => void}                      props.onCancel Closes the form.
  * @return {import('react').ReactElement} The form.
  */
 function NoteForm( { note, onSave, onCancel } ) {
@@ -180,15 +184,15 @@ function BackLink( { back } ) {
  * after the undo window. Every edit that lands
  * re-reads the record. A refused record reads as a profile not available.
  *
- * @param {Object}                                                props
- * @param {string}                                                props.entityKey  The entity shown.
- * @param {boolean}                                               props.canTune    Whether to offer curation.
- * @param {Object}                                                props.vocabulary The ontology's closed lists.
- * @param {Object}                                                props.layout     What the page data answered for the profile's context.
- * @param {{label: string, onBack: () => void}}                   props.back       Names the view that opened the profile and returns to it.
- * @param {(target: Object, name: string) => void}                props.onWatch    Opens the watch form on a target.
- * @param {Partial<import('../layout/PageContext').IntelActions>} props.actions    What the blocks' rows open.
- * @param {(layout: Object) => void}                              props.onRestored Takes the default a curator restored.
+ * @param {Object}                                                                                          props
+ * @param {string}                                                                                          props.entityKey  The entity shown.
+ * @param {boolean}                                                                                         props.canTune    Whether to offer curation.
+ * @param {import('../components/words').Vocabulary}                                                        props.vocabulary The ontology's closed lists.
+ * @param {PageLayout}                                                                                      props.layout     What the page data answered for the profile's context.
+ * @param {{label: string, onBack: () => void}}                                                             props.back       Names the view that opened the profile and returns to it.
+ * @param {(target: WatchTarget, name: string) => void}                                                     props.onWatch    Opens the watch form on a target.
+ * @param {Partial<import('../layout/PageContext').IntelActions>}                                           props.actions    What the blocks' rows open.
+ * @param {(layout: import('@newspack-nodes/shared/composition/useComposition').CompositionAnswer) => void} props.onRestored Takes the default a curator restored.
  * @return {import('react').ReactElement} The view.
  */
 export default function Entity( {
@@ -201,16 +205,17 @@ export default function Entity( {
 	actions,
 	onRestored,
 } ) {
-	const record = useIntelRead( 'entity:record', 'entity', [ entityKey ] );
+	const record = /** @type {import('../blocks/record').RecordRead} */ (
+		useIntelRead( 'entity:record', 'entity', [ entityKey ] )
+	);
+	const recorded = record.answer;
 	// The record lists its entity as a client while its status answers.
 	const clients = useMemo(
 		() =>
-			record.answer && {
-				clients: record.answer.status
-					? [ { entity_key: entityKey } ]
-					: [],
+			recorded && {
+				clients: recorded.status ? [ { entity_key: entityKey } ] : [],
 			},
-		[ record.answer, entityKey ]
+		[ recorded, entityKey ]
 	);
 	const churn = useEndClient(
 		'entity:churn',
@@ -220,12 +225,12 @@ export default function Entity( {
 	// The record lists its churn reports while its status answers.
 	const listed = useMemo(
 		() =>
-			record.answer && {
-				items: record.answer.status?.churn_open
-					? record.answer.status.churn_items
+			recorded && {
+				items: recorded.status?.churn_open
+					? recorded.status.churn_items
 					: [],
 			},
-		[ record.answer ]
+		[ recorded ]
 	);
 	const reports = useHeld( { ...record, answer: listed }, 'items', itemKey );
 	const deferred = useDeferredWrite();

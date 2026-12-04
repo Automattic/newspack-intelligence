@@ -5,12 +5,18 @@ import { primaryButtonClass } from '@newspack-nodes/shared/utils/buttonClass';
 import { safeHref } from './format';
 
 /**
+ * A piece of evidence, its source and day as the caller words them.
+ *
+ * @typedef {{item_key: ?string, title: string, url: ?string, source: ?string, day: ?string, role: ?string}} EvidenceRow
+ */
+
+/**
  * One piece of evidence as the dialog lists it: its title quoted, its source
  * as the caller words it and its day, then, for an item naming the client as its subject, that it
  * does, and a link to the item where its URL is safe to link.
  *
- * @param {Object} props
- * @param {Object} props.one The evidence: `{ title, url, source, day, role }`.
+ * @param {Object}      props
+ * @param {EvidenceRow} props.one The evidence.
  * @return {import('react').ReactElement} The row.
  */
 function Evidence( { one } ) {
@@ -54,12 +60,12 @@ function Evidence( { one } ) {
  * Focus moves to the close button as it opens, never to the destructive
  * button, and the shared modal hands it back to the opener on close.
  *
- * @param {Object}                                                                                                props
- * @param {string}                                                                                                props.name         The client's name.
- * @param {Array<{item_key: ?string, title: string, url: ?string, source: ?string, day: ?string, role: ?string}>} props.evidence     What the question rests on.
- * @param {() => void}                                                                                            props.onEnd        Ends the client.
- * @param {() => void}                                                                                            [props.onNotAbout] Says the evidence is not about the client.
- * @param {() => void}                                                                                            props.onClose      Closes the dialog.
+ * @param {Object}        props
+ * @param {string}        props.name         The client's name.
+ * @param {EvidenceRow[]} props.evidence     What the question rests on.
+ * @param {() => void}    props.onEnd        Ends the client.
+ * @param {() => void}    [props.onNotAbout] Says the evidence is not about the client.
+ * @param {() => void}    props.onClose      Closes the dialog.
  * @return {import('react').ReactElement} The dialog.
  */
 export default function EndClientDialog( {

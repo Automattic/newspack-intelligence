@@ -7,17 +7,34 @@ import ItemRow, { ItemRows } from './ItemRow';
 import { dayLabel, itemsPhrase, utcDay } from './format';
 import { word } from './words';
 
+/** @typedef {import('./ItemRow').Item} Item */
+
+/**
+ * A theme group as `search --group=theme` answers it
+ * (`Graph_Query::grouped()`).
+ *
+ * @typedef {Object} ThemeGroup
+ * @property {string}                            theme     The theme its stories share, '' for a story of its own.
+ * @property {?string}                           kind      The most severe kind of its copies.
+ * @property {number}                            count     Its stories.
+ * @property {import('./ItemRow').NamedEntity[]} clients   The open clients its copies' kinds claim, by name.
+ * @property {number}                            newest_ts Its newest story's time, UTC seconds.
+ * @property {Item[]}                            items     Its newest stories, the most important first.
+ */
+
+/** @typedef {{groups: ThemeGroup[], total: number, available: boolean}} GroupsAnswer */
+
 /**
  * One theme group of a lens: its theme as the heading, its count, kind and
  * newest day as cells, the day by `dayLabel()`, a chip per client it is about, and the button disclosing its
  * items, each an `ItemRow`; a group answering no `clients` or `items` shows
  * none.
  *
- * @param {Object}                 props
- * @param {Object}                 props.group        The group as `search --lens --group=theme` answers it.
- * @param {(key: string) => void}  props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void} [props.onSave]     Saves an item; absent for a reader.
- * @param {boolean}                [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
+ * @param {Object}                props
+ * @param {ThemeGroup}            props.group        The group as `search --lens --group=theme` answers it.
+ * @param {(key: string) => void} props.onOpenEntity Opens an entity.
+ * @param {(item: Item) => void}  [props.onSave]     Saves an item; absent for a reader.
+ * @param {boolean}               [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactElement} The row.
  */
 function GroupRow( { group, onOpenEntity, onSave, canTune } ) {
@@ -108,7 +125,7 @@ function GroupRow( { group, onOpenEntity, onSave, canTune } ) {
  * A group's row key, unique across both row types: its theme and its first
  * item's key as one JSON pair, since a story can stand in two groups.
  *
- * @param {Object} group The group.
+ * @param {ThemeGroup} group The group.
  * @return {string} The key.
  */
 const rowKey = ( group ) =>
@@ -118,11 +135,11 @@ const rowKey = ( group ) =>
  * One theme group's row: a group counting one item whose `items` hold it as
  * that item's `ItemRow`, any other a `GroupRow`.
  *
- * @param {Object}                 props
- * @param {Object}                 props.item         The group.
- * @param {(key: string) => void}  props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void} [props.onSave]     Saves an item; absent for a reader.
- * @param {boolean}                [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
+ * @param {Object}                props
+ * @param {ThemeGroup}            props.item         The group.
+ * @param {(key: string) => void} props.onOpenEntity Opens an entity.
+ * @param {(item: Item) => void}  [props.onSave]     Saves an item; absent for a reader.
+ * @param {boolean}               [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactElement} The row.
  */
 function ThemeRow( { item: group, onOpenEntity, onSave, canTune } ) {
@@ -149,15 +166,15 @@ function ThemeRow( { item: group, onOpenEntity, onSave, canTune } ) {
  * `ThemeRow` keyed by `rowKey()`, every row's writes held for the page by
  * `ItemRows`, paged by the view the caller holds.
  *
- * @param {Object}                                   props
- * @param {{groups: Object[]}}                       props.answer         The read's answer.
- * @param {Object}                                   props.view           The DataViews view: `type`, `page`, `perPage`.
- * @param {(view: Object) => void}                   props.onChangeView   Takes the view moved.
- * @param {{totalItems: number, totalPages: number}} props.paginationInfo The groups matching, and the pages they make.
- * @param {string}                                   props.empty          What an empty page says.
- * @param {(key: string) => void}                    props.onOpenEntity   Opens an entity.
- * @param {(item: Object) => void}                   [props.onSave]       Saves an item; absent for a reader.
- * @param {boolean}                                  [props.canTune]      Whether the reader holds tune, which offers each item's exclusion.
+ * @param {Object}                                              props
+ * @param {{groups: ThemeGroup[]}}                              props.answer         The read's answer.
+ * @param {import('@wordpress/dataviews').View}                 props.view           The DataViews view: `type`, `page`, `perPage`.
+ * @param {(view: import('@wordpress/dataviews').View) => void} props.onChangeView   Takes the view moved.
+ * @param {{totalItems: number, totalPages: number}}            props.paginationInfo The groups matching, and the pages they make.
+ * @param {string}                                              props.empty          What an empty page says.
+ * @param {(key: string) => void}                               props.onOpenEntity   Opens an entity.
+ * @param {(item: Item) => void}                                [props.onSave]       Saves an item; absent for a reader.
+ * @param {boolean}                                             [props.canTune]      Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactElement} The page.
  */
 export default function GroupPage( {

@@ -33,12 +33,12 @@ import { aboutEntity, useEntityRecord } from './record';
 /**
  * One timeline read as an item list, a page of `limit` at a time.
  *
- * @param {Object}                    props
- * @param {string}                    props.entityKey The entity.
- * @param {boolean}                   props.published Whether it lists what the entity published.
- * @param {string}                    props.layout    The list's layout.
- * @param {number}                    props.limit     The items a page holds.
- * @param {import('react').ReactNode} props.empty     What an empty list says.
+ * @param {Object}                       props
+ * @param {string}                       props.entityKey The entity.
+ * @param {boolean}                      props.published Whether it lists what the entity published.
+ * @param {TimelineAttributes['layout']} props.layout    The list's layout.
+ * @param {number}                       props.limit     The items a page holds.
+ * @param {import('react').ReactNode}    props.empty     What an empty list says.
  * @return {import('react').ReactElement} The list.
  */
 function Items( { entityKey, published, layout, limit, empty } ) {
@@ -47,16 +47,18 @@ function Items( { entityKey, published, layout, limit, empty } ) {
 	const offset = ( page - 1 ) * limit;
 	const read = aboutEntity(
 		entityKey,
-		useIntelRead(
-			published ? 'block:published' : 'block:timeline',
-			'timeline',
-			entityKey
-				? formatCommandArgs( [ entityKey ], {
-						limit,
-						...( 0 < offset ? { offset } : {} ),
-						...( published ? { published: true } : {} ),
-				  } )
-				: null
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<import('../components/ItemRow').ItemsAnswer>} */ (
+			useIntelRead(
+				published ? 'block:published' : 'block:timeline',
+				'timeline',
+				entityKey
+					? formatCommandArgs( [ entityKey ], {
+							limit,
+							...( 0 < offset ? { offset } : {} ),
+							...( published ? { published: true } : {} ),
+					  } )
+					: null
+			)
 		)
 	);
 	return (
@@ -83,12 +85,12 @@ function Items( { entityKey, published, layout, limit, empty } ) {
  * What the entity's own site published, closed until opened and read only
  * then.
  *
- * @param {Object} props
- * @param {string} props.entityKey The entity.
- * @param {string} props.name      Its name.
- * @param {number} props.count     How many items it published.
- * @param {string} props.layout    The list's layout.
- * @param {number} props.limit     The items a page holds.
+ * @param {Object}                       props
+ * @param {string}                       props.entityKey The entity.
+ * @param {string}                       props.name      Its name.
+ * @param {number}                       props.count     How many items it published.
+ * @param {TimelineAttributes['layout']} props.layout    The list's layout.
+ * @param {number}                       props.limit     The items a page holds.
  * @return {import('react').ReactElement} The disclosure.
  */
 function Published( { entityKey, name, count, layout, limit } ) {
@@ -132,14 +134,14 @@ function Published( { entityKey, name, count, layout, limit } ) {
 }
 
 /**
- * @param {Object}             props
- * @param {TimelineAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
 function View( { attributes } ) {
 	const { entity_key: key } = useIntelPage();
 	const record = useEntityRecord().answer;
-	const { heading, published, layout, limit } = attributes;
+	const { heading, published, layout, limit } =
+		/** @type {TimelineAttributes} */ ( attributes );
 	const name = record?.available ? entityName( record ) : key;
 	return (
 		<Section heading={ heading }>
@@ -171,12 +173,11 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                      props
- * @param {TimelineAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<TimelineAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {TimelineAttributes} */ ( given );
 	return (
 		<>
 			<TextControl

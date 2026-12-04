@@ -42,7 +42,50 @@ const BEHIND_FAULT_S = 300;
 /** The prefix of a source row's key, which its name follows. */
 const SOURCE_ROW = 'source:';
 
-/** @typedef {{key: string, label: string, table: string, answer: Object, state: string, tone: string, fault: boolean, unknown: boolean, idle: boolean, text: import('react').ReactNode, fix: (scope: string) => ?import('react').ReactNode}} HealthRow */
+/** @typedef {import('../hooks/usePageRead').SharedReads} SharedReads */
+/** @typedef {import('../hooks/usePageRead').CollectionSlice} CollectionSlice */
+/** @typedef {import('../hooks/usePageRead').SourcesSlice} SourcesSlice */
+/** @typedef {import('../hooks/usePageRead').BacklogSlice} BacklogSlice */
+/** @typedef {import('../hooks/usePageRead').ExtractionSlice} ExtractionSlice */
+/** @typedef {import('../hooks/usePageRead').SourceRow} SourceRow */
+/** @typedef {import('../hooks/usePageRead').DeadClient} DeadClient */
+/** @typedef {Pick<SharedReads, 'collection' | 'sources' | 'backlog' | 'extraction'>} HealthReadsBySlice */
+/**
+ * `useEndClient()` over the sources slice, its `ask` also taking the button
+ * pressed.
+ *
+ * @typedef {Omit<import('../hooks/useEndClient').EndClient<SharedReads['sources']>, 'ask'> & {ask: (client: DeadClient, button: HTMLElement) => void}} EndClient
+ */
+
+/**
+ * The four slices' answers, each null while owed.
+ *
+ * @typedef {{collection: ?CollectionSlice, backlog: ?BacklogSlice, extraction: ?ExtractionSlice, sources: ?SourcesSlice}} SliceAnswers
+ */
+
+/**
+ * What a row's cause and fix read: a slice, the backlog's dropped days, the
+ * model calls' queue, a source's row or a dead client feed.
+ *
+ * @typedef {CollectionSlice | BacklogSlice | BacklogSlice['dropped'] | ExtractionSlice | ExtractionSlice['queue'] | SourceRow | DeadClient} HealthAnswer
+ */
+
+/**
+ * What the fixes take: the reader's roles, the holds, `landed`, the client
+ * ending, the first failing source, and per row its `refresh` and `scope`.
+ *
+ * @typedef {Object} FixContext
+ * @property {boolean}                                            canTune        Whether the reader may curate.
+ * @property {boolean}                                            canManage      Whether the reader may manage.
+ * @property {Map<string, {state: string, text: string}>}         fixed          Each row whose fix landed => the state it fixed and the fix's answer.
+ * @property {(key: string, state: string, text: string) => void} landed         Holds a row whose fix landed.
+ * @property {?EndClient}                                         endClient      `useEndClient()`, null for a reader.
+ * @property {SourceRow}                                          [firstFailing] The first failing source.
+ * @property {(ok: string) => void}                               [refresh]      Holds the row once its fix lands.
+ * @property {string}                                             [scope]        The scope its fix sends under.
+ */
+
+/** @typedef {{key: string, label: string, table: string, answer: HealthAnswer, state: string, tone: string, fault: boolean, unknown: boolean, idle: boolean, text: import('react').ReactNode, fix: (scope: string) => ?import('react').ReactNode}} HealthRow */
 
 /** @typedef {{word: string, tone: string, fault?: boolean, unknown?: boolean, text: Function, fix?: Function}} HealthState */
 
@@ -211,7 +254,7 @@ function VaultFix( {
  *
  * @param {Object}                                                            props
  * @param {{entity_key: string, name: string, domain: string, since: number}} props.client    The client, by its dead feed.
- * @param {?Object}                                                           props.endClient `useEndClient()`, null for a reader without tune.
+ * @param {?EndClient}                                                        props.endClient `useEndClient()`, null for a reader without tune.
  * @return {import('react').ReactElement} The fix.
  */
 function FormerClientFix( { client, endClient } ) {
@@ -534,9 +577,7 @@ function queueText( queue ) {
  * An idle source's cause: the Vault entry it lacks, the reason it names,
  * or, redacted, that it has no credential.
  *
- * @param {Object}                        source              The source's row.
- * @param {?{url: string, group: string}} [source.credential] The entry it lacks.
- * @param {?string}                       [source.reason]     Why it cannot fetch.
+ * @param {SourceRow} source The source's row.
  * @return {string} The cause.
  */
 function idleText( { credential, reason } ) {
@@ -563,9 +604,7 @@ function idleText( { credential, reason } ) {
 /**
  * Whether an idle source waits on a credential rather than a reason it names.
  *
- * @param {Object}  source              The source's row.
- * @param {?Object} [source.credential] The entry it lacks.
- * @param {?string} [source.reason]     Why it cannot fetch.
+ * @param {SourceRow} source The source's row.
  * @return {boolean} Whether it does.
  */
 const wantsCredential = ( { credential, reason } ) =>
@@ -574,8 +613,8 @@ const wantsCredential = ( { credential, reason } ) =>
 /**
  * The Vault link an idle source waiting on a credential offers.
  *
- * @param {Object} source The source's row.
- * @param {Object} ctx    The roles the fix reads.
+ * @param {SourceRow}  source The source's row.
+ * @param {FixContext} ctx    The roles the fix reads.
  * @return {?import('react').ReactElement|false} The fix.
  */
 const credentialFix = ( source, ctx ) =>
@@ -989,12 +1028,12 @@ const STATES = {
  * while it still reads the state the fix was sent against keeps its fault,
  * and shows the fix's answer where the fix was, so it is not sent twice.
  *
- * @param {string} key    Unique among the rows.
- * @param {string} label  What the row is about.
- * @param {string} table  The row's table in `STATES`.
- * @param {*}      state  The state its slice answers.
- * @param {Object} answer What the row's cause and fix read.
- * @param {Object} ctx    The roles, the holds and `landed` the fixes take.
+ * @param {string}       key    Unique among the rows.
+ * @param {string}       label  What the row is about.
+ * @param {string}       table  The row's table in `STATES`.
+ * @param {*}            state  The state its slice answers.
+ * @param {HealthAnswer} answer What the row's cause and fix read.
+ * @param {FixContext}   ctx    The roles, the holds and `landed` the fixes take.
  * @return {HealthRow} The row.
  */
 function healthRow( key, label, table, state, answer, ctx ) {
@@ -1058,7 +1097,7 @@ const extractionState = ( { mode, failing_since: since } ) =>
  * at `FAILING_SHARE` or above; or `unset` while it waits on a credential it
  * has never collected with.
  *
- * @param {{state: string, failed?: number, requests?: number, last_ok_at?: ?number, credential?: ?Object, reason?: ?string}} source The source's row.
+ * @param {SourceRow} source The source's row.
  * @return {string} The state.
  */
 function sourceState( source ) {
@@ -1099,12 +1138,8 @@ const offRow = ( row ) => ( { ...row, fault: false, tone: 'is-neutral' } );
  * the backlog and its dropped days, extraction, the model calls while its
  * queue holds any, then each source and each dead client feed.
  *
- * @param {Object}  answers            The four slices' answers, each null while owed.
- * @param {?Object} answers.collection The collection slice.
- * @param {?Object} answers.backlog    The backlog slice.
- * @param {?Object} answers.extraction The extraction slice.
- * @param {?Object} answers.sources    The sources slice.
- * @return {Array<{key: string, label: string, table: string, state: *, answer: Object}>} The rows' specs.
+ * @param {SliceAnswers} answers The four slices' answers, each null while owed.
+ * @return {Array<{key: string, label: string, table: string, state: *, answer: HealthAnswer}>} The rows' specs.
  */
 function rowSpecs( { collection, backlog, extraction, sources } ) {
 	const spec = ( key, label, table, state, answer ) => ( {
@@ -1180,8 +1215,8 @@ function rowSpecs( { collection, backlog, extraction, sources } ) {
  * Every row the answered slices hold, built; all but collection's neutral
  * while collection is off.
  *
- * @param {Object} answers The four slices' answers, as `rowSpecs()` takes them.
- * @param {Object} ctx     The roles, the holds and `landed` the fixes take.
+ * @param {SliceAnswers} answers The four slices' answers, as `rowSpecs()` takes them.
+ * @param {FixContext}   ctx     The roles, the holds and `landed` the fixes take.
  * @return {Array<HealthRow>} The rows.
  */
 function healthRows( answers, ctx ) {
@@ -1263,12 +1298,12 @@ const listFormat = () =>
  * source that has not reported yet, the backlog row's cause, unless the row
  * is idle while the model-call row stands, and that row's counts.
  *
- * @param {Object}           strip            What the line reads.
- * @param {Array<HealthRow>} strip.faults     The fault rows, worst first.
- * @param {Array<HealthRow>} strip.rows       Every row.
- * @param {Array<Object>}    strip.reads      The four reads.
- * @param {?Object}          strip.collection The collection slice.
- * @param {?Object}          strip.sources    The sources slice.
+ * @param {Object}                                                                                                         strip            What the line reads.
+ * @param {Array<HealthRow>}                                                                                               strip.faults     The fault rows, worst first.
+ * @param {Array<HealthRow>}                                                                                               strip.rows       Every row.
+ * @param {Array<SharedReads['collection'] | SharedReads['sources'] | SharedReads['backlog'] | SharedReads['extraction']>} strip.reads      The four reads.
+ * @param {?CollectionSlice}                                                                                               strip.collection The collection slice.
+ * @param {?SourcesSlice}                                                                                                  strip.sources    The sources slice.
  * @return {import('react').ReactNode} The line.
  */
 function healthLine( { faults, rows, reads, collection, sources } ) {
@@ -1325,11 +1360,11 @@ function healthLine( { faults, rows, reads, collection, sources } ) {
  * row now in the pressed row's place, else the last row, else the panel,
  * as the review queues move it, while the panel is open.
  *
- * @param {Object}                                              props
- * @param {string}                                              props.scope    Names the pair's nodes.
- * @param {Object}                                              props.sources  The sources slice's read.
- * @param {{current: ?HTMLElement}}                             props.panel    The details panel, while it is open.
- * @param {(endClient: Object) => import('react').ReactElement} props.children Renders the health.
+ * @param {Object}                                                 props
+ * @param {string}                                                 props.scope    Names the pair's nodes.
+ * @param {SharedReads['sources']}                                 props.sources  The sources slice's read.
+ * @param {{current: ?HTMLElement}}                                props.panel    The details panel, while it is open.
+ * @param {(endClient: EndClient) => import('react').ReactElement} props.children Renders the health.
  * @return {import('react').ReactElement} The health.
  */
 function EndingClients( { scope, sources, panel, children } ) {
@@ -1353,10 +1388,7 @@ function EndingClients( { scope, sources, panel, children } ) {
 		( left[ at ] ?? left[ left.length - 1 ] ?? panel.current ).focus();
 	} );
 	// A dead feed's fix asks about the feed's whole row.
-	const asking =
-		/** @type {?{entity_key: string, name: string, domain: string, since: number}} */ (
-			endClient.asking
-		);
+	const asking = /** @type {?DeadClient} */ ( endClient.asking );
 	return (
 		<>
 			{ children( {
@@ -1445,14 +1477,14 @@ function HealthReads( { scope, operator, children } ) {
  *
  * @typedef {Object} Health
  * @property {string}                  scope     Names the fixes' writes; the notice draws its own under `<scope>:notice`.
- * @property {Object<string, Object>}  reads     The four reads, by slice.
- * @property {?Object}                 listed    The sources slice, less any client being ended.
+ * @property {HealthReadsBySlice}      reads     The four reads, by slice.
+ * @property {?SourcesSlice}           listed    The sources slice, less any client being ended.
  * @property {Array<HealthRow>}        rows      Every row.
  * @property {Array<HealthRow>}        faults    The fault rows, worst first.
  * @property {() => void}              refresh   Re-reads every slice and lets every fix's hold go.
  * @property {boolean}                 operator  Whether the reader may run the fixes.
  * @property {{current: ?HTMLElement}} panel     The details panel, while it is open.
- * @property {?Object}                 endClient `useEndClient()`, null for a reader.
+ * @property {?EndClient}              endClient `useEndClient()`, null for a reader.
  */
 
 /**
@@ -1464,10 +1496,10 @@ function HealthReads( { scope, operator, children } ) {
  *
  * @param {Object}                                        props
  * @param {string}                                        props.scope     Names the fixes' writes, passed on in `Health`.
- * @param {Object<string, Object>}                        props.reads     The four reads, by slice.
+ * @param {HealthReadsBySlice}                            props.reads     The four reads, by slice.
  * @param {boolean}                                       props.operator  Whether the reader may run the fixes.
  * @param {{current: ?HTMLElement}}                       props.panel     The details panel.
- * @param {?Object}                                       props.endClient `useEndClient()`, null for a reader.
+ * @param {?EndClient}                                    props.endClient `useEndClient()`, null for a reader.
  * @param {(health: Health) => import('react').ReactNode} props.children  Renders them.
  * @return {import('react').ReactNode} The health.
  */
@@ -1892,14 +1924,14 @@ function FaultNotice( { health } ) {
  * every time is unknown.
  *
  * @param {Array<HealthRow>} stopped The collection and source faults.
- * @param {Array<Object>}    sources Every source's row.
+ * @param {SourceRow[]}      sources Every source's row.
  * @return {number} Seconds since the epoch, or 0.
  */
 function stoppedAt( stopped, sources ) {
 	const times = stopped
 		.map( ( row ) =>
 			'source' === row.table
-				? row.answer.last_ok_at ?? 0
+				? /** @type {SourceRow} */ ( row.answer ).last_ok_at ?? 0
 				: Math.max(
 						0,
 						...sources.map( ( one ) => one.last_ok_at ?? 0 )

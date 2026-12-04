@@ -24,9 +24,23 @@ import { aboutEntity, useEntityRecord } from './record';
  */
 
 /**
- * @param {Object}   props
- * @param {Object[]} props.entities The related entities.
- * @param {number}   props.limit    The rows shown before the rest are asked for.
+ * An entity as `related` ranks it (`Graph_Query::related()`), citing the
+ * newest items the two share.
+ *
+ * @typedef {Object} RelatedEntity
+ * @property {string}                                     entity_key   Its survivor's key.
+ * @property {?string}                                    name         Its name.
+ * @property {?string}                                    type         Its type.
+ * @property {number}                                     shared_items The items it shares.
+ * @property {import('../components/ItemRow').Citation[]} items        The newest it shares.
+ */
+
+/** @typedef {{entities: RelatedEntity[], available: boolean}} RelatedAnswer */
+
+/**
+ * @param {Object}          props
+ * @param {RelatedEntity[]} props.entities The related entities.
+ * @param {number}          props.limit    The rows shown before the rest are asked for.
  * @return {import('react').ReactElement} The rows.
  */
 function Rows( { entities, limit } ) {
@@ -57,23 +71,25 @@ function Rows( { entities, limit } ) {
 }
 
 /**
- * @param {Object}            props
- * @param {RelatedAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
-function View( { attributes } ) {
+function View( { attributes: given } ) {
+	const attributes = /** @type {RelatedAttributes} */ ( given );
 	const { entity_key: key } = useIntelPage();
 	const record = useEntityRecord();
 	const read = aboutEntity(
 		key,
-		useIntelRead(
-			`block:related:${ useId() }`,
-			'related',
-			key ? [ key ] : null
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<RelatedAnswer>} */ (
+			useIntelRead(
+				`block:related:${ useId() }`,
+				'related',
+				key ? [ key ] : null
+			)
 		)
 	);
-	const name =
-		record.answer && ! record.error ? entityName( record.answer ) : key;
+	const entity = record.answer;
+	const name = entity && ! record.error ? entityName( entity ) : key;
 	return (
 		<Section heading={ attributes.heading }>
 			<AnswerBody
@@ -101,12 +117,11 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                     props
- * @param {RelatedAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<RelatedAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {RelatedAttributes} */ ( given );
 	return (
 		<>
 			<TextControl

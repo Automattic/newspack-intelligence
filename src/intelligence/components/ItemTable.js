@@ -24,6 +24,8 @@ import {
 	useRowMenu,
 } from './ItemRow';
 
+/** @typedef {import('./ItemRow').Item} Item */
+
 /** The table's columns by field id, the title first. */
 export const COLUMNS = [
 	'title',
@@ -56,11 +58,11 @@ const shown = ( Draw ) =>
  * reader may use them, the toggle opening its other copies, and how it was
  * read while that is open; "Excluded." for an item excluded.
  *
- * @param {Object}                 props
- * @param {Object}                 props.item         The item.
- * @param {(key: string) => void}  props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void} [props.onSave]     Saves the item; absent for a reader.
- * @param {boolean}                [props.canTune]    Whether the reader holds tune.
+ * @param {Object}                       props
+ * @param {Item}                         props.item         The item.
+ * @param {(key: string) => void}        props.onOpenEntity Opens an entity.
+ * @param {import('./ItemRow').SaveItem} [props.onSave]     Saves the item; absent for a reader.
+ * @param {boolean}                      [props.canTune]    Whether the reader holds tune.
  * @return {import('react').ReactElement} The cell.
  */
 function TitleCell( { item, onOpenEntity, onSave, canTune } ) {
@@ -103,11 +105,11 @@ function TitleCell( { item, onOpenEntity, onSave, canTune } ) {
  * An item's open clients as its pills, each removable for a reader holding
  * tune.
  *
- * @param {Object}                props
- * @param {Object}                props.item         The item.
- * @param {Object}                props.writes       The list's writes.
- * @param {(key: string) => void} props.onOpenEntity Opens an entity.
- * @param {boolean}               [props.canTune]    Whether the reader holds tune.
+ * @param {Object}                     props
+ * @param {Item}                       props.item         The item.
+ * @param {import('./ItemRow').Writes} props.writes       The list's writes.
+ * @param {(key: string) => void}      props.onOpenEntity Opens an entity.
+ * @param {boolean}                    [props.canTune]    Whether the reader holds tune.
  * @return {?import('react').ReactElement} The pills.
  */
 function ClientPills( { item, writes, onOpenEntity, canTune } ) {
@@ -126,7 +128,7 @@ function ClientPills( { item, writes, onOpenEntity, canTune } ) {
  * (`kindCheckText()`), as the card's meta line shows both.
  *
  * @param {Object} props
- * @param {Object} props.item The item.
+ * @param {Item}   props.item The item.
  * @return {import('react').ReactElement} The cell.
  */
 function KindCell( { item } ) {
@@ -146,7 +148,7 @@ function KindCell( { item } ) {
  * An item's importance in words.
  *
  * @param {Object} props
- * @param {Object} props.item The item.
+ * @param {Item}   props.item The item.
  * @return {?string} The words.
  */
 const Importance = ( { item } ) => importanceText( item );

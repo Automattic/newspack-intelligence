@@ -23,6 +23,32 @@ import { useEntityRecord } from './record';
 const PARTS = [ 'counts', 'claims', 'details' ];
 
 /**
+ * @template A
+ * @typedef {import('../hooks/useIntelCommand').AnswerRead<A>} AnswerRead
+ */
+
+/** @typedef {import('./record').EntityAnswer} EntityAnswer */
+
+/**
+ * A claim as `claims` answers it (`Graph_Query::claims()`): its object's
+ * key and name when the reader may see the object's entity, else the
+ * item's spelling and a null name.
+ *
+ * @typedef {Object} Claim
+ * @property {string}  subject      The subject's key.
+ * @property {string}  subject_name Its name, else its key.
+ * @property {string}  predicate    The predicate.
+ * @property {string}  object       The object's key, or the item's spelling.
+ * @property {?string} object_name  The object's name, else its key; null for a spelling.
+ * @property {number}  confidence   The link's confidence the claim took.
+ * @property {string}  item_key     The item it rests on.
+ * @property {string}  url          Its URL.
+ * @property {string}  title        Its title.
+ */
+
+/** @typedef {{claims: Claim[], available: boolean}} ClaimsAnswer */
+
+/**
  * @typedef {Object} FactsAttributes
  * @property {string[]} show  The parts shown.
  * @property {number}   limit The claims shown before "Show %d more".
@@ -31,7 +57,7 @@ const PARTS = [ 'counts', 'claims', 'details' ];
 /**
  * The status kinds a profile counts, each with its words.
  *
- * @type {Array<[string, (n: number) => string]>}
+ * @type {Array<[keyof EntityAnswer['status']['kinds'], (n: number) => import('../../../types/count-text').CountText]>}
  */
 const COUNTED = [
 	[
@@ -63,7 +89,7 @@ const COUNTED = [
  * Each count that is not zero, as words: a client's status kinds and the
  * day of its last item, else the items about it.
  *
- * @param {Object} entity The record.
+ * @param {EntityAnswer} entity The record.
  * @return {string[]} The counts.
  */
 function countsOf( entity ) {
@@ -94,14 +120,14 @@ function countsOf( entity ) {
  * A role row that held time; a closed row ending where it starts is an
  * import's same-day correction, not a period the entity held the role.
  *
- * @param {Object} role The role row.
+ * @param {import('./record').EntityRole} role The role row.
  * @return {boolean} Whether it held time.
  */
 const heldTime = ( role ) => 0 === role.to_ts || role.from_ts !== role.to_ts;
 
 /**
- * @param {Object} props
- * @param {Object} props.entity The record.
+ * @param {Object}       props
+ * @param {EntityAnswer} props.entity The record.
  * @return {?import('react').ReactElement} The counts.
  */
 function Counts( { entity } ) {
@@ -122,16 +148,18 @@ function Counts( { entity } ) {
  * The claims naming the entity, each in words: its subject and object as
  * chips, but the entity itself, which the page already names.
  *
- * @param {Object} props
- * @param {Object} props.entity The record.
- * @param {number} props.limit  The claims shown before the rest are asked for.
+ * @param {Object}       props
+ * @param {EntityAnswer} props.entity The record.
+ * @param {number}       props.limit  The claims shown before the rest are asked for.
  * @return {import('react').ReactElement} The facts.
  */
 function Claims( { entity, limit } ) {
 	const { onOpenEntity } = useIntelActions();
-	const read = useIntelRead( `block:claims:${ useId() }`, 'claims', [
-		entity.entity_key,
-	] );
+	const read = /** @type {AnswerRead<ClaimsAnswer>} */ (
+		useIntelRead( `block:claims:${ useId() }`, 'claims', [
+			entity.entity_key,
+		] )
+	);
 	const chip = ( key, name ) =>
 		key === entity.entity_key ? null : (
 			<EntityChip
@@ -181,8 +209,8 @@ function Claims( { entity, limit } ) {
 }
 
 /**
- * @param {Object} props
- * @param {Object} props.entity The record.
+ * @param {Object}       props
+ * @param {EntityAnswer} props.entity The record.
  * @return {import('react').ReactElement} The details.
  */
 function Details( { entity } ) {
@@ -251,13 +279,12 @@ function Details( { entity } ) {
 }
 
 /**
- * @param {Object}          props
- * @param {FactsAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
 function View( { attributes } ) {
 	const record = useEntityRecord();
-	const { show, limit } = attributes;
+	const { show, limit } = /** @type {FactsAttributes} */ ( attributes );
 	return (
 		<AnswerBody
 			read={ record }
@@ -281,12 +308,11 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                   props
- * @param {FactsAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<FactsAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {FactsAttributes} */ ( given );
 	const words = {
 		counts: __( 'Counts', 'newspack-intelligence' ),
 		claims: __( 'Facts', 'newspack-intelligence' ),

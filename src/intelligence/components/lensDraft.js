@@ -9,13 +9,16 @@
 
 import { utcDay } from './format';
 
+/** @typedef {import('./words').LensList} LensList */
+/** @typedef {import('../hooks/usePageRead').Lens} Lens */
+
 /** The lens's tiers, the list it holds beside its list filters. */
 const TIERS = { field: 'tiers', option: 'tier' };
 
 /**
  * Every list a lens holds: its list filters, then its tiers.
  *
- * @param {Array<Object>} lists The lens's list filters.
+ * @param {LensList[]} lists The lens's list filters.
  * @return {Array<{field: string, option: string}>} Every list.
  */
 const listsOf = ( lists ) => [ ...lists, TIERS ];
@@ -30,8 +33,8 @@ const DAY_SECONDS = 86400;
  * A lens as a form's text, keyed by option: each list joined by commas,
  * each value as its string, and a value the lens leaves unset, null, as ''.
  *
- * @param {Object}        lens  A lens as `lenses` answers it.
- * @param {Array<Object>} lists The lens's list filters.
+ * @param {Lens|DraftLens} lens  A lens as `lenses` answers it, or a draft.
+ * @param {LensList[]}     lists The lens's list filters.
  * @return {Object<string, string>} The draft.
  */
 export function lensDraft( lens, lists ) {
@@ -58,7 +61,7 @@ export function lensDraft( lens, lists ) {
 /**
  * The draft of a lens not yet saved: every field blank.
  *
- * @param {Array<Object>} lists The lens's list filters.
+ * @param {LensList[]} lists The lens's list filters.
  * @return {Object<string, string>} The draft.
  */
 export function newLens( lists ) {
@@ -74,11 +77,23 @@ export function newLens( lists ) {
 }
 
 /**
- * A draft as the lens it saves, shaped as `lenses` answers one.
+ * A draft as the lens it saves: shaped as `lenses` answers one, but with no
+ * `week_items`, since nothing is counted until it saves, and its one-value
+ * filters as the form's text.
+ *
+ * @typedef {Object} DraftLens
+ * @property {string}                             lens_key    The key it saves under.
+ * @property {string}                             name        Its name.
+ * @property {string}                             description What it is for.
+ * @property {Object<string, ?(string|string[])>} filters     Each list as its values, each one-value filter as its text or null.
+ */
+
+/**
+ * A draft as the lens it saves.
  *
  * @param {Object<string, string>} draft The form's text, keyed by option.
- * @param {Array<Object>}          lists The lens's list filters.
- * @return {Object} The lens.
+ * @param {LensList[]}             lists The lens's list filters.
+ * @return {DraftLens} The lens.
  */
 export function draftLens( draft, lists ) {
 	return {
@@ -126,7 +141,7 @@ export function listOf( text ) {
  * lens keyed by its name, which the server slugs, so no form shows a key.
  *
  * @param {Object<string, string>} draft The form's text, keyed by option.
- * @param {Array<Object>}          lists The lens's list filters.
+ * @param {LensList[]}             lists The lens's list filters.
  * @return {Object<string, string|string[]>} The options.
  */
 export function draftArgs( draft, lists ) {

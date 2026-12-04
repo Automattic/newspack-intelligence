@@ -11,10 +11,40 @@ import { word } from './words';
 const KIND_QUESTION = 'fits_kind';
 
 /**
+ * What every step `trace` answers carries (`Graph_Trace::trace()`): when
+ * it was taken, UTC seconds, and who took it.
+ *
+ * @typedef {{at: number, actor: string}} StepBase
+ */
+
+/** @typedef {StepBase & {step: 'recorded', source: string, tier: string}} RecordedStep */
+
+/**
+ * A link the item holds, as its entity's survivor, its state the
+ * highest-ranked judgment's, else the machine's; `judged` that judgment.
+ *
+ * @typedef {StepBase & {step: 'linked', entity_key: string, name: string, role: string, method: string, confidence: number, state: string, judged: ?{state: string, actor: string, at: number}}} LinkedStep
+ */
+
+/**
+ * The item's extraction, named for the stage its actor reads as.
+ *
+ * @typedef {StepBase & {step: 'extracted' | 'gated' | 'heuristic', kind: string, theme: ?string, rank_reason: string}} ExtractedStep
+ */
+
+/** @typedef {StepBase & {step: 'checked', question: string, kind: string, verdict: string}} CheckedStep */
+
+/** @typedef {StepBase & {step: 'clustered', canonical: boolean, copies: number}} ClusteredStep */
+
+/** @typedef {RecordedStep | LinkedStep | ExtractedStep | CheckedStep | ClusteredStep} TraceStep */
+
+/** @typedef {{item_key: string, title: ?string, url: ?string, steps: TraceStep[], available: boolean}} TraceAnswer */
+
+/**
  * A link step in words, by the state its judgment or the machine left it
  * in: the entity, the method that found it, and who judged it.
  *
- * @return {Object<string, (step: Object, method: string) => string>} Each state's line.
+ * @return {Object<string, (step: LinkedStep, method: string) => string>} Each state's line.
  */
 const linkLines = () => ( {
 	asserted: ( step, method ) =>
@@ -71,7 +101,7 @@ const sentenceCase = ( theme ) =>
  * An extraction in words: the kind it read, the theme it placed the item
  * in when it named one, then why the item ranks.
  *
- * @param {Object} step The `extracted` step.
+ * @param {ExtractedStep} step The `extracted` step.
  * @return {string} The line.
  */
 function extractedLine( step ) {
@@ -97,7 +127,7 @@ function extractedLine( step ) {
 /**
  * A kind check in words. A question the trace does not ask throws.
  *
- * @param {Object} step The `checked` step.
+ * @param {CheckedStep} step The `checked` step.
  * @return {string} The line.
  */
 function checkedLine( step ) {
@@ -117,7 +147,7 @@ function checkedLine( step ) {
  * A cluster place in words: whether the item stands for its story, and
  * how many of the story's other copies the reader may read.
  *
- * @param {Object} step The `clustered` step.
+ * @param {ClusteredStep} step The `clustered` step.
  * @return {string} The line.
  */
 function clusteredLine( step ) {
@@ -147,7 +177,8 @@ function clusteredLine( step ) {
 /**
  * Each step the trace writes, as one line in words.
  *
- * @return {Object<string, (step: Object) => string>} Each step's line.
+ * @return {{recorded: (step: RecordedStep) => string, linked: (step: LinkedStep) => string, extracted: (step: ExtractedStep) => string, gated: (step: ExtractedStep) => string, heuristic: (step: ExtractedStep) => string, checked: (step: CheckedStep) => string, clustered: (step: ClusteredStep) => string}}
+ *   Each step's line.
  */
 const stepLines = () => ( {
 	recorded: ( step ) =>
@@ -182,11 +213,13 @@ const stepLines = () => ( {
 /**
  * One step in words. A step the trace does not write throws.
  *
- * @param {Object} step The step.
+ * @param {TraceStep} step The step.
  * @return {string} The line.
  */
 function lineOf( step ) {
-	const line = stepLines()[ step.step ];
+	const line = /** @type {(step: TraceStep) => string} */ (
+		stepLines()[ step.step ]
+	);
 	if ( ! line ) {
 		throw new Error( `no words for the step "${ step.step }"` );
 	}
@@ -200,15 +233,16 @@ function lineOf( step ) {
  * its UTC day (`dayLabel()`), as the row's meta line dates the item. Close
  * and Escape close it.
  *
- * @param {Object}     props
- * @param {Object}     props.item    The item.
- * @param {() => void} props.onClose Closes the drawer.
+ * @param {Object}                   props
+ * @param {import('./ItemRow').Item} props.item    The item.
+ * @param {() => void}               props.onClose Closes the drawer.
  * @return {import('react').ReactElement} The drawer.
  */
 export default function HowRead( { item, onClose } ) {
-	const read = useIntelRead( `trace:${ useId() }`, 'trace', [
-		item.item_key,
-	] );
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<TraceAnswer>} */ (
+			useIntelRead( `trace:${ useId() }`, 'trace', [ item.item_key ] )
+		);
 	const headingId = useId();
 	const heading = useRef( null );
 	useEffect( () => heading.current.focus(), [] );

@@ -19,16 +19,16 @@ const MAX_EXAMPLES = 4;
  */
 
 /**
- * @param {Object}        props
- * @param {AskAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The box.
  */
 function View( { attributes } ) {
 	const { asked, onAsked, onSearchFor, onOpenEntity, onSave, canTune } =
 		useIntelActions();
+	const box = /** @type {AskAttributes} */ ( attributes );
 	return (
 		<AskBox
-			{ ...attributes }
+			{ ...box }
 			asked={ asked }
 			onAsked={ onAsked }
 			onSearchFor={ onSearchFor }
@@ -40,12 +40,11 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                 props
- * @param {AskAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<AskAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {AskAttributes} */ ( given );
 	return (
 		<>
 			<TextControl

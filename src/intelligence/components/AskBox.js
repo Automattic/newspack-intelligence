@@ -30,11 +30,32 @@ const WASH_MS = 2000;
 /** The states an ask reads while it is still owed its outcome. */
 const OWED = [ 'asked', 'planned', 'read' ];
 
+/** @typedef {import('./ItemRow').Item} Item */
+
+/**
+ * One search an ask's plan names (`Ask_Prompts`' `Search`).
+ *
+ * @typedef {Object} AskSearch
+ * @property {string}   [words]  The words searched.
+ * @property {string}   [lens]   The team view searched through.
+ * @property {string}   [entity] The entity searched, by name.
+ * @property {string[]} [kinds]  The kinds searched.
+ * @property {string[]} [roles]  The roles searched.
+ * @property {number}   [days]   The last days searched.
+ */
+
+/**
+ * The ask the page holds: its key, the clock's second it landed, whether
+ * the page stopped waiting, and the question.
+ *
+ * @typedef {{key: string, at: number, gaveUp: boolean, question: string}} HeldAsk
+ */
+
 /**
  * One search an ask ran, as the reader reads it: its words, the entity it
  * was about, its lens, its kinds, its roles and its days.
  *
- * @param {Object} search A search, as the plan named it.
+ * @param {AskSearch} search A search, as the plan named it.
  * @return {string} The search.
  */
 function searchText( search ) {
@@ -90,7 +111,7 @@ function searchText( search ) {
  * kinds and roles, and its days as the day they start from. The entity it
  * names is a name, not a key, so it is left to the reader.
  *
- * @param {Object} search A search, as the plan named it.
+ * @param {AskSearch} search A search, as the plan named it.
  * @return {Object<string, string>} The filters it names.
  */
 function searchFilters( search ) {
@@ -109,8 +130,8 @@ function searchFilters( search ) {
  * The steps an ask owed its outcome has taken, each ticked as it ends, and
  * the one under way beside a spinner.
  *
- * @param {Object} props
- * @param {Object} props.answer What `ask_result` answered.
+ * @param {Object}                                          props
+ * @param {Pick<AskResult, 'state' | 'searches' | 'found'>} props.answer What `ask_result` answered.
  * @return {import('react').ReactElement} The line.
  */
 function Stages( { answer } ) {
@@ -142,7 +163,7 @@ function Stages( { answer } ) {
 /**
  * The steps an answer says have ended, in order: the plan, then the read.
  *
- * @param {Object} answer What `ask_result` answered.
+ * @param {Pick<AskResult, 'state' | 'searches' | 'found'>} answer What `ask_result` answered.
  * @return {string[]} Each step's done form.
  */
 function doneSteps( answer ) {
@@ -174,8 +195,8 @@ function doneSteps( answer ) {
 /**
  * What the ask searched and read, and how many sources its answer cites.
  *
- * @param {Object} props
- * @param {Object} props.answer What `ask_result` answered.
+ * @param {Object}    props
+ * @param {AskResult} props.answer What `ask_result` answered.
  * @return {import('react').ReactElement} The line.
  */
 function Searched( { answer } ) {
@@ -206,13 +227,13 @@ function Searched( { answer } ) {
  * the sources, numbered, and what it searched; or which kind of nothing it
  * is. A marker shows its source in the list, washed for `WASH_MS`.
  *
- * @param {Object}                    props
- * @param {Object}                    props.answer       What `ask_result` answered.
- * @param {string}                    props.question     The question asked.
- * @param {(filters: Object) => void} props.onSearchFor  Opens Search on filters.
- * @param {(key: string) => void}     props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void}    [props.onSave]     Saves an item; absent for a reader.
- * @param {boolean}                   [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
+ * @param {Object}                                    props
+ * @param {AskResult}                                 props.answer       What `ask_result` answered.
+ * @param {string}                                    props.question     The question asked.
+ * @param {(filters: Object<string, string>) => void} props.onSearchFor  Opens Search on filters.
+ * @param {(key: string) => void}                     props.onOpenEntity Opens an entity.
+ * @param {(item: Item) => void}                      [props.onSave]     Saves an item; absent for a reader.
+ * @param {boolean}                                   [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactElement} The answer.
  */
 function Answered( {
@@ -355,8 +376,8 @@ function Answered( {
 /**
  * What a failed, withheld or abandoned ask says, as one sentence.
  *
- * @param {Object}  answer What `ask_result` answered.
- * @param {boolean} gaveUp Whether the page stopped waiting for it.
+ * @param {AskResult} answer What `ask_result` answered.
+ * @param {boolean}   gaveUp Whether the page stopped waiting for it.
  * @return {?string} The sentence, or null for an ask that has not failed.
  */
 function failure( answer, gaveUp ) {
@@ -379,14 +400,14 @@ function failure( answer, gaveUp ) {
  * The ask's state: refused, unreadable, owed with its steps, given up on,
  * failed, withheld or answered.
  *
- * @param {Object}                                                                   props
- * @param {{answer: ?Object, error: ?string, loading: boolean, refresh: () => void}} props.read         What `useIntelRead` returned for `ask_result`.
- * @param {{question: string, gaveUp: boolean}}                                      props.asked        The ask the page holds.
- * @param {() => void}                                                               props.onAskAgain   Asks the same question again.
- * @param {(filters: Object) => void}                                                props.onSearchFor  Opens Search on filters.
- * @param {(key: string) => void}                                                    props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void}                                                   [props.onSave]     Saves an item; absent for a reader.
- * @param {boolean}                                                                  [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
+ * @param {Object}                                                   props
+ * @param {import('../hooks/useIntelCommand').AnswerRead<AskResult>} props.read         What `useIntelRead` returned for `ask_result`.
+ * @param {HeldAsk}                                                  props.asked        The ask the page holds.
+ * @param {() => void}                                               props.onAskAgain   Asks the same question again.
+ * @param {(filters: Object<string, string>) => void}                props.onSearchFor  Opens Search on filters.
+ * @param {(key: string) => void}                                    props.onOpenEntity Opens an entity.
+ * @param {(item: Item) => void}                                     [props.onSave]     Saves an item; absent for a reader.
+ * @param {boolean}                                                  [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactNode} The state.
  */
 function AskState( {
@@ -466,8 +487,8 @@ function AskState( {
  * Announces each step an ask ends, politely, and its failure assertively,
  * once each as the answer reaches it.
  *
- * @param {?Object} answer What `ask_result` answered, or null.
- * @param {boolean} gaveUp Whether the page stopped waiting for it.
+ * @param {?AskResult} answer What `ask_result` answered, or null.
+ * @param {boolean}    gaveUp Whether the page stopped waiting for it.
  */
 function useAnnounced( answer, gaveUp ) {
 	const failed = answer ? failure( answer, gaveUp ) : null;
@@ -485,6 +506,23 @@ function useAnnounced( answer, gaveUp ) {
 }
 
 /**
+ * What `ask_result` answers (`Graph_Asks::result()`).
+ *
+ * @typedef {Object} AskResult
+ * @property {string}                                 ask_key   The ask.
+ * @property {string}                                 state     asked, planned, read, answered, failed or withheld.
+ * @property {string}                                 reason    Why it failed or was withheld, else ''.
+ * @property {number}                                 found     The items the answer was written from.
+ * @property {number}                                 dropped   The sentences left out.
+ * @property {number}                                 hidden    The sentences citing an item the caller cannot read now.
+ * @property {Array<{text: string, cites: number[]}>} sentences The answer, each sentence citing items by place.
+ * @property {Item[]}                                 items     The items cited, as `search` answers them.
+ * @property {AskSearch[]}                            searches  The searches the ask ran.
+ * @property {number}                                 wait_s    How long an owed ask is polled.
+ * @property {boolean}                                available False when the graph would not open.
+ */
+
+/**
  * The `ask` block's component, on Search and on any team view or profile
  * whose layout holds the block, a plain part of the page: a question
  * field under its visible label, which sends `ask` with the question alone
@@ -498,16 +536,16 @@ function useAnnounced( answer, gaveUp ) {
  * the reader's first ask in this browser. While its layout is
  * edited it asks nothing and marks no first ask, its **Ask** inert.
  *
- * @param {Object}                                                        props
- * @param {string}                                                        props.label        The field's visible label.
- * @param {string}                                                        props.placeholder  The field's placeholder.
- * @param {string[]}                                                      props.examples     The questions offered before a first ask.
- * @param {?{key: string, at: number, gaveUp: boolean, question: string}} props.asked        The ask the page holds, or null.
- * @param {(asked: ?Object) => void}                                      props.onAsked      Holds a new one.
- * @param {(filters: Object) => void}                                     props.onSearchFor  Opens Search on filters.
- * @param {(key: string) => void}                                         props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void}                                        [props.onSave]     Saves an item; absent for a reader.
- * @param {boolean}                                                       [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
+ * @param {Object}                                    props
+ * @param {string}                                    props.label        The field's visible label.
+ * @param {string}                                    props.placeholder  The field's placeholder.
+ * @param {string[]}                                  props.examples     The questions offered before a first ask.
+ * @param {?HeldAsk}                                  props.asked        The ask the page holds, or null.
+ * @param {(asked: ?HeldAsk) => void}                 props.onAsked      Holds a new one.
+ * @param {(filters: Object<string, string>) => void} props.onSearchFor  Opens Search on filters.
+ * @param {(key: string) => void}                     props.onOpenEntity Opens an entity.
+ * @param {(item: Item) => void}                      [props.onSave]     Saves an item; absent for a reader.
+ * @param {boolean}                                   [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactElement} The box.
  */
 export default function AskBox( {
@@ -526,9 +564,8 @@ export default function AskBox( {
 	const sentRef = useRef( '' );
 	const [ askedOnce, , markAsked ] = usePersistedFlag(
 		`newspack-intelligence:asked-once:${
-			/** @type {{NewspackNodesData: {userId: string}}} */ (
-				/** @type {unknown} */ ( window )
-			).NewspackNodesData.userId
+			/** @type {import('./words').IntelWindow} */ ( window )
+				.NewspackNodesData.userId
 		}`,
 		false
 	);
@@ -538,18 +575,21 @@ export default function AskBox( {
 		dirties: [],
 		refresh: ( landed ) =>
 			onAsked( {
-				key: landed.ask_key,
+				key: /** @type {{ask_key: string}} */ ( landed ).ask_key,
 				at: Core.now(),
 				gaveUp: false,
 				question: sentRef.current,
 			} ),
 	} );
-	const read = useIntelRead(
-		'ask-box:result',
-		'ask_result',
-		null === asked ? null : commandArgs( { key: asked.key } )
-	);
-	const answer = read.answer;
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<AskResult>} */ (
+			useIntelRead(
+				'ask-box:result',
+				'ask_result',
+				null === asked ? null : commandArgs( { key: asked.key } )
+			)
+		);
+	const { answer } = read;
 	useAnnounced( null === asked ? null : answer, Boolean( asked?.gaveUp ) );
 	useRouterTick( {
 		name: 'ask-box:poll',

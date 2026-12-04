@@ -14,6 +14,7 @@ import { shownDay } from './format';
  * @property {string} owner     Who owns the next step; '' for none.
  * @property {string} next_step What happens next; '' for none.
  * @property {string} day       The day it is due, Y-m-d; '' for none.
+ * @property {string} [by]      The actor who set it, as a read answers it.
  */
 
 /**

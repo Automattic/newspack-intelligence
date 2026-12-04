@@ -60,7 +60,105 @@ const HIGH_SCORE = 7;
 /** The least score that reads as medium; below it reads as low. */
 const MEDIUM_SCORE = 4;
 
-/** The writes a list's rows share, which `ItemRows` holds. */
+/**
+ * An entity an item is about, as `search` lists it on the item.
+ *
+ * @typedef {Object} ItemEntity
+ * @property {string}  entity_key The survivor's key.
+ * @property {?string} name       Its name, null for none.
+ * @property {string}  state      The link's state.
+ * @property {string}  role       The link's role.
+ * @property {boolean} client     Whether it is an open client.
+ */
+
+/**
+ * The model's check of an item's kind, as its event carried it.
+ *
+ * @typedef {Object} KindCheck
+ * @property {string} kind    The kind checked.
+ * @property {string} verdict What the check found.
+ * @property {number} ts      When, UTC seconds.
+ */
+
+/**
+ * An item as `search` answers it; an extraction's fields are null before one.
+ *
+ * @typedef {Object} Item
+ * @property {string}       item_key    Its key.
+ * @property {string}       title       Its title.
+ * @property {string}       url         Its URL.
+ * @property {string}       source      The source it came from.
+ * @property {string}       tier        Its tier.
+ * @property {number}       item_ts     When it is dated, UTC seconds.
+ * @property {?string}      summary     The extraction's summary.
+ * @property {string}       excerpt     Its body's opening as plain text.
+ * @property {?string}      kind        The extraction's kind.
+ * @property {?number}      relevance   The extraction's relevance, 0 to 10.
+ * @property {?number}      importance  The extraction's importance, 0 to 10.
+ * @property {?string}      rank_reason Why the extraction ranked it so.
+ * @property {?KindCheck}   kind_check  The kind's check, null for none.
+ * @property {number}       copies      How many copies its cluster holds.
+ * @property {ItemEntity[]} entities    The entities it is about.
+ */
+
+/**
+ * An item a read cites: its key, URL and title.
+ *
+ * @typedef {{item_key: string, url: string, title: string}} Citation
+ */
+
+/**
+ * Saves an item to a folder, which reads its key and title alone, so a
+ * citation saves as an item does.
+ *
+ * @typedef {(item: Citation) => void} SaveItem
+ */
+
+/**
+ * A cited item with its source and its UTC day, Y-m-d, as `copies` and a
+ * client's churn items answer it.
+ *
+ * @typedef {Citation & {source: string, day: string}} DatedCitation
+ */
+
+/**
+ * The other copies of an item's story the reader may read, as `copies`
+ * answers them (`Graph_Trace::copies()`), the newest first.
+ *
+ * @typedef {{item_key: string, copies: DatedCitation[], available: boolean}} CopiesAnswer
+ */
+
+/**
+ * An entity a read names: its key and its name, null for none.
+ *
+ * @typedef {{entity_key: string, name: ?string}} NamedEntity
+ */
+
+/**
+ * A page of items as `search`, `timeline` and `watch_matches` answer it.
+ *
+ * @typedef {{items: Item[], total: number, available: boolean}} ItemsAnswer
+ */
+
+/** @typedef {ReturnType<typeof useDeferredWrite>} Deferred */
+
+/**
+ * The writes a list's rows share, each taking the row's item.
+ *
+ * @typedef {Object} Writes
+ * @property {(item: Item) => ItemEntity[]}             entitiesOf Its entities still shown.
+ * @property {(item: Item, entity: ItemEntity) => void} removeChip Takes an entity off it, behind Undo.
+ * @property {(item: Item) => boolean}                  excluded   Whether it reads as excluded.
+ * @property {(item: Item) => void}                     exclude    Excludes it, behind Undo.
+ * @property {(item: Item) => ?string}                  refusalOf  Its last write's refusal.
+ * @property {(item: Item) => string}                   menuId     Its menu toggle's id.
+ */
+
+/**
+ * The writes a list's rows share, which `ItemRows` holds.
+ *
+ * @type {import('react').Context<?Writes>}
+ */
 const ListWrites = createContext( null );
 
 /**
@@ -93,7 +191,7 @@ const keyOfChip = ( chip ) => chip.key;
  * tokens echo.
  *
  * @param {{refusal: ?string, answeredArgs: ?string[]}} write The write.
- * @param {Object}                                      item  The item.
+ * @param {Item}                                        item  The item.
  * @return {?string} The refusal, or null.
  */
 const refusalFor = ( write, item ) =>
@@ -113,8 +211,8 @@ const refusalFor = ( write, item ) =>
  * echoing no tokens shows above the rows.
  *
  * @param {Object}                    props
- * @param {Object[]}                  props.items      The items the rows show.
- * @param {Object}                    [props.deferred] The list's undo window (`useDeferredWrite`).
+ * @param {Item[]}                    props.items      The items the rows show.
+ * @param {Deferred}                  [props.deferred] The list's undo window (`useDeferredWrite`).
  * @param {import('react').ReactNode} props.children   The rows.
  * @return {import('react').ReactElement} The rows.
  */
@@ -132,7 +230,7 @@ export function ItemRows( { items, deferred, children } ) {
  * Rows holding an undo window of their own, and its snackbar.
  *
  * @param {Object}                    props
- * @param {Object[]}                  props.items    The items.
+ * @param {Item[]}                    props.items    The items.
  * @param {import('react').ReactNode} props.children The rows.
  * @return {import('react').ReactElement} The rows.
  */
@@ -152,8 +250,8 @@ function OwnUndo( { items, children } ) {
  * The list's writes, lent to each row through `ListWrites`.
  *
  * @param {Object}                    props
- * @param {Object[]}                  props.items    The items.
- * @param {Object}                    props.deferred The undo window.
+ * @param {Item[]}                    props.items    The items.
+ * @param {Deferred}                  props.deferred The undo window.
  * @param {import('react').ReactNode} props.children The rows.
  * @return {import('react').ReactElement} The rows.
  */
@@ -252,7 +350,7 @@ function RowWrites( { items, deferred, children } ) {
 /**
  * The writes of the list a row renders in, which `ItemRows` holds.
  *
- * @return {Object} The writes.
+ * @return {Writes} The writes.
  * @throws {Error} Outside `ItemRows`.
  */
 export function useListWrites() {
@@ -269,9 +367,9 @@ export function useListWrites() {
  * The control saving an item to a folder, for a caller who may curate;
  * nothing for a reader.
  *
- * @param {Object}                 props
- * @param {Object}                 props.item     The item.
- * @param {(item: Object) => void} [props.onSave] Saves the item; absent for a reader.
+ * @param {Object}   props
+ * @param {Citation} props.item     The item.
+ * @param {SaveItem} [props.onSave] Saves the item; absent for a reader.
  * @return {?import('react').ReactElement} The button.
  */
 export function SaveButton( { item, onSave } ) {
@@ -304,9 +402,9 @@ export function SaveButton( { item, onSave } ) {
  * as a `div` where DataViews draws it, or as `as` names inside a list.
  *
  * @param {Object}                    props
- * @param {Object}                    props.item         The item.
+ * @param {Item}                      props.item         The item.
  * @param {(key: string) => void}     props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void}    [props.onSave]     Saves the item; absent for a reader.
+ * @param {SaveItem}                  [props.onSave]     Saves the item; absent for a reader.
  * @param {boolean}                   [props.canTune]    Whether the reader holds tune, which offers the exclusion.
  * @param {import('react').ReactNode} [props.children]   The view's own controls for the item.
  * @param {'div'|'li'}                [props.as]         Its element: `li` inside a `ul` or an `ol`.
@@ -381,12 +479,12 @@ export default function ItemRow( {
  * subject its first pill shows, and offers "Is this about…" for a reader
  * holding tune.
  *
- * @param {Object}                 item                 The item.
- * @param {Object}                 actions              What the menu offers.
- * @param {(key: string) => void}  actions.onOpenEntity Opens an entity.
- * @param {(item: Object) => void} [actions.onSave]     Saves the item, when Save sits in the menu.
- * @param {() => void}             [actions.onExclude]  Excludes the item, when the exclusion sits in the menu.
- * @param {boolean}                [actions.canTune]    Whether the reader holds tune.
+ * @param {Item}                  item                 The item.
+ * @param {Object}                actions              What the menu offers.
+ * @param {(key: string) => void} actions.onOpenEntity Opens an entity.
+ * @param {SaveItem}              [actions.onSave]     Saves the item, when Save sits in the menu.
+ * @param {() => void}            [actions.onExclude]  Excludes the item, when the exclusion sits in the menu.
+ * @param {boolean}               [actions.canTune]    Whether the reader holds tune.
  * @return {{menu: import('react').ReactElement, drawer: ?import('react').ReactElement}} The menu, and the drawer while open.
  */
 export function useRowMenu(
@@ -426,10 +524,10 @@ export function useRowMenu(
  * item, behind its list's Undo, and hands focus to the row's menu toggle;
  * none for any other reader.
  *
- * @param {Object}  writes  The list's writes (`useListWrites()`).
- * @param {Object}  item    The item.
+ * @param {Writes}  writes  The list's writes (`useListWrites()`).
+ * @param {Item}    item    The item.
  * @param {boolean} canTune Whether the reader holds tune.
- * @return {((entity: Object) => void)|undefined} The remover.
+ * @return {((entity: ItemEntity) => void)|undefined} The remover.
  */
 export const removerOf = ( writes, item, canTune ) =>
 	canTune
@@ -447,7 +545,7 @@ export const removerOf = ( writes, item, canTune ) =>
  * (`kindCheckText()`); a part the item lacks is left out.
  *
  * @param {Object} props
- * @param {Object} props.item The item.
+ * @param {Item}   props.item The item.
  * @return {import('react').ReactElement} The meta line.
  */
 function Meta( { item } ) {
@@ -473,7 +571,7 @@ function Meta( { item } ) {
  * How many other copies of an item's story the reader may read, as a toggle
  * opening them (`Copies`); neither for an item with none.
  *
- * @param {Object} item  The item.
+ * @param {Item}   item  The item.
  * @param {string} today Today's UTC day, Y-m-d.
  * @return {{toggle: ?import('react').ReactElement, list: ?import('react').ReactElement}} The toggle, and the copies while open.
  */
@@ -521,7 +619,7 @@ export const todayUtc = () => utcDay( Math.floor( Core.now() ) );
  * An item's source: its word, after its initial as its icon.
  *
  * @param {Object} props
- * @param {Object} props.item The item.
+ * @param {Item}   props.item The item.
  * @return {import('react').ReactElement} The source.
  */
 export function ItemSource( { item } ) {
@@ -544,7 +642,7 @@ export function ItemSource( { item } ) {
  * with no time.
  *
  * @param {Object} props
- * @param {Object} props.item    The item.
+ * @param {Item}   props.item    The item.
  * @param {string} [props.today] Today's UTC day, Y-m-d; the page's own unless named.
  * @return {?import('react').ReactElement} The day.
  */
@@ -559,7 +657,7 @@ export function ItemDay( { item, today = todayUtc() } ) {
  * An item's kind's word as a badge; none for an item with no kind.
  *
  * @param {Object} props
- * @param {Object} props.item The item.
+ * @param {Item}   props.item The item.
  * @return {?import('react').ReactElement} The badge.
  */
 export function ItemKind( { item } ) {
@@ -575,15 +673,16 @@ export function ItemKind( { item } ) {
  * its title linking where it is safe, its source's word and its UTC day.
  *
  * @param {Object} props
- * @param {Object} props.item  The item.
+ * @param {Item}   props.item  The item.
  * @param {string} props.id    The list's id, which its toggle controls.
  * @param {string} props.today Today's UTC day, Y-m-d.
  * @return {import('react').ReactElement} The copies.
  */
 function Copies( { item, id, today } ) {
-	const read = useIntelRead( `copies:${ useId() }`, 'copies', [
-		item.item_key,
-	] );
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<CopiesAnswer>} */ (
+			useIntelRead( `copies:${ useId() }`, 'copies', [ item.item_key ] )
+		);
 	return (
 		<div id={ id }>
 			<AnswerBody
@@ -648,15 +747,15 @@ const copyLink = ( href ) =>
  * "How this was read". What a copy or a link did stands as a polite
  * snackbar for SAID_MS.
  *
- * @param {Object}                 props
- * @param {Object}                 props.item         The item.
- * @param {?Object}                [props.subject]    The entity its first pill shows.
- * @param {(key: string) => void}  props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void} [props.onSave]     Saves the item, when Save sits in the menu.
- * @param {() => void}             [props.onExclude]  Excludes the item, when the exclusion sits in the menu.
- * @param {() => void}             props.onHowRead    Opens how the item was read.
- * @param {boolean}                [props.canLink]    Whether the reader may link the item to an entity.
- * @param {string}                 props.toggleId     The menu toggle's id.
+ * @param {Object}                props
+ * @param {Item}                  props.item         The item.
+ * @param {?ItemEntity}           [props.subject]    The entity its first pill shows.
+ * @param {(key: string) => void} props.onOpenEntity Opens an entity.
+ * @param {SaveItem}              [props.onSave]     Saves the item, when Save sits in the menu.
+ * @param {() => void}            [props.onExclude]  Excludes the item, when the exclusion sits in the menu.
+ * @param {() => void}            props.onHowRead    Opens how the item was read.
+ * @param {boolean}               [props.canLink]    Whether the reader may link the item to an entity.
+ * @param {string}                props.toggleId     The menu toggle's id.
  * @return {import('react').ReactElement} The menu.
  */
 function MoreActions( {
@@ -764,7 +863,7 @@ function MoreActions( {
  * exit and then close it.
  *
  * @param {Object}                 props
- * @param {Object}                 props.item     The item.
+ * @param {Item}                   props.item     The item.
  * @param {(name: string) => void} props.onLinked Runs once the link lands.
  * @param {() => void}             props.onClose  Closes the dialog.
  * @return {import('react').ReactElement} The dialog.
@@ -871,8 +970,8 @@ export function kindCheckText( check, today ) {
  * LEAD_PILLS subjects as `lead`, and every other entity it names as `rest`;
  * none for an entity linked by a role that does not name it.
  *
- * @param {Object[]} entities The item's entities, in the answer's order.
- * @return {{lead: Object[], rest: Object[]}} The pills.
+ * @param {ItemEntity[]} entities The item's entities, in the answer's order.
+ * @return {{lead: ItemEntity[], rest: ItemEntity[]}} The pills.
  */
 function pillsOf( entities ) {
 	const named = chips( entities ).filter( ( entity ) =>
@@ -891,8 +990,8 @@ function pillsOf( entities ) {
  * The open clients among an item's entities, chipped as its pills are
  * (`chips()`), in the answer's order.
  *
- * @param {Object[]} entities The item's entities, in the answer's order.
- * @return {Object[]} Its open clients.
+ * @param {ItemEntity[]} entities The item's entities, in the answer's order.
+ * @return {ItemEntity[]} Its open clients.
  */
 export const clientsOf = ( entities ) =>
 	chips( entities ).filter( ( entity ) => entity.client );
@@ -902,11 +1001,11 @@ export const clientsOf = ( entities ) =>
  * rest behind a "+N more" toggle in the same row; none for none. Given
  * `onRemove`, each pill holds an × removing its entity from the item.
  *
- * @param {Object}                   props
- * @param {Object[]}                 props.lead         The pills shown at first.
- * @param {Object[]}                 props.rest         The pills behind the toggle.
- * @param {(key: string) => void}    props.onOpenEntity Opens an entity.
- * @param {(entity: Object) => void} [props.onRemove]   Removes an entity; absent for a reader.
+ * @param {Object}                       props
+ * @param {ItemEntity[]}                 props.lead         The pills shown at first.
+ * @param {ItemEntity[]}                 props.rest         The pills behind the toggle.
+ * @param {(key: string) => void}        props.onOpenEntity Opens an entity.
+ * @param {(entity: ItemEntity) => void} [props.onRemove]   Removes an entity; absent for a reader.
  * @return {?import('react').ReactElement} The pills.
  */
 export function Pills( { lead, rest, onOpenEntity, onRemove } ) {
@@ -960,7 +1059,7 @@ export function Pills( { lead, rest, onOpenEntity, onRemove } ) {
  * An entity's name as its pill shows it: the name, or its key where the
  * graph holds no name, as "%s, mentioned" for a mention.
  *
- * @param {Object} entity The entity.
+ * @param {ItemEntity} entity The entity.
  * @return {string} The name.
  */
 function pillName( entity ) {
@@ -979,7 +1078,7 @@ function pillName( entity ) {
  * empty or says nothing its summary or title does not (`repeats()`).
  *
  * @param {Object} props
- * @param {Object} props.item The item.
+ * @param {Item}   props.item The item.
  * @return {?import('react').ReactElement} The toggle and the excerpt it shows.
  */
 function Excerpt( { item } ) {
@@ -1040,7 +1139,7 @@ function levelOf( score ) {
  * An item's importance in words, "High importance"; null for an item a read
  * answers without a score, as one never extracted.
  *
- * @param {Object} item The item.
+ * @param {Item} item The item.
  * @return {?string} The words.
  */
 export const importanceText = ( item ) =>
@@ -1055,7 +1154,7 @@ export const importanceText = ( item ) =>
  * without both scores, as one never extracted.
  *
  * @param {Object} props
- * @param {Object} props.item The item.
+ * @param {Item}   props.item The item.
  * @return {?import('react').ReactElement} The toggle and what it shows.
  */
 function WhyRanks( { item } ) {
@@ -1100,7 +1199,7 @@ function WhyRanks( { item } ) {
  * Whether an item's summary or title already holds its whole excerpt, case
  * aside.
  *
- * @param {Object} item The item.
+ * @param {Item} item The item.
  * @return {boolean} Whether the excerpt adds nothing.
  */
 function repeats( item ) {
@@ -1116,8 +1215,8 @@ function repeats( item ) {
  * several proposals of one name kept; two entities that are not proposed
  * keep a chip each, whatever their names.
  *
- * @param {Object[]} entities The item's entities, in the answer's order.
- * @return {Object[]} The entities to chip.
+ * @param {ItemEntity[]} entities The item's entities, in the answer's order.
+ * @return {ItemEntity[]} The entities to chip.
  */
 function chips( entities ) {
 	const shown = new Set(

@@ -10,8 +10,15 @@ import { commandArgs, useIntelRead } from '../hooks/useIntelCommand';
 export const REVIEW_PAGE = 50;
 
 /**
- * @typedef {ReturnType<typeof useIntelRead>} Read
- * @typedef {Read & {paging: boolean, page: number, at: ?string, reached: ?Set<string>, turn: (to: number) => boolean}} QueuePage
+ * A queue page's read, its answer as `review` answers the queue.
+ *
+ * @template A
+ * @typedef {import('../hooks/useIntelCommand').AnswerRead<A>} Read
+ */
+
+/**
+ * @template A
+ * @typedef {Read<A> & {paging: boolean, page: number, at: ?string, reached: ?Set<string>, turn: (to: number) => boolean}} QueuePage
  */
 
 /** What a queue has seen before its first answer. */
@@ -33,18 +40,21 @@ const UNSEEN = { held: null, pages: new Map(), reached: null };
  * from each page it has read, the one after the `next` that page last
  * answered; null until a page answers.
  *
- * @param {string}                       scope  Names the read's nodes.
- * @param {string}                       what   The queue: links or entities.
- * @param {(answer: Object) => string[]} keysOf The keys a page's answer lists.
- * @return {QueuePage} The page's read.
+ * @template {{next: ?string}} A
+ * @param {string}                  scope  Names the read's nodes.
+ * @param {string}                  what   The queue: links or entities.
+ * @param {(answer: A) => string[]} keysOf The keys a page's answer lists.
+ * @return {QueuePage<A>} The page's read.
  */
 export function useQueuePage( scope, what, keysOf ) {
 	const [ cursors, setCursors ] = useState( [ null ] );
 	const at = cursors.at( -1 );
-	const read = useIntelRead( scope, 'review', [
-		what,
-		...commandArgs( { limit: REVIEW_PAGE, after: at } ),
-	] );
+	const read = /** @type {Read<A>} */ (
+		useIntelRead( scope, 'review', [
+			what,
+			...commandArgs( { limit: REVIEW_PAGE, after: at } ),
+		] )
+	);
 	const [ seen, setSeen ] = useState( UNSEEN );
 	if ( read.answer && read.answer !== seen.held?.answer ) {
 		setSeen( see( seen.pages, read, cursors.length, at, keysOf ) );
@@ -75,12 +85,13 @@ export function useQueuePage( scope, what, keysOf ) {
  * What a queue has seen once a page answers: that page held as it read,
  * and the pages its cursors still reach from the first, with their keys.
  *
+ * @template {{next: ?string}} A
  * @param {Map<?string, {listed: string[], next: ?string}>} pages  Each page read, by cursor.
- * @param {Read}                                            read   The page's read.
+ * @param {Read<A>}                                         read   The page's read.
  * @param {number}                                          page   Its number.
  * @param {?string}                                         at     Its cursor.
- * @param {(answer: Object) => string[]}                    keysOf The keys an answer lists.
- * @return {{held: Object, pages: Map<?string, {listed: string[], next: ?string}>, reached: Set<string>}} The seen.
+ * @param {(answer: A) => string[]}                         keysOf The keys an answer lists.
+ * @return {{held: {answer: A, stale: boolean, updatedAt: ?number, page: number, at: ?string}, pages: Map<?string, {listed: string[], next: ?string}>, reached: Set<string>}} The seen.
  */
 function see( pages, read, page, at, keysOf ) {
 	const { answer, stale, updatedAt } = read;

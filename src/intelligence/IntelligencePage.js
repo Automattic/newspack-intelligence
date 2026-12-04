@@ -106,13 +106,13 @@ const defaultView = () => ( linkedWatch() ? 'watches' : 'briefing' );
  * the header naming this page and the debug overlay; the page scrolls in the
  * shell, since the views have no scroller of their own.
  *
- * @param {Object}  props
- * @param {boolean} props.canTune      Whether the caller may curate.
- * @param {boolean} props.canManage    Whether the caller is an operator.
- * @param {string}  props.userId       The reader, whose last look the page holds for the session.
- * @param {Object}  props.vocabulary   The ontology's closed lists.
- * @param {Object}  props.compositions Context => the layout its page reads, or its refusal.
- * @param {Object}  props.askDefaults  The ask block's declared defaults, Search's Ask box copy.
+ * @param {Object}                                                 props
+ * @param {boolean}                                                props.canTune      Whether the caller may curate.
+ * @param {boolean}                                                props.canManage    Whether the caller is an operator.
+ * @param {string}                                                 props.userId       The reader, whose last look the page holds for the session.
+ * @param {import('./components/words').Vocabulary}                props.vocabulary   The ontology's closed lists.
+ * @param {import('./components/words').IntelData['compositions']} props.compositions Context => the layout its page reads, or its refusal.
+ * @param {import('./components/words').IntelData['askDefaults']}  props.askDefaults  The ask block's declared defaults, Search's Ask box copy.
  * @return {import('react').ReactElement} The page.
  */
 export default function IntelligencePage( {
@@ -141,7 +141,9 @@ export default function IntelligencePage( {
 		refocus.current = null;
 	}, [ profile ] );
 	const [ saving, setSaving ] = useState( null );
-	const [ search, setSearch ] = useState( newView );
+	const [ search, setSearch ] = useState(
+		/** @type {() => import('@wordpress/dataviews').View} */ ( newView )
+	);
 	const [ lens, setLens ] = useState( () =>
 		editing?.lens_key
 			? { ...CLOSED_LENS, key: editing.lens_key }
@@ -154,15 +156,22 @@ export default function IntelligencePage( {
 	const [ watchDraft, setWatchDraft ] = useState( null );
 	const [ asked, setAsked ] = useState( null );
 	const lastLook = useLastLook( userId );
-	const [ view, setView ] = useQueryParamState(
+	const [ restored, setView ] = useQueryParamState(
 		'view',
 		( raw ) => ( VIEWS.includes( raw ) ? raw : defaultView() ),
-		( id ) => ( defaultView() === id ? null : id ),
+		( id ) =>
+			defaultView() === id ? null : /** @type {string} */ ( id ),
 		{ push: true }
 	);
+	// Restore answers one of VIEWS, else the default view.
+	const view = /** @type {string} */ ( restored );
 	const reads = usePageReads( { review: canTune && 'review' !== view } );
 	const matches = canTune ? reads.review.answer?.total : undefined;
-	const unseen = reads.watches.answer?.watches.reduce(
+	const watched =
+		/** @type {?import('./hooks/usePageRead').WatchesAnswer} */ (
+			reads.watches.answer
+		);
+	const unseen = watched?.watches.reduce(
 		( sum, one ) => sum + one.unseen,
 		0
 	);

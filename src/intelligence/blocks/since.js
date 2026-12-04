@@ -22,7 +22,7 @@ const CLIENT_KINDS = [ 'churned', 'churn_signal' ];
 /**
  * Each kind's phrase for its count, in the order the lede counts them.
  *
- * @return {Object<string, (n: number) => string>} The phrases.
+ * @return {Object<string, (n: number) => import('../../../types/count-text').CountText>} The phrases.
  */
 const phrases = () => ( {
 	churned: ( n ) =>
@@ -105,11 +105,11 @@ const phrases = () => ( {
  * counted, among how many items arrived; or, when the summary counts no
  * item, that nothing is new.
  *
- * @param {Object}                    props
- * @param {Object}                    props.summary     The `changes` answer's summary.
- * @param {string[]}                  props.kinds       The kinds the block counts.
- * @param {string}                    props.label       The instant counted from, named.
- * @param {(filters: Object) => void} props.onSearchFor Opens Search on filters.
+ * @param {Object}                                                      props
+ * @param {import('./changes').ChangesSummary}                          props.summary     The `changes` answer's summary.
+ * @param {string[]}                                                    props.kinds       The kinds the block counts.
+ * @param {string}                                                      props.label       The instant counted from, named.
+ * @param {import('../layout/PageContext').IntelActions['onSearchFor']} props.onSearchFor Opens Search on filters.
  * @return {import('react').ReactElement} The lede.
  */
 function Lede( { summary, kinds, label, onSearchFor } ) {
@@ -175,19 +175,25 @@ function Lede( { summary, kinds, label, onSearchFor } ) {
 }
 
 /**
- * @param {Object}            props
- * @param {{kinds: string[]}} props.attributes Its attributes.
+ * @typedef {Object} SinceAttributes
+ * @property {string[]} kinds The kinds the lede counts.
+ */
+
+/**
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {?import('react').ReactElement} The lede, or nothing where the browser keeps no last look.
  */
-function View( { attributes: { kinds } } ) {
+function View( { attributes } ) {
+	const { kinds } = /** @type {SinceAttributes} */ ( attributes );
 	const { since, kept } = useIntelPage();
 	const { onSearchFor } = useIntelActions();
 	const read = useChanges( 'briefing:since', [] );
 	if ( false === kept ) {
 		return null;
 	}
+	const changes = read.answer;
 	const label = sinceLabel(
-		read.answer?.summary?.since ?? since ?? Core.now(),
+		changes?.summary?.since ?? since ?? Core.now(),
 		Core.now()
 	);
 	return (
@@ -220,12 +226,11 @@ function View( { attributes: { kinds } } ) {
 }
 
 /**
- * @param {Object}                            props
- * @param {{kinds: string[]}}                 props.attributes    Its attributes.
- * @param {(next: {kinds: string[]}) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} A checkbox per kind, in the lede's order.
  */
-function Controls( { attributes: { kinds }, setAttributes } ) {
+function Controls( { attributes, setAttributes } ) {
+	const { kinds } = /** @type {SinceAttributes} */ ( attributes );
 	const order = Object.keys( phrases() );
 	return (
 		<>

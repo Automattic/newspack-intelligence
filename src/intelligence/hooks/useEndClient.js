@@ -16,6 +16,15 @@ import { CLIENT_READS, useIntelWrite } from './useIntelCommand';
 import { useHeld } from './useHeld';
 import { entityKey } from '../components/format';
 
+/** @typedef {{entity_key: string, name: string}} Client */
+
+/**
+ * What `useEndClient()` answers over a read of type `Read`.
+ *
+ * @template Read
+ * @typedef {{read: Read, asking: ?Client, ask: (client: Client) => void, cancel: () => void, end: () => void, asked: ?string, owed: ?string, refused: ?string, unrecorded: ?{client: Client, refusal: string}, ended: ?{id: string, message: string}}} EndClient
+ */
+
 /** The role a client holds while it is one. */
 export const CLIENT = 'client';
 
@@ -36,11 +45,13 @@ const FORMER_CLIENT = 'former_client';
  * client whose pair landed whole is now a former one. Each write re-reads
  * what it changes through its `dirties` as it lands.
  *
- * @param {string}                                              scope Names the pair's nodes, so the two writes never
- *                                                                    share a Fetcher with another write of their verb.
- * @param {{answer: ?Object, error: ?string, loading: boolean}} read  The read listing the clients.
- * @param {string}                                              rows  Its answer's list of rows, each naming a client by `entity_key`.
- * @return {{read: Object, asking: ?{entity_key: string, name: string}, ask: (client: {entity_key: string, name: string}) => void, cancel: () => void, end: () => void, asked: ?string, owed: ?string, refused: ?string, unrecorded: ?{client: {entity_key: string, name: string}, refusal: string}, ended: ?{id: string, message: string}}}
+ * @template {string} K
+ * @template {{answer: ?Record<K, Array<{entity_key: string}>>, error: ?string, loading: boolean}} Read
+ * @param {string} scope Names the pair's nodes, so the two writes never
+ *                       share a Fetcher with another write of their verb.
+ * @param {Read}   read  The read listing the clients.
+ * @param {K}      rows  Its answer's list of rows, each naming a client by `entity_key`.
+ * @return {EndClient<Read>}
  *   The read with every held client left out, the client asked about or
  *   null, the three controls, the client the last pair ends, that client
  *   while its pair is owed or null, the last end's refusal, the client

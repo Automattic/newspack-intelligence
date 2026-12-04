@@ -16,10 +16,8 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		vocabulary,
 		compositions,
 		askDefaults,
-	} =
-		/** @type {{NewspackNodesData: {canTune: string, canManage: string, userId: string, vocabulary: Object, compositions: Object, askDefaults: {label: string, placeholder: string, examples: string[]}}}} */ (
-			/** @type {unknown} */ ( window )
-		).NewspackNodesData;
+	} = /** @type {import('./components/words').IntelWindow} */ ( window )
+		.NewspackNodesData;
 	createRoot( el ).render(
 		<IntelligencePage
 			canTune={ '1' === canTune }

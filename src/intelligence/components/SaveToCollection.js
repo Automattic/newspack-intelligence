@@ -16,8 +16,8 @@ import { argsOf, collectionKey } from './format';
 /**
  * Whether a listed folder is the one held.
  *
- * @param {{collection_key: string}} listed The listed folder.
- * @param {{collection_key: string}} held   The folder held.
+ * @param {{collection_key: ?string}} listed The listed folder.
+ * @param {{collection_key: ?string}} held   The folder held.
  * @return {boolean} Whether they share a key.
  */
 const sameKey = ( listed, held ) =>
@@ -28,7 +28,7 @@ const sameKey = ( listed, held ) =>
  * lately first, as the read orders them, under their own group, then every
  * other; one list alone while the reader has saved into none.
  *
- * @param {Object[]} collections The folders, as `collections` lists them.
+ * @param {import('../hooks/usePageRead').ShownFolders['collections']} collections The folders, as `collections` lists them, and those held.
  * @return {import('react').ReactNode} The options.
  */
 function folderOptions( collections ) {
@@ -69,12 +69,13 @@ function folderOptions( collections ) {
  * field. Its close button
  * holds focus until the list loads, then the folder select or the name field.
  *
- * @param {Object}     props
- * @param {Object}     props.item    The item saved.
- * @param {() => void} props.onClose Dismisses the dialog.
+ * @param {Object}                       props
+ * @param {import('./ItemRow').Citation} props.item    The item saved.
+ * @param {() => void}                   props.onClose Dismisses the dialog.
  * @return {import('react').ReactElement} The dialog.
  */
 export default function SaveToCollection( { item, onClose } ) {
+	/** @type {import('../hooks/useIntelCommand').AnswerRead<import('../hooks/usePageRead').ShownFolders>} */
 	const list = usePageRead( 'folders' );
 	const folders = useHeld( list, 'collections', collectionKey, sameKey );
 	const [ chosen, setChosen ] = useState( '' );
@@ -124,7 +125,8 @@ export default function SaveToCollection( { item, onClose } ) {
 	const selectRef = useRef( null );
 	const nameRef = useRef( null );
 	const loaded = 0 < collections.length;
-	const none = !! list.answer && false !== list.answer.available && ! loaded;
+	const answered = list.answer;
+	const none = !! answered && false !== answered.available && ! loaded;
 	const naming = asked || none;
 
 	useEffect( () => {

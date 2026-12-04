@@ -21,11 +21,11 @@ import { useIntelActions } from '../layout/PageContext';
  */
 
 /**
- * @param {Object}            props
- * @param {WatchesAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
-function View( { attributes: { heading, max } } ) {
+function View( { attributes } ) {
+	const { heading, max } = /** @type {WatchesAttributes} */ ( attributes );
 	const { onOpenWatch, onNewWatch } = useIntelActions();
 	const newWatch = useWriteControl( onNewWatch );
 	const read = usePageRead( 'watches' );
@@ -72,12 +72,11 @@ function View( { attributes: { heading, max } } ) {
 }
 
 /**
- * @param {Object}                                     props
- * @param {WatchesAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<WatchesAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {WatchesAttributes} */ ( given );
 	return (
 		<>
 			<TextControl

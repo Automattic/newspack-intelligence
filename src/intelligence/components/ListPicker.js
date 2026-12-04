@@ -10,13 +10,13 @@ import { words } from './words';
  * comma-separated text the lens and search forms hold. Escape while its
  * list is closed goes to `onEscape`.
  *
- * @param {Object}                  props
- * @param {string}                  props.label      The field's label.
- * @param {string}                  props.map        The vocabulary map wording the values.
- * @param {?string[]}               props.values     The list, or null for every key the map words.
- * @param {string}                  props.value      The values picked, comma-separated.
- * @param {(value: string) => void} props.onChange   Takes the values picked, comma-separated.
- * @param {() => void}              [props.onEscape] Takes Escape while the list is closed.
+ * @param {Object}                    props
+ * @param {string}                    props.label      The field's label.
+ * @param {import('./words').WordMap} props.map        The vocabulary map wording the values.
+ * @param {?string[]}                 props.values     The list, or null for every key the map words.
+ * @param {string}                    props.value      The values picked, comma-separated.
+ * @param {(value: string) => void}   props.onChange   Takes the values picked, comma-separated.
+ * @param {() => void}                [props.onEscape] Takes Escape while the list is closed.
  * @return {import('react').ReactElement} The field.
  */
 export default function ListPicker( {

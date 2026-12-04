@@ -5,10 +5,12 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { Button } from '@wordpress/components';
 
+/** @typedef {import('../hooks/usePageRead').Watch} Watch */
+
 /**
  * What a watch's inbox holds: that it is off, or its unseen count.
  *
- * @param {Object} watch The watch.
+ * @param {Watch} watch The watch.
  * @return {string} The words.
  */
 const inboxText = ( watch ) =>
@@ -26,7 +28,7 @@ const inboxText = ( watch ) =>
  * saving.
  *
  * @param {Object}                props
- * @param {Object}                props.watch    A watch as `watches` answers it.
+ * @param {Watch}                 props.watch    A watch as `watches` answers it.
  * @param {boolean}               [props.active] Whether it is the watch opened.
  * @param {boolean}               [props.count]  Whether to show its new count.
  * @param {(key: string) => void} props.onOpen   Opens it.

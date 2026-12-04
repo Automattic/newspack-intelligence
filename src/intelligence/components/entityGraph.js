@@ -24,9 +24,12 @@ import { word, words } from './words';
 
 /**
  * @typedef {Object} GraphAnswer
- * @property {GraphEntity[]}              entities The entities, those the most items are about first.
- * @property {[number, number, number][]} pairs    Two places in `entities`, one related to the other, and how many items they share, the most shared first.
+ * @property {GraphEntity[]}              entities  The entities, those the most items are about first.
+ * @property {[number, number, number][]} pairs     Two places in `entities`, one related to the other, and how many items they share, the most shared first.
+ * @property {boolean}                    available False when the graph would not open.
  */
+
+/** @typedef {Pick<GraphAnswer, 'entities' | 'pairs'>} GraphPart */
 
 /**
  * @typedef {Object} EntityGraph
@@ -71,9 +74,9 @@ const titleOf = ( entity ) =>
  * The part of the answer naming entities of some types, and the pairs among
  * them.
  *
- * @param {GraphAnswer} answer What `graph` answered.
- * @param {string[]}    types  The types.
- * @return {GraphAnswer} That part, its places its own.
+ * @param {GraphPart} answer What `graph` answered.
+ * @param {string[]}  types  The types.
+ * @return {GraphPart} That part, its places its own.
  */
 export function ofTypes( { entities, pairs }, types ) {
 	const places = new Map();
@@ -113,9 +116,9 @@ const LEAST_RADIUS = 5;
  * and a line for each pair sharing at least `minShared` items, pulling less
  * the more lines its less joined end has.
  *
- * @param {GraphAnswer} answer            What `graph` answered.
- * @param {Object}      options
- * @param {number}      options.minShared The fewest items a line stands for.
+ * @param {GraphPart} answer            What `graph` answered, or the part of it drawn.
+ * @param {Object}    options
+ * @param {number}    options.minShared The fewest items a line stands for.
  * @return {EntityGraph} The graph.
  */
 export function toEntityGraph( { entities, pairs }, { minShared } ) {

@@ -9,6 +9,9 @@ import { editLayoutControl } from '@newspack-nodes/shared/composition/page';
 import { PAGES } from '../layout/editMode';
 import IntelligenceLayout from '../layout/IntelligenceLayout';
 
+/** @typedef {import('@newspack-nodes/shared/composition/page/ComposedLayout').PageLayout} PageLayout */
+/** @typedef {import('@newspack-nodes/shared/composition/useComposition').CompositionAnswer} CompositionAnswer */
+
 /** The blocks that read the week. */
 const READS_WEEK = [
 	'newspack-intelligence/since',
@@ -19,14 +22,19 @@ const READS_WEEK = [
  * The category lenses the layout's `week` blocks file the week under, each
  * once, in order.
  *
- * @param {Object[]} blocks The layout's top-level blocks.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').CompositionNode[]} blocks The layout's top-level blocks.
  * @return {string[]} The lens keys.
  */
 const categoriesOf = ( blocks ) => [
 	...new Set(
 		blocks
 			.filter( ( node ) => 'newspack-intelligence/week' === node.name )
-			.flatMap( ( node ) => node.attributes.categories )
+			.flatMap(
+				( node ) =>
+					/** @type {import('../blocks/week').WeekAttributes} */ (
+						node.attributes
+					).categories
+			)
 	),
 ];
 
@@ -39,13 +47,13 @@ const categoriesOf = ( blocks ) => [
  * mounted, so the page knows when a leave marks a new look.
  *
  * @param {Object}                                                props
- * @param {Object}                                                props.layout      What the page data answered for the Briefing's context.
+ * @param {PageLayout}                                            props.layout      What the page data answered for the Briefing's context.
  * @param {?number}                                               props.since       The last look, UTC seconds, or null for none.
  * @param {boolean}                                               props.kept        Whether the browser keeps the last look.
  * @param {(visible: boolean) => void}                            props.noteVisible Tells the page whether it is seen.
  * @param {boolean}                                               props.canTune     Whether the reader may curate, which offers Edit layout.
  * @param {Partial<import('../layout/PageContext').IntelActions>} props.actions     What the blocks' rows open.
- * @param {(layout: Object) => void}                              props.onRestored  Takes the default a curator restored.
+ * @param {(layout: CompositionAnswer) => void}                   props.onRestored  Takes the default a curator restored.
  * @return {import('react').ReactElement} The view.
  */
 export default function Briefing( {
@@ -61,14 +69,18 @@ export default function Briefing( {
 		noteVisible( true );
 		return () => noteVisible( false );
 	}, [ noteVisible ] );
-	const blocks = layout.blocks ?? [];
-	const changes = useIntelRead(
-		'briefing:changes',
-		'briefing',
-		blocks.some( ( node ) => READS_WEEK.includes( node.name ) )
-			? changesArgs( since, categoriesOf( blocks ) )
-			: null
-	);
+	const blocks =
+		/** @type {Partial<CompositionAnswer>} */ ( layout ).blocks ?? [];
+	const changes =
+		/** @type {import('../blocks/changes').ChangesReadValue} */ (
+			useIntelRead(
+				'briefing:changes',
+				'briefing',
+				blocks.some( ( node ) => READS_WEEK.includes( node.name ) )
+					? changesArgs( since, categoriesOf( blocks ) )
+					: null
+			)
+		);
 	return (
 		<div className="newspack-intelligence__view">
 			<SectionHeader

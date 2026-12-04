@@ -7,6 +7,16 @@
 import { commandArgs } from '../hooks/useIntelCommand';
 import { listOf } from '../components/lensDraft';
 
+/** @typedef {import('@wordpress/dataviews').View} View */
+/** @typedef {import('@wordpress/dataviews').Filter} Filter */
+
+/**
+ * A view naming no layout options, so any layout's type may replace its
+ * own.
+ *
+ * @typedef {Omit<import('@wordpress/dataviews').ViewList, 'layout'>} PlainView
+ */
+
 /** The items a page of results holds. */
 const PER_PAGE = 20;
 
@@ -36,7 +46,7 @@ const FILTER_ARGS = {
  * Each filter a line or an ask names by the view filter it reads as: a list
  * as its comma-separated values, a topic, a lens and an entity as given.
  *
- * @type {Object<string, (text: string) => {field: string, operator: string, value: *}>}
+ * @type {Object<string, (text: string) => Filter>}
  */
 const NAMED = {
 	kind: ( text ) => ( {
@@ -63,7 +73,7 @@ const NAMED = {
  * The search before anything is asked: the first page of a list, unfiltered,
  * in the order the server picks for what it is asked.
  *
- * @return {Object} The view.
+ * @return {PlainView} The view.
  */
 export function newView() {
 	return {
@@ -82,7 +92,7 @@ export function newView() {
  *
  * @param {string} [since] The first day, Y-m-d.
  * @param {string} [until] The last day, Y-m-d.
- * @return {Object[]} The filter, or none.
+ * @return {Filter[]} The filter, or none.
  */
 function dayFilter( since, until ) {
 	if ( since && until ) {
@@ -104,7 +114,7 @@ function dayFilter( since, until ) {
  * `until` days; a filter named blank is left out.
  *
  * @param {Object<string, string>} named The filters, by name.
- * @return {Object} The view.
+ * @return {PlainView} The view.
  * @throws {Error} For a filter Search does not take.
  */
 export function namedView( named ) {
@@ -131,7 +141,7 @@ export function namedView( named ) {
  * order the view holds them, its sort's field when it names one, a page of
  * `perPage` and the offset of its page, left out on the first.
  *
- * @param {{search: string, filters: Array<{field: string, operator: string, value: *}>, page: number, perPage: number, sort?: {field: string}}} view The view.
+ * @param {View} view The view.
  * @return {string[]} The tokens.
  * @throws {Error} For a filter field `search` does not take.
  */

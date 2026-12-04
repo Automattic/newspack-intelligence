@@ -37,6 +37,23 @@ import { editLayoutControl } from '@newspack-nodes/shared/composition/page';
 import { PAGES } from '../layout/editMode';
 import IntelligenceLayout from '../layout/IntelligenceLayout';
 
+/** @typedef {import('../hooks/usePageRead').Lens} Lens */
+/** @typedef {import('../components/words').Vocabulary} Vocabulary */
+/** @typedef {import('@newspack-nodes/shared/composition/useComposition').CompositionAnswer} CompositionAnswer */
+
+/**
+ * A view held from its save until a read lists it: its draft, which counts
+ * nothing, and its listed text before the save, null for a new view.
+ *
+ * @typedef {import('../components/lensDraft').DraftLens & {before: ?string}} HeldLens
+ */
+
+/**
+ * The views shown: each one `lenses` lists, and each one held.
+ *
+ * @typedef {{lenses: Array<Lens | HeldLens>, available: boolean}} ShownLenses
+ */
+
 /** No view chosen, so the first listed opens. */
 export const CLOSED_LENS = { key: null };
 
@@ -46,7 +63,7 @@ const LOOK_BACK_DAYS = [ 7, 14, 30, 60, 90, 180, 365 ];
 /**
  * A listed lens's key.
  *
- * @param {Object} lens The lens.
+ * @param {Lens|HeldLens} lens The lens.
  * @return {string} Its key.
  */
 const lensKey = ( lens ) => lens.lens_key;
@@ -55,8 +72,8 @@ const lensKey = ( lens ) => lens.lens_key;
  * A select's options over a closed list, each by its word, led by the
  * choice setting none.
  *
- * @param {string[]} values The list.
- * @param {string}   map    The vocabulary map wording it.
+ * @param {string[]}                              values The list.
+ * @param {import('../components/words').WordMap} map    The vocabulary map wording it.
  * @return {{label: string, value: string}[]} The options.
  */
 const choicesOf = ( values, map ) => [
@@ -90,17 +107,21 @@ const lookBackOf = ( days ) => [
 ];
 
 /**
- * What a view's rail entry says of its week.
+ * What a view's rail entry says of its week: the items it admits from the
+ * last seven days, or nothing for a view held until it saves, which counts
+ * nothing.
  *
- * @param {number} count Items the view admits from the last seven days.
- * @return {string} The count.
+ * @param {Lens|HeldLens} lens The view.
+ * @return {?string} The count, null for a held view.
  */
-const newCount = ( count ) =>
-	sprintf(
-		/* translators: %d: items the view admits from the last seven days. */
-		__( '%d new', 'newspack-intelligence' ),
-		count
-	);
+const newCount = ( lens ) =>
+	'week_items' in lens
+		? sprintf(
+				/* translators: %d: items the view admits from the last seven days. */
+				__( '%d new', 'newspack-intelligence' ),
+				lens.week_items
+		  )
+		: null;
 
 /**
  * The one dialog a curator saves a view with, a new one or the one open:
@@ -112,7 +133,7 @@ const newCount = ( count ) =>
  *
  * @param {Object}                                                                    props
  * @param {Object<string, string>}                                                    props.initial    The draft it opens on.
- * @param {Object}                                                                    props.vocabulary The ontology's closed lists.
+ * @param {Vocabulary}                                                                props.vocabulary The ontology's closed lists.
  * @param {?string}                                                                   props.refusal    Why the last save was refused.
  * @param {(draft: Object<string, string>) => void}                                   props.onSave     Sends the draft.
  * @param {() => void}                                                                props.onCancel   Closes the dialog unsent.
@@ -291,10 +312,10 @@ function RemoveDialog( { name, onRemove, onCancel } ) {
  * The views to pick from: a rail of each with what is new in it this week,
  * or below 600 px a select.
  *
- * @param {Object}                props
- * @param {Object[]}              props.lenses The views listed.
- * @param {string}                props.open   The key of the view open.
- * @param {(key: string) => void} props.onPick Opens a view.
+ * @param {Object}                 props
+ * @param {Array<Lens | HeldLens>} props.lenses The views listed, and those held.
+ * @param {string}                 props.open   The key of the view open.
+ * @param {(key: string) => void}  props.onPick Opens a view.
  * @return {import('react').ReactElement} The rail.
  */
 function Rail( { lenses, open, onPick } ) {
@@ -306,15 +327,24 @@ function Rail( { lenses, open, onPick } ) {
 				__nextHasNoMarginBottom
 				label={ __( 'Team view', 'newspack-intelligence' ) }
 				value={ open }
-				options={ lenses.map( ( lens ) => ( {
-					label: sprintf(
-						/* translators: 1: the view's name, 2: what is new in it this week. */
-						__( '%1$s, %2$s', 'newspack-intelligence' ),
-						lens.name,
-						newCount( lens.week_items )
-					),
-					value: lens.lens_key,
-				} ) ) }
+				options={ lenses.map( ( lens ) => {
+					const count = newCount( lens );
+					return {
+						label:
+							null === count
+								? lens.name
+								: sprintf(
+										/* translators: 1: the view's name, 2: what is new in it this week. */
+										__(
+											'%1$s, %2$s',
+											'newspack-intelligence'
+										),
+										lens.name,
+										count
+								  ),
+						value: lens.lens_key,
+					};
+				} ) }
 				onChange={ onPick }
 			/>
 		);
@@ -325,21 +355,31 @@ function Rail( { lenses, open, onPick } ) {
 			aria-label={ __( 'Team views', 'newspack-intelligence' ) }
 		>
 			<ul>
-				{ lenses.map( ( lens ) => (
-					<li key={ lens.lens_key }>
-						<button
-							type="button"
-							className="newspack-intelligence__rail-item"
-							aria-current={ open === lens.lens_key || undefined }
-							onClick={ () => onPick( lens.lens_key ) }
-						>
-							<span>{ lens.name }</span>{ ' ' }
-							<span className="newspack-nodes-status is-muted">
-								{ newCount( lens.week_items ) }
-							</span>
-						</button>
-					</li>
-				) ) }
+				{ lenses.map( ( lens ) => {
+					const count = newCount( lens );
+					return (
+						<li key={ lens.lens_key }>
+							<button
+								type="button"
+								className="newspack-intelligence__rail-item"
+								aria-current={
+									open === lens.lens_key || undefined
+								}
+								onClick={ () => onPick( lens.lens_key ) }
+							>
+								<span>{ lens.name }</span>
+								{ null !== count && (
+									<>
+										{ ' ' }
+										<span className="newspack-nodes-status is-muted">
+											{ count }
+										</span>
+									</>
+								) }
+							</button>
+						</li>
+					);
+				} ) }
 			</ul>
 		</nav>
 	);
@@ -355,15 +395,15 @@ function Rail( { lenses, open, onPick } ) {
  * `lenses` reflects it, since the projector records it seconds after it
  * lands; a refusal puts the view back. With none chosen, the first opens.
  *
- * @param {Object}                                                props
- * @param {boolean}                                               props.canTune    Whether to offer curation.
- * @param {Object}                                                props.vocabulary The ontology's closed lists.
- * @param {{key: ?string}}                                        props.opened     The view chosen.
- * @param {(opened: {key: ?string}) => void}                      props.onOpen     Chooses a view.
- * @param {(target: Object, name: string) => void}                props.onWatch    Opens the watch form on a target.
- * @param {Object}                                                props.layout     What the page data answered for the team view's context.
- * @param {Partial<import('../layout/PageContext').IntelActions>} props.actions    What the blocks' rows open.
- * @param {(layout: Object) => void}                              props.onRestored Takes the default a curator restored.
+ * @param {Object}                                                                      props
+ * @param {boolean}                                                                     props.canTune    Whether to offer curation.
+ * @param {Vocabulary}                                                                  props.vocabulary The ontology's closed lists.
+ * @param {{key: ?string}}                                                              props.opened     The view chosen.
+ * @param {(opened: {key: ?string}) => void}                                            props.onOpen     Chooses a view.
+ * @param {(target: import('../hooks/usePageRead').WatchTarget, name: string) => void}  props.onWatch    Opens the watch form on a target.
+ * @param {import('@newspack-nodes/shared/composition/page/ComposedLayout').PageLayout} props.layout     What the page data answered for the team view's context.
+ * @param {Partial<import('../layout/PageContext').IntelActions>}                       props.actions    What the blocks' rows open.
+ * @param {(layout: CompositionAnswer) => void}                                         props.onRestored Takes the default a curator restored.
  * @return {import('react').ReactElement} The view.
  */
 export default function Lens( {
@@ -379,11 +419,12 @@ export default function Lens( {
 	const lists = vocabulary.lensLists;
 	const [ editing, setEditing ] = useState( null );
 	const [ removing, setRemoving ] = useState( null );
+	/** @type {import('../hooks/useIntelCommand').AnswerRead<ShownLenses>} */
 	const list = usePageRead( 'lenses' );
 	/**
 	 * A lens as its form's text, its key aside, since the server slugs a new one.
 	 *
-	 * @param {Object} one A lens.
+	 * @param {Lens|HeldLens} one A lens, listed or held.
 	 * @return {string} The text.
 	 */
 	const textOf = useCallback(

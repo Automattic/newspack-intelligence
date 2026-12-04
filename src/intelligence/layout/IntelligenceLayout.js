@@ -14,10 +14,10 @@ import { BLOCK_VIEWS } from '../blocks';
 import { GROUP } from '../hooks/useIntelCommand';
 
 /**
- * @param {Object}                                                                             props
- * @param {Object}                                                                             props.layout     What the page data or a save answered for the page's context.
- * @param {Omit<import('./PageContext').IntelPage, 'group'|'canTune'|'onRestored'|'operator'>} props.page       The page the blocks stand on.
- * @param {(layout: Object) => void}                                                           props.onRestored Takes the default a curator's restore answers.
+ * @param {Object}                                                                                          props
+ * @param {import('@newspack-nodes/shared/composition/page/ComposedLayout').PageLayout}                     props.layout     What the page data or a save answered for the page's context.
+ * @param {Omit<import('./PageContext').IntelPage, 'group'|'canTune'|'onRestored'|'operator'>}              props.page       The page the blocks stand on.
+ * @param {(layout: import('@newspack-nodes/shared/composition/useComposition').CompositionAnswer) => void} props.onRestored Takes the default a curator's restore answers.
  * @return {?import('react').ReactElement} The layout, or nothing for an empty one.
  */
 export default function IntelligenceLayout( { layout, page, onRestored } ) {

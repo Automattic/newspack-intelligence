@@ -11,23 +11,27 @@ import { CanManage } from '../components/Answer';
 import { HealthBlock } from '../components/HealthStrip';
 
 /**
- * @param {Object}                          props
- * @param {{detail: ('summary'|'sources')}} props.attributes Its attributes.
+ * @typedef {Object} HealthAttributes
+ * @property {('summary'|'sources')} detail Its summary rows, or every source too.
+ */
+
+/**
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The panel.
  */
-function View( { attributes: { detail } } ) {
+function View( { attributes } ) {
+	const { detail } = /** @type {HealthAttributes} */ ( attributes );
 	return (
 		<HealthBlock operator={ useContext( CanManage ) } detail={ detail } />
 	);
 }
 
 /**
- * @param {Object}                                          props
- * @param {{detail: ('summary'|'sources')}}                 props.attributes    Its attributes.
- * @param {(next: {detail: ('summary'|'sources')}) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The control.
  */
-function Controls( { attributes: { detail }, setAttributes } ) {
+function Controls( { attributes, setAttributes } ) {
+	const { detail } = /** @type {HealthAttributes} */ ( attributes );
 	return (
 		<SelectControl
 			__next40pxDefaultSize

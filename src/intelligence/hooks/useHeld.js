@@ -1,14 +1,31 @@
 import { useEffect, useState } from '@wordpress/element';
 
 /**
+ * One held key's hold: the tokens its write sent, as JSON, and the row it
+ * shows, null for a row taken out.
+ *
+ * @template R
+ * @typedef {{tokens: string, row: ?R}} Hold
+ */
+
+/**
+ * A row of the list `K` names on a read's answer.
+ *
+ * @template {string} K
+ * @template {{answer: ?Record<K, unknown[]>}} Read
+ * @typedef {NonNullable<Read['answer']>[K][number]} Row
+ */
+
+/**
  * The holds a read's rows do not yet reflect: a row taken out still listed,
  * or a row put in that `matches` does not find among the listed rows.
  *
- * @param {Map<string, {row: ?Object}>}               held    Each held key's hold.
- * @param {Array<Object>}                             listed  The rows read.
- * @param {(row: Object) => string}                   keyOf   A listed row's key.
- * @param {(listed: Object, held: Object) => boolean} matches Whether a listed row reflects a held one.
- * @return {Array<[string, Object]>} The holds still owed, as entries.
+ * @template R
+ * @param {Map<string, Hold<R>>}            held    Each held key's hold.
+ * @param {R[]}                             listed  The rows read.
+ * @param {(row: R) => string}              keyOf   A listed row's key.
+ * @param {(listed: R, held: R) => boolean} matches Whether a listed row reflects a held one.
+ * @return {Array<[string, Hold<R>]>} The holds still owed, as entries.
  */
 function unreflected( held, listed, keyOf, matches ) {
 	return [ ...held ].filter( ( [ key, { row } ] ) =>
@@ -31,19 +48,24 @@ function unreflected( held, listed, keyOf, matches ) {
  * echoes, and a refusal echoing none, such as a Router's NOT_AVAILABLE, undoes
  * every hold.
  *
- * @param {{answer: ?Object, error: ?string, loading: boolean}} read      What `useIntelRead` returned.
- * @param {string}                                              rows      The answer's row list.
- * @param {(row: Object) => string}                             keyOf     A listed row's key.
- * @param {(listed: Object, held: Object) => boolean}           [matches] Whether a listed row reflects a held one.
- * @return {{read: Object, hold: (key: string, row: ?Object, run: () => string[]) => void, refused: (tokens: string[]) => void}}
+ * @template {string} K
+ * @template {{answer: ?Record<K, unknown[]>}} Read
+ * @param {Read}                                                  read      What `useIntelRead` returned, its answer typed.
+ * @param {K}                                                     rows      The answer's row list.
+ * @param {(row: Row<K, Read>) => string}                         keyOf     A listed row's key.
+ * @param {(listed: Row<K, Read>, held: Row<K, Read>) => boolean} [matches] Whether a listed row reflects a held one.
+ * @return {{read: Read, hold: (key: string, row: ?Row<K, Read>, run: () => string[]) => void, refused: (tokens: string[]) => void}}
  *   The read with every hold shown; `hold()`, which sends a write through
  *   `run` and holds its key; and `refused()`, which undoes the hold whose
  *   send echoed `tokens`, or every hold for none.
  */
 export function useHeld( read, rows, keyOf, matches ) {
-	// Each held key => the tokens its write sent, as JSON, and its row.
-	const [ held, setHeld ] = useState( () => new Map() );
-	const listed = read.answer?.[ rows ];
+	const [ held, setHeld ] = useState(
+		() => /** @type {Map<string, Hold<Row<K, Read>>>} */ ( new Map() )
+	);
+	const listed = /** @type {?Array<Row<K, Read>>} */ (
+		read.answer?.[ rows ]
+	);
 	useEffect( () => {
 		if ( ! listed ) {
 			return;

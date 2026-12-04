@@ -55,6 +55,37 @@ const DELIVERIES = [ 'inbox', 'digest', 'instant' ];
 /** Each match row's focusable element inside the list layout. */
 const MATCH_ROWS = '.dataviews-view-list__item';
 
+/** @typedef {import('../hooks/usePageRead').Watch} Watch */
+/** @typedef {import('../components/ItemRow').Item} Item */
+
+/**
+ * The watch form's draft: the key of the watch it edits, '' for a new one;
+ * its name; the kind of target it follows and each kind's key, '' for the
+ * kinds it does not; and its deliveries.
+ *
+ * @typedef {Object} WatchDraft
+ * @property {string}                           key        The watch edited.
+ * @property {string}                           name       Its name.
+ * @property {'lens' | 'entity' | 'collection'} kind       What it follows.
+ * @property {string}                           lens       The team view followed.
+ * @property {string}                           entity     The entity followed.
+ * @property {string}                           collection The folder followed.
+ * @property {boolean}                          inbox      Whether it lists new items here.
+ * @property {boolean}                          digest     Whether it emails a daily digest.
+ * @property {boolean}                          instant    Whether it emails each new item.
+ */
+
+/** @typedef {Item & {matched_ts: number}} Match */
+
+/**
+ * A watch's unseen matches as `watch_matches` answers them
+ * (`Graph_Watches::matches()`), each item as `search` answers it.
+ *
+ * @typedef {import('../components/ItemRow').ItemsAnswer & {items: Match[]}} MatchesAnswer
+ */
+
+/** @typedef {Pick<Watch, 'inbox' | 'digest' | 'instant'>} Deliveries */
+
 /**
  * What each target kind is called: as a watch follows it, and as the field
  * and the column naming the one it follows.
@@ -103,7 +134,7 @@ const deliveryWords = () => ( {
 /**
  * How a listed watch delivers, its deliveries in order: "Here, daily email".
  *
- * @param {Object} watch The listed watch.
+ * @param {Watch} watch The listed watch.
  * @return {string} The words.
  */
 function deliveryText( watch ) {
@@ -117,7 +148,7 @@ function deliveryText( watch ) {
  * What a listed watch's inbox holds: that it is off, its new count, or
  * nothing while a save of it awaits a read.
  *
- * @param {Object} watch The listed watch.
+ * @param {Watch} watch The listed watch.
  * @return {?(string|number)} The words, or the count.
  */
 function newText( watch ) {
@@ -131,22 +162,26 @@ function newText( watch ) {
  * A listed watch as the form's draft: its key, name and target kind, the
  * target's key under that kind and '' under the others, and its deliveries.
  *
- * @param {Object} watch A watch as `watches` answers it.
- * @return {Object} The draft.
+ * @param {Omit<Watch, 'unseen'>} watch A watch as `watches` answers it.
+ * @return {WatchDraft} The draft.
  */
 function watchDraft( watch ) {
 	return {
 		key: watch.watch_key,
 		name: watch.name,
 		kind: watch.target.kind,
-		...Object.fromEntries(
-			KINDS.map( ( kind ) => [
-				kind,
-				kind === watch.target.kind ? watch.target.key : '',
-			] )
+		.../** @type {Pick<WatchDraft, 'lens' | 'entity' | 'collection'>} */ (
+			Object.fromEntries(
+				KINDS.map( ( kind ) => [
+					kind,
+					kind === watch.target.kind ? watch.target.key : '',
+				] )
+			)
 		),
-		...Object.fromEntries(
-			DELIVERIES.map( ( one ) => [ one, watch[ one ] ] )
+		.../** @type {Deliveries} */ (
+			Object.fromEntries(
+				DELIVERIES.map( ( one ) => [ one, watch[ one ] ] )
+			)
 		),
 	};
 }
@@ -155,9 +190,9 @@ function watchDraft( watch ) {
  * The draft of a watch not yet saved, following `target`, delivering to the
  * page alone.
  *
- * @param {{kind: string, key: string}} target What it follows.
- * @param {string}                      name   Its name.
- * @return {Object} The draft.
+ * @param {import('../hooks/usePageRead').WatchTarget} target What it follows.
+ * @param {string}                                     name   Its name.
+ * @return {WatchDraft} The draft.
  */
 export function newWatch( target, name ) {
 	return watchDraft( {
@@ -174,14 +209,16 @@ export function newWatch( target, name ) {
  * A draft as the watch it saves, shaped as `watches` answers one; its new
  * count is unknown until a read answers it.
  *
- * @param {Object} draft The form's draft.
- * @return {Object} The watch.
+ * @param {WatchDraft} draft The form's draft.
+ * @return {Watch} The watch.
  */
 const draftWatch = ( draft ) => ( {
 	watch_key: draft.key,
 	name: draft.name,
 	target: { kind: draft.kind, key: draft[ draft.kind ] },
-	...Object.fromEntries( DELIVERIES.map( ( one ) => [ one, draft[ one ] ] ) ),
+	.../** @type {Deliveries} */ (
+		Object.fromEntries( DELIVERIES.map( ( one ) => [ one, draft[ one ] ] ) )
+	),
 	unseen: null,
 } );
 
@@ -189,7 +226,7 @@ const draftWatch = ( draft ) => ( {
  * A draft as the options `save_watch` takes: its key when it edits one, its
  * name, the one target its kind names, and every delivery as true or false.
  *
- * @param {Object} draft The form's draft.
+ * @param {WatchDraft} draft The form's draft.
  * @return {Object<string, string>} The options.
  */
 const watchArgs = ( draft ) => ( {
@@ -207,7 +244,7 @@ const watchArgs = ( draft ) => ( {
 /**
  * A listed watch's key, '' for one still saving.
  *
- * @param {Object} watch The watch.
+ * @param {Watch} watch The watch.
  * @return {string} Its key.
  */
 const watchKey = ( watch ) => watch.watch_key;
@@ -220,8 +257,8 @@ const watchKey = ( watch ) => watch.watch_key;
  * saved fields are, because the re-read a landed edit runs still answers
  * the watch as it was.
  *
- * @param {Object} listed The listed watch.
- * @param {Object} held   The watch held.
+ * @param {Watch} listed The listed watch.
+ * @param {Watch} held   The watch held.
  * @return {boolean} Whether the listed watch reflects it.
  */
 const sameWatch = ( listed, held ) =>
@@ -245,10 +282,10 @@ const sameWatch = ( listed, held ) =>
  * @param {Object}                                         props
  * @param {{key: ?string, page: number}}                   props.opened       The watch opened and its page.
  * @param {(opened: {key: ?string, page: number}) => void} props.onOpen       Opens a watch, or a page of it.
- * @param {?Object}                                        props.draft        The form's draft, or null when closed.
- * @param {(draft: ?Object) => void}                       props.onDraft      Replaces the draft; null closes the form.
+ * @param {?WatchDraft}                                    props.draft        The form's draft, or null when closed.
+ * @param {(draft: ?WatchDraft) => void}                   props.onDraft      Replaces the draft; null closes the form.
  * @param {(key: string) => void}                          props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void}                         [props.onSave]     Saves an item; absent for a reader.
+ * @param {(item: Item) => void}                           [props.onSave]     Saves an item; absent for a reader.
  * @param {boolean}                                        [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactElement} The view.
  */
@@ -406,7 +443,7 @@ export default function Watches( {
  * open their watch when picked.
  *
  * @param {Object}                props
- * @param {Object[]}              props.watches The watches, any still saving among them.
+ * @param {Watch[]}               props.watches The watches, any still saving among them.
  * @param {?string}               props.opened  The watch opened.
  * @param {(key: string) => void} props.onOpen  Opens one.
  * @return {import('react').ReactElement} The list.
@@ -442,18 +479,21 @@ function WatchList( { watches, opened, onOpen } ) {
 				enableSorting: false,
 				enableHiding: false,
 		  } ) );
+	const page = {
+		page: 1,
+		perPage: Math.max( watches.length, 1 ),
+		fields: fields.map( ( field ) => field.id ),
+	};
+	/** @type {import('@wordpress/dataviews').View} */
+	const view = narrow
+		? { type: 'list', ...page }
+		: // Its columns stay put, so a header offers no menu.
+		  { type: 'table', layout: { enableMoving: false }, ...page };
 	return (
 		<DataViewsList
 			items={ watches }
 			getItemId={ ( one ) => one.watch_key || `saving:${ one.name }` }
-			view={ {
-				type: layout,
-				// Its columns stay put, so a header offers no menu.
-				layout: { enableMoving: false },
-				page: 1,
-				perPage: Math.max( watches.length, 1 ),
-				fields: fields.map( ( field ) => field.id ),
-			} }
+			view={ view }
 			onChangeView={ () => {} }
 			layout={ layout }
 			empty={ null }
@@ -473,7 +513,7 @@ function WatchList( { watches, opened, onOpen } ) {
  * of it awaits a read, its name as saving.
  *
  * @param {Object}                props
- * @param {Object}                props.item   The watch.
+ * @param {Watch}                 props.item   The watch.
  * @param {?string}               props.opened The watch opened.
  * @param {(key: string) => void} props.onOpen Opens it.
  * @return {import('react').ReactElement} The name.
@@ -505,7 +545,7 @@ function WatchName( { item, opened, onOpen } ) {
  * the row itself opening it.
  *
  * @param {Object} props
- * @param {Object} props.item The watch.
+ * @param {Watch}  props.item The watch.
  * @return {import('react').ReactElement} The row.
  */
 function NarrowWatch( { item } ) {
@@ -536,14 +576,14 @@ function NarrowWatch( { item } ) {
  * the matches while the list has focus. A watch whose inbox is off says so.
  *
  * @param {Object}                 props
- * @param {Object}                 props.watch        The listed watch opened.
+ * @param {Watch}                  props.watch        The listed watch opened.
  * @param {number}                 props.page         The page of matches shown.
  * @param {(page: number) => void} props.onPage       Shows another page.
  * @param {() => void}             props.onSeen       Runs once a mark lands.
  * @param {() => void}             props.onEdit       Opens the form on it.
  * @param {() => void}             props.onStop       Asks to stop watching it.
  * @param {(key: string) => void}  props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void} [props.onSave]     Saves an item; absent for a reader.
+ * @param {(item: Item) => void}   [props.onSave]     Saves an item; absent for a reader.
  * @param {boolean}                [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
  * @return {import('react').ReactElement} The matches.
  */
@@ -560,15 +600,18 @@ function Opened( {
 } ) {
 	const key = watch.watch_key;
 	const offset = ( page - 1 ) * MATCH_PAGE;
-	const read = useIntelRead(
-		'watch:matches',
-		'watch_matches',
-		commandArgs( {
-			key,
-			limit: MATCH_PAGE,
-			...( 0 < offset ? { offset } : {} ),
-		} )
-	);
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<MatchesAnswer>} */ (
+			useIntelRead(
+				'watch:matches',
+				'watch_matches',
+				commandArgs( {
+					key,
+					limit: MATCH_PAGE,
+					...( 0 < offset ? { offset } : {} ),
+				} )
+			)
+		);
 	const matches = useHeld( read, 'items', itemKey );
 	const markSeen = useIntelWrite( 'mark_seen', {
 		dirties: WATCH_READS,
@@ -738,12 +781,12 @@ function Opened( {
 /**
  * One match: its item row with **Mark seen**.
  *
- * @param {Object}                 props
- * @param {Object}                 props.item         The match.
- * @param {(item: Object) => void} props.onSeen       Marks it seen.
- * @param {(key: string) => void}  props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void} [props.onSave]     Saves it; absent for a reader.
- * @param {boolean}                [props.canTune]    Whether the reader holds tune.
+ * @param {Object}                props
+ * @param {Match}                 props.item         The match.
+ * @param {(item: Match) => void} props.onSeen       Marks it seen.
+ * @param {(key: string) => void} props.onOpenEntity Opens an entity.
+ * @param {(item: Item) => void}  [props.onSave]     Saves it; absent for a reader.
+ * @param {boolean}               [props.canTune]    Whether the reader holds tune.
  * @return {import('react').ReactElement} The row.
  */
 function MatchRow( { item, onSeen, onOpenEntity, onSave, canTune } ) {
@@ -776,8 +819,8 @@ function MatchRow( { item, onSeen, onOpenEntity, onSave, canTune } ) {
  * does once the save lands, each playing the dialog's exit.
  *
  * @param {Object}                                                                    props
- * @param {Object}                                                                    props.draft     The draft shown.
- * @param {(draft: Object) => void}                                                   props.onDraft   Replaces the draft.
+ * @param {WatchDraft}                                                                props.draft     The draft shown.
+ * @param {(draft: WatchDraft) => void}                                               props.onDraft   Replaces the draft.
  * @param {?string}                                                                   props.refusal   The last save's refusal.
  * @param {() => void}                                                                props.onSave    Sends the draft.
  * @param {() => void}                                                                props.onCancel  Closes the form unsent.
@@ -893,12 +936,19 @@ function TargetField( { kind, label, value, onChange, onEscape } ) {
 	const operator = useContext( CanManage );
 	const lens = 'lens' === kind;
 	const listed = usePageRead( lens ? 'lenses' : 'folders' );
+	const lenses = /** @type {?import('../hooks/usePageRead').LensesAnswer} */ (
+		lens ? listed.answer : null
+	);
+	const folders =
+		/** @type {?import('../hooks/usePageRead').FoldersAnswer} */ (
+			lens ? null : listed.answer
+		);
 	const offered = lens
-		? ( listed.answer?.lenses ?? [] ).map( ( one ) => ( {
+		? ( lenses?.lenses ?? [] ).map( ( one ) => ( {
 				value: one.lens_key,
 				label: one.name,
 		  } ) )
-		: ( listed.answer?.collections ?? [] ).map( ( one ) => ( {
+		: ( folders?.collections ?? [] ).map( ( one ) => ( {
 				value: one.collection_key,
 				label: one.name,
 		  } ) );

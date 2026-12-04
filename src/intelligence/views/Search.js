@@ -21,6 +21,17 @@ import { pageFormat } from '../components/format';
 import { word, words } from '../components/words';
 import { namedView, viewToArgs } from './searchView';
 
+/** @typedef {import('@wordpress/dataviews').View} View */
+/** @typedef {import('../hooks/usePageRead').Lens} Lens */
+/** @typedef {import('../components/words').LensList} LensList */
+
+/**
+ * What `search` answers ungrouped (`Graph_Query::search()`): a page of
+ * items, every match's count, and the order it read them in.
+ *
+ * @typedef {import('../components/ItemRow').ItemsAnswer & {sort: 'importance' | 'time'}} SearchAnswer
+ */
+
 /** The list filters picked from a closed list, by option, each by the map wording it. */
 const PICKED = { kind: 'kindWords', role: 'roleWords', source: 'sourceWords' };
 
@@ -60,7 +71,7 @@ const shownList = ( option, text ) =>
 /**
  * The value a view's filter on `field` holds, or undefined.
  *
- * @param {Object} view  The view.
+ * @param {View}   view  The view.
  * @param {string} field The filter's field.
  * @return {*} The value.
  */
@@ -80,17 +91,19 @@ const narrows = ( { value } ) =>
  * The view on its first page with `field`'s filter an `is` of `value`, or
  * without it for a blank one.
  *
- * @param {Object} view  The view.
+ * @param {View}   view  The view.
  * @param {string} field The filter's field.
  * @param {string} value The value.
- * @return {Object} The view.
+ * @return {View} The view.
  */
 const withIs = ( view, field, value ) => ( {
 	...view,
 	page: 1,
 	filters: [
 		...view.filters.filter( ( one ) => one.field !== field ),
-		...( value ? [ { field, operator: 'is', value } ] : [] ),
+		...( value
+			? [ { field, operator: /** @type {const} */ ( 'is' ), value } ]
+			: [] ),
 	],
 } );
 
@@ -98,8 +111,8 @@ const withIs = ( view, field, value ) => ( {
  * The fields DataViews filters by: the team view, each list, a closed one
  * offering its words and a free one typed, and the days.
  *
- * @param {Array<{option: string, values: ?string[]}>} lists  The lens's list filters.
- * @param {Object[]}                                   lenses The team views.
+ * @param {LensList[]} lists  The lens's list filters.
+ * @param {Lens[]}     lenses The team views.
  * @return {Object[]} The fields.
  */
 function filterFields( lists, lenses ) {
@@ -158,9 +171,9 @@ function filterFields( lists, lenses ) {
  * rolling days and its tiers, a filter it leaves unset reading as any; and,
  * when it names tiers, that editing it as one's own search drops them.
  *
- * @param {Object}        props
- * @param {Object}        props.lens  The lens picked.
- * @param {Array<Object>} props.lists The lens's list filters.
+ * @param {Object}     props
+ * @param {Lens}       props.lens  The lens picked.
+ * @param {LensList[]} props.lists The lens's list filters.
  * @return {import('react').ReactElement} The filters.
  */
 function LensRuns( { lens, lists } ) {
@@ -235,10 +248,10 @@ function LensRuns( { lens, lists } ) {
  * entity, so a filter removed elsewhere empties it. Escape while its list is
  * closed goes to `onEscape`.
  *
- * @param {Object}                 props
- * @param {Object}                 props.view         The view.
- * @param {(view: Object) => void} props.onChangeView Moves the view.
- * @param {() => void}             props.onEscape     Takes Escape while the list is closed.
+ * @param {Object}               props
+ * @param {View}                 props.view         The view.
+ * @param {(view: View) => void} props.onChangeView Moves the view.
+ * @param {() => void}           props.onEscape     Takes Escape while the list is closed.
  * @return {import('react').ReactElement} The field.
  */
 function EntityFilter( { view, onChangeView, onEscape } ) {
@@ -258,10 +271,10 @@ function EntityFilter( { view, onChangeView, onEscape } ) {
  * How many items the answer counts, in the order it read them, and the
  * order to read them in.
  *
- * @param {Object}                 props
- * @param {Object}                 props.answer       The `search` answer.
- * @param {Object}                 props.view         The view.
- * @param {(view: Object) => void} props.onChangeView Moves the view.
+ * @param {Object}               props
+ * @param {SearchAnswer}         props.answer       The `search` answer.
+ * @param {View}                 props.view         The view.
+ * @param {(view: View) => void} props.onChangeView Moves the view.
  * @return {import('react').ReactElement} The count and the order.
  */
 function Count( { answer, view, onChangeView } ) {
@@ -297,16 +310,18 @@ function Count( { answer, view, onChangeView } ) {
 				labelPosition="side"
 				label={ __( 'Sort', 'newspack-intelligence' ) }
 				value={ view.sort?.field ?? answer.sort }
-				options={ [
-					{
-						label: __( 'Importance', 'newspack-intelligence' ),
-						value: 'importance',
-					},
-					{
-						label: __( 'Newest', 'newspack-intelligence' ),
-						value: 'time',
-					},
-				] }
+				options={
+					/** @type {Array<{label: string, value: View['sort']['field']}>} */ ( [
+						{
+							label: __( 'Importance', 'newspack-intelligence' ),
+							value: 'importance',
+						},
+						{
+							label: __( 'Newest', 'newspack-intelligence' ),
+							value: 'time',
+						},
+					] )
+				}
 				onChange={ ( field ) =>
 					onChangeView( {
 						...view,
@@ -345,14 +360,14 @@ function Count( { answer, view, onChangeView } ) {
  *
  * @param {Object}                                                                   props
  * @param {{label: string, placeholder: string, examples: string[]}|{error: string}} props.ask          The ask block's declared defaults, its Ask box's copy, or the refusal of the declaration set that stands where the box would.
- * @param {Object}                                                                   props.view         The DataViews view searched.
- * @param {(view: Object) => void}                                                   props.onChangeView Replaces the view.
- * @param {Object}                                                                   props.vocabulary   The ontology's closed lists.
+ * @param {View}                                                                     props.view         The DataViews view searched.
+ * @param {(view: View) => void}                                                     props.onChangeView Replaces the view.
+ * @param {import('../components/words').Vocabulary}                                 props.vocabulary   The ontology's closed lists.
  * @param {(key: string) => void}                                                    props.onOpenEntity Opens an entity.
- * @param {(item: Object) => void}                                                   [props.onSave]     Saves an item; absent for a reader.
+ * @param {import('../components/ItemRow').SaveItem}                                 [props.onSave]     Saves an item; absent for a reader.
  * @param {boolean}                                                                  [props.canTune]    Whether the reader holds tune, which offers each item's exclusion.
- * @param {?Object}                                                                  props.asked        The ask the page holds, which its AskBox shows.
- * @param {(asked: ?Object) => void}                                                 props.onAsked      Holds a new one.
+ * @param {?import('../components/AskBox').HeldAsk}                                  props.asked        The ask the page holds, which its AskBox shows.
+ * @param {(asked: ?import('../components/AskBox').HeldAsk) => void}                 props.onAsked      Holds a new one.
  * @return {import('react').ReactElement} The view.
  */
 export default function Search( {
@@ -371,11 +386,15 @@ export default function Search( {
 	const narrow = useNarrow();
 	const [ sheet, setSheet ] = useState( false );
 	const filterSheet = useRef( null );
-	const read = useIntelRead( 'search:items', 'search', viewToArgs( view ) );
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<SearchAnswer>} */ (
+			useIntelRead( 'search:items', 'search', viewToArgs( view ) )
+		);
 	const lenses = usePageRead( 'lenses' );
 	const answer = read.error ? null : read.answer;
 	const found = true === answer?.available;
-	const lens = lenses.answer?.lenses.find(
+	const listed = lenses.answer;
+	const lens = listed?.lenses.find(
 		( one ) => one.lens_key === filterValue( view, 'lens' )
 	);
 	const editAsOwn = () => {
@@ -471,10 +490,7 @@ export default function Search( {
 							  )
 							: 1,
 					} }
-					fields={ filterFields(
-						lists,
-						lenses.answer?.lenses ?? []
-					) }
+					fields={ filterFields( lists, listed?.lenses ?? [] ) }
 					rowProps={ { onOpenEntity, onSave, canTune } }
 					header={
 						<>

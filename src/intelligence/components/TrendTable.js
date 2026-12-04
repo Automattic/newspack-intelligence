@@ -12,6 +12,64 @@ import PulseLine, { spanWords } from './PulseLine';
 import { dayLabel, shownDay, usualPhrase, utcDay } from './format';
 import { word, words } from './words';
 
+/** @typedef {import('./ItemRow').Citation} Citation */
+
+/**
+ * One bucket of a series `signals` answers, its UTC day, its count and
+ * whether it holds a day the view looks back over (`Graph_Query::series()`).
+ *
+ * @typedef {{bucket: string, count: number, in_window: boolean}} TrendPoint
+ */
+
+/** @typedef {{bucket: string, count: number}} SoFar The bucket holding now. */
+
+/**
+ * A row `trends` counts (`Graph_Query::counts()`): its bucket, its value on
+ * the axis and its stories, a theme row naming its open clients, citing its
+ * newest items.
+ *
+ * @typedef {Object} TrendRow
+ * @property {string}                            bucket    Its UTC day.
+ * @property {string}                            value     The kind, topic or theme.
+ * @property {number}                            count     The stories counted.
+ * @property {import('./ItemRow').NamedEntity[]} [clients] A theme row's open clients.
+ * @property {Citation[]}                        items     Its newest items.
+ */
+
+/** @typedef {{rows: TrendRow[], by: string, bucket: string, available: boolean}} TrendsAnswer */
+
+/**
+ * A signal `signals` answers (`Graph_Query::signals()`): its axis and
+ * rule, its bucket and what it counts, null for a drop or a silence, its
+ * count against its usual range, its own series and bucket so far, citing
+ * the bucket's newest items.
+ *
+ * @typedef {Object} Signal
+ * @property {'about' | 'publisher'}                     axis    Its axis.
+ * @property {'spike' | 'burst' | 'drop' | 'silent'}     signal  Its rule.
+ * @property {string}                                    bucket  Its UTC day.
+ * @property {?string}                                   by      The axis it counts by.
+ * @property {?string}                                   value   The value it counts.
+ * @property {number}                                    count   The bucket's stories.
+ * @property {{mean: number, low: number, high: number}} usual   Its usual range.
+ * @property {TrendPoint[]}                              trend   Its series, the latest first.
+ * @property {SoFar}                                     partial Its bucket so far.
+ * @property {Citation[]}                                items   The bucket's newest items.
+ */
+
+/**
+ * What `signals` answers: its signals and the pulse beside them.
+ *
+ * @typedef {Object} SignalsAnswer
+ * @property {Signal[]}     signals          The latest complete bucket's signals.
+ * @property {TrendPoint[]} trend            The stories counted per bucket, the latest first.
+ * @property {?SoFar}       partial          The bucket holding now, null with no window to read.
+ * @property {boolean}      judged           Whether any axis held the history its rule judges by.
+ * @property {?string}      bucket           The span counted, null with no window to read.
+ * @property {number}       baseline_buckets The buckets a change is measured against.
+ * @property {boolean}      available        False when the graph would not open.
+ */
+
 /** The newest buckets a trend chart draws, as many as a signal's history. */
 const CHART_BUCKETS = 8;
 
@@ -55,7 +113,7 @@ export const rankColor = ( count ) => ( _value, index ) =>
 /**
  * A signal's count beside what is usual (`usualPhrase()`).
  *
- * @param {Object} signal A signal as `signals` answers it.
+ * @param {Signal} signal A signal as `signals` answers it.
  * @return {string} The count.
  */
 export const againstBaseline = ( signal ) =>
@@ -93,7 +151,7 @@ const seriesText = ( value, by ) =>
  * and any other signal is its word, then the value it counts when it counts
  * one.
  *
- * @param {Object} signal A signal as `signals` answers it.
+ * @param {Signal} signal A signal as `signals` answers it.
  * @return {string} The value.
  */
 export const signalValue = ( signal ) => {
@@ -135,13 +193,14 @@ const headings = ( span, axis ) => [
  * control saving it to a folder for a curator. A row answering no `items`
  * shows none. The headings name the span and the axis when given.
  *
- * @param {Object}                           props
- * @param {Array<Object>}                    props.rows     The rows `trends` or `signals` answers.
- * @param {?string}                          [props.span]   The span the rows count.
- * @param {?string}                          [props.axis]   The axis the values fall on.
- * @param {(row: Object) => string}          [props.value]  A row's value as shown.
- * @param {(row: Object) => (string|number)} [props.count]  A row's count as shown.
- * @param {(item: Object) => void}           [props.onSave] Saves a cited item; absent for a reader.
+ * @template {TrendRow | Signal} R
+ * @param {Object}                       props
+ * @param {R[]}                          props.rows     The rows `trends` or `signals` answers.
+ * @param {?string}                      [props.span]   The span the rows count.
+ * @param {?string}                      [props.axis]   The axis the values fall on.
+ * @param {(row: R) => string}           [props.value]  A row's value as shown.
+ * @param {(row: R) => (string|number)}  [props.count]  A row's count as shown.
+ * @param {import('./ItemRow').SaveItem} [props.onSave] Saves a cited item; absent for a reader.
  * @return {import('react').ReactElement} The table.
  */
 export default function TrendTable( {
@@ -201,10 +260,10 @@ export default function TrendTable( {
  * `pulseOf()`), then, when anything signals, the signals as a table, each
  * counted against its usual mean.
  *
- * @param {Object}                  props
- * @param {Object}                  props.answer   The answer `signals` gave.
- * @param {(row: Object) => string} [props.value]  A signal's value as its row shows it.
- * @param {(item: Object) => void}  [props.onSave] Saves a cited item; absent for a reader.
+ * @param {Object}                       props
+ * @param {SignalsAnswer}                props.answer   The answer `signals` gave.
+ * @param {(row: Signal) => string}      [props.value]  A signal's value as its row shows it.
+ * @param {import('./ItemRow').SaveItem} [props.onSave] Saves a cited item; absent for a reader.
  * @return {import('react').ReactElement} The signals.
  */
 export function Signals( { answer, value, onSave } ) {
@@ -231,8 +290,8 @@ export function Signals( { answer, value, onSave } ) {
  * none, its totals and no range, since the rules judge only a signal's own
  * series.
  *
- * @param {Object} answer The answer `signals` gave: `signals`, `trend`, `partial`, `judged`, `bucket` and `baseline_buckets`.
- * @return {Object} The props.
+ * @param {Omit<SignalsAnswer, 'available'>} answer The answer `signals` gave: `signals`, `trend`, `partial`, `judged`, `bucket` and `baseline_buckets`.
+ * @return {{signal: ?Signal, subject: string, trend: TrendPoint[], partial: ?SoFar, judged: boolean, several: boolean, words: ReturnType<typeof spanWords>}} The props.
  */
 export function pulseOf( answer ) {
 	const [ shown = null ] = answer.signals;
@@ -270,7 +329,7 @@ const counted = ( trend, partial ) =>
 /**
  * A row's key: its axis and kind when a signal, its bucket and its value.
  *
- * @param {Object} row A trend row or a signal.
+ * @param {{axis?: string, signal?: string, bucket: string, value: ?string}} row A trend row or a signal.
  * @return {string} The key.
  */
 const rowKey = ( row ) =>
@@ -347,8 +406,8 @@ const slotWords = ( span, running ) => ( at ) => {
  * the bucket still running apart, never a point on the line, its total
  * every value's and each value's count keyed by its series' label.
  *
- * @param {{rows: Array<Object>, by: string, bucket: string}} answer The answer `trends` gave, its rows newest bucket first.
- * @param {number}                                            now    UTC seconds.
+ * @param {Omit<TrendsAnswer, 'available'>} answer The answer `trends` gave, its rows newest bucket first.
+ * @param {number}                          now    UTC seconds.
  * @return {{series: Array<{label: string, values: Array<{date: Date, value: number}>}>, partial: ?{bucket: string, count: number, counts: Object<string, number>, label: string}}} The series.
  */
 function trendSeries( { rows, by, bucket: span }, now ) {
@@ -439,10 +498,10 @@ export const chartTitle = ( heading, by ) => {
  * reader is handed every row as a visually hidden table of its bucket,
  * value and count; no rows draw nothing.
  *
- * @param {Object}                                            props
- * @param {{rows: Array<Object>, by: string, bucket: string}} props.answer  The answer `trends` gave.
- * @param {string}                                            props.heading The title, `%s` the axis.
- * @param {'stack'|'lines'}                                   props.style   How the series draw at first.
+ * @param {Object}                          props
+ * @param {Omit<TrendsAnswer, 'available'>} props.answer  The answer `trends` gave.
+ * @param {string}                          props.heading The title, `%s` the axis.
+ * @param {'stack'|'lines'}                 props.style   How the series draw at first.
  * @return {?import('react').ReactElement} The chart.
  */
 export function TrendChart( { answer, heading, style } ) {

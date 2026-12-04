@@ -294,15 +294,15 @@ export const entityKey = ( entity ) => entity.entity_key;
 /**
  * A folder's key.
  *
- * @param {{collection_key: string}} folder The folder.
- * @return {string} Its key.
+ * @param {{collection_key: ?string}} folder The folder.
+ * @return {?string} Its key, null for one held before its create answers.
  */
 export const collectionKey = ( folder ) => folder.collection_key;
 
 /**
  * One role row by its word: open from its first day, or held between two.
  *
- * @param {Object} role The role, `to_ts` 0 while open.
+ * @param {import('../blocks/record').EntityRole} role The role, `to_ts` 0 while open.
  * @return {string} The row's text.
  */
 export function roleText( role ) {

@@ -17,6 +17,10 @@ import Refusal from './Refusal';
 import { dayLabel, safeHref, utcDay } from './format';
 import { words } from './words';
 
+/** @typedef {import('../hooks/usePageRead').Folder} Folder */
+/** @typedef {import('../hooks/usePageRead').HeldFolder} HeldFolder */
+/** @typedef {import('../hooks/usePageRead').SavedItem} SavedItem */
+
 /**
  * The reader's own day, Y-m-d, which a mark is made on unless another is
  * picked.
@@ -118,12 +122,12 @@ function MarkDialog( { mark, onMark, onClose } ) {
  * place; move it into another folder in one action; open its source; and
  * remove it from the folder.
  *
- * @param {Object}                 props
- * @param {Object}                 props.item     The saved item.
- * @param {Object[]}               props.others   The folders it can move into.
- * @param {(mark: string) => void} props.onUse    Opens the dialog on a place.
- * @param {(into: string) => void} props.onMove   Moves it.
- * @param {() => void}             props.onRemove Removes it from the folder.
+ * @param {Object}                     props
+ * @param {SavedItem}                  props.item     The saved item.
+ * @param {Array<Folder | HeldFolder>} props.others   The folders it can move into.
+ * @param {(mark: string) => void}     props.onUse    Opens the dialog on a place.
+ * @param {(into: string) => void}     props.onMove   Moves it.
+ * @param {() => void}                 props.onRemove Removes it from the folder.
  * @return {import('react').ReactElement} The menu.
  */
 function CardMenu( { item, others, onUse, onMove, onRemove } ) {
@@ -221,8 +225,8 @@ function CardMenu( { item, others, onUse, onMove, onRemove } ) {
  * it or removes it. It takes focus when a move lands it in its column.
  *
  * @param {Object}                              props
- * @param {Object}                              props.item      The saved item, its marks as shown.
- * @param {Object[]}                            props.others    The folders it can move into.
+ * @param {SavedItem}                           props.item      The saved item, its marks as shown.
+ * @param {Array<Folder | HeldFolder>}          props.others    The folders it can move into.
  * @param {boolean}                             props.canTune   Whether it drags and offers its menu.
  * @param {boolean}                             props.focused   Whether a move just landed it here.
  * @param {?string}                             props.refusal   A refused write's words, or null.

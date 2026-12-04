@@ -14,7 +14,8 @@ import { usePageRead } from '../hooks/usePageRead';
  * @return {import('react').ReactElement} The field.
  */
 export default function LensTokens( { label, value, max, onChange } ) {
-	const lenses = usePageRead( 'lenses' ).answer?.lenses ?? [];
+	const answer = usePageRead( 'lenses' ).answer;
+	const lenses = answer?.lenses ?? [];
 	const nameOf = Object.fromEntries(
 		lenses.map( ( lens ) => [ lens.lens_key, lens.name ] )
 	);

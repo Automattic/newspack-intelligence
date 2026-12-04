@@ -29,6 +29,9 @@ import { useChanges } from './changes';
 /** The most categories a week files under, as its row bounds them. */
 const CATEGORY_MAX = 8;
 
+/** @typedef {import('./changes').ChangesAnswer} ChangesAnswer */
+/** @typedef {import('./changes').ChangedItem} ChangedItem */
+
 /** "Show"'s value for every item. */
 const ALL = '';
 
@@ -77,14 +80,17 @@ function Fold( { label, children } ) {
 /**
  * Items as one still activity list of ItemRows.
  *
- * @param {Object}   props
- * @param {Object[]} props.items    The items.
- * @param {Object}   [props.client] Each item's client name by key, to group by.
+ * @param {Object}                 props
+ * @param {ChangedItem[]}          props.items    The items.
+ * @param {Object<string, string>} [props.client] Each item's client name by key, to group by.
  * @return {import('react').ReactElement} The list.
  */
 function Items( { items, client } ) {
 	const { onOpenEntity, onSave, canTune } = useIntelActions();
-	const groupBy = client ? { field: 'client', showLabel: false } : undefined;
+	/** @type {import('@wordpress/dataviews').View['groupBy']} */
+	const groupBy = client
+		? { field: 'client', direction: 'asc', showLabel: false }
+		: undefined;
 	return (
 		<ItemList
 			items={ items }
@@ -123,7 +129,7 @@ function Items( { items, client } ) {
  * `otherwise` holding what the top left, then the clients' long tail.
  *
  * @param {Object}         props
- * @param {Object}         props.answer     The `changes` answer.
+ * @param {ChangesAnswer}  props.answer     The `changes` answer.
  * @param {WeekAttributes} props.attributes The block's attributes.
  * @return {import('react').ReactElement} The week.
  */
@@ -199,7 +205,7 @@ function Week( { answer, attributes } ) {
  * "Show": every item, each category or `otherwise`, each with its count.
  *
  * @param {Object}                  props
- * @param {Object}                  props.answer    The `changes` answer.
+ * @param {ChangesAnswer}           props.answer    The `changes` answer.
  * @param {string}                  props.otherwise What `otherwise` is called.
  * @param {string}                  props.value     The choice.
  * @param {(value: string) => void} props.onChange  Takes another.
@@ -237,15 +243,15 @@ function Show( { answer, otherwise, value, onChange } ) {
 }
 
 /**
- * @param {Object}         props
- * @param {WeekAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
-function View( { attributes } ) {
+function View( { attributes: given } ) {
+	const attributes = /** @type {WeekAttributes} */ ( given );
 	const { onSearch } = useIntelActions();
 	const read = useChanges( 'briefing:week', attributes.categories );
 	const [ shown, setShown ] = useState( ALL );
-	const answer = read.answer;
+	const { answer } = read;
 	const narrowed = ( item ) =>
 		OTHERWISE === shown
 			? item.otherwise
@@ -320,12 +326,11 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                  props
- * @param {WeekAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<WeekAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {WeekAttributes} */ ( given );
 	return (
 		<>
 			<TextControl

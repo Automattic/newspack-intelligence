@@ -62,6 +62,23 @@ const noFolders = () =>
 /** The skeleton columns a wide board stands in while it loads. */
 const SKELETON_COLUMNS = 3;
 
+/** @typedef {import('../hooks/usePageRead').Folder} Folder */
+/** @typedef {import('../hooks/usePageRead').HeldFolder} HeldFolder */
+/** @typedef {import('../hooks/usePageRead').SavedItem} SavedItem */
+
+/**
+ * What the board lends each column: its writes, the drag's handlers and
+ * each card's props.
+ *
+ * @typedef {Object} Board
+ * @property {BoardWrite[]}                                                                         writes    The writes held.
+ * @property {(key: string, items: SavedItem[]) => void}                                            onListed  Takes a folder's items as read.
+ * @property {(folder: Folder) => void}                                                             over      Announces a drag over a folder.
+ * @property {import('react').DragEventHandler}                                                     allowDrop Lets a drag drop.
+ * @property {(event: import('react').DragEvent, into: string) => void}                             drop      Drops a card into a folder.
+ * @property {(item: SavedItem, from: string) => import('react').ComponentProps<typeof FolderCard>} cardProps A card's props.
+ */
+
 /**
  * A write held on the board from the moment it is deferred until a read
  * reflects it: a move, a mark or a removal of one item, `tokens` the JSON of
@@ -70,7 +87,7 @@ const SKELETON_COLUMNS = 3;
  * @typedef {Object} BoardWrite
  * @property {string}                 id     Its key in the undo window.
  * @property {'move'|'mark'|'remove'} kind   What it does.
- * @property {Object}                 item   The item, as its card showed it.
+ * @property {SavedItem}              item   The item, as its card showed it.
  * @property {string}                 from   The folder it is in.
  * @property {string}                 [into] The folder a move takes it into.
  * @property {string}                 [mark] The place a mark names.
@@ -82,8 +99,8 @@ const SKELETON_COLUMNS = 3;
 /**
  * Whether a listed folder is one created by name.
  *
- * @param {Object} listed  The listed folder.
- * @param {Object} created The folder created.
+ * @param {Folder|HeldFolder} listed  The listed folder.
+ * @param {Folder|HeldFolder} created The folder created, held.
  * @return {boolean} Whether they share a name.
  */
 const sameName = ( listed, created ) => listed.name === created.name;
@@ -92,7 +109,7 @@ const sameName = ( listed, created ) => listed.name === created.name;
  * Whether a saved item shows under a filter.
  *
  * @param {string} show The filter: ALL, UNUSED or a place.
- * @return {(item: Object) => boolean} The test.
+ * @return {(item: SavedItem) => boolean} The test.
  */
 const showing = ( show ) => ( item ) => {
 	if ( ALL === show ) {
@@ -146,9 +163,9 @@ const withMark = ( marks, mark, day ) => [
  * first, and each carries the marks made on it.
  *
  * @param {string}       key    The folder.
- * @param {Object[]}     listed The items its read lists.
+ * @param {SavedItem[]}  listed The items its read lists.
  * @param {BoardWrite[]} writes The writes held.
- * @return {Object[]} The items it shows.
+ * @return {SavedItem[]} The items it shows.
  */
 function shown( key, listed, writes ) {
 	const placed = new Map();
@@ -181,8 +198,8 @@ function shown( key, listed, writes ) {
 /**
  * Whether the folders' reads reflect a sent write.
  *
- * @param {BoardWrite}            write  The write.
- * @param {Map<string, Object[]>} listed Each folder's items, as last read.
+ * @param {BoardWrite}               write  The write.
+ * @param {Map<string, SavedItem[]>} listed Each folder's items, as last read.
  * @return {boolean} Whether a read shows it.
  */
 function reflected( write, listed ) {
@@ -288,24 +305,28 @@ function FolderCount( { count } ) {
  * under the filter, as its read lists them with the board's writes shown.
  * A card drags onto it whatever it holds.
  *
- * @param {Object} props
- * @param {Object} props.folder The listed folder.
- * @param {string} props.show   The filter.
- * @param {Object} props.board  What the board lends each column.
+ * @param {Object}            props
+ * @param {Folder|HeldFolder} props.folder The listed folder, or one held.
+ * @param {string}            props.show   The filter.
+ * @param {Board}             props.board  What the board lends each column.
  * @return {import('react').ReactElement} The column.
  */
 function Column( { folder, show, board } ) {
 	const headingId = useId();
 	const key = folder.collection_key;
-	const read = useIntelRead( `collections:${ key }`, 'collections', [ key ] );
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<import('../hooks/usePageRead').FolderAnswer>} */ (
+			useIntelRead( `collections:${ key }`, 'collections', [ key ] )
+		);
+	const { answer } = read;
 	const { onListed } = board;
 	useEffect( () => {
-		if ( read.answer?.items ) {
-			onListed( key, read.answer.items );
+		if ( answer?.items ) {
+			onListed( key, answer.items );
 		}
-	}, [ read.answer, key, onListed ] );
-	const items = read.answer?.items
-		? shown( key, read.answer.items, board.writes )
+	}, [ answer, key, onListed ] );
+	const items = answer?.items
+		? shown( key, answer.items, board.writes )
 		: null;
 	return (
 		<Card
@@ -431,7 +452,8 @@ function SkeletonBoard( { narrow } ) {
  * with the refusal on it.
  *
  * @param {(key: string) => string} nameOf A folder's name by its key.
- * @return {Object} The writes held, the controls, and the snackbar's props.
+ * @return {{writes: BoardWrite[], focus: ?{key: string, item_key: string}, onListed: Board['onListed'], move: (item: SavedItem, from: string, into: string) => void, mark: (item: SavedItem, from: string, place: string, day: string) => void, remove: (item: SavedItem, from: string) => void, refusalOf: (key: string) => ?string, snackbar: {latest: ?{id: number, message: string}, onUndo: () => void}}}
+ *   The writes held, the controls, and the snackbar's props.
  */
 function useBoardWrites( nameOf ) {
 	const deferred = useDeferredWrite();
@@ -616,6 +638,7 @@ export default function FolderBoard( { show: opensOn, folders, canTune } ) {
 	const [ show, setShow ] = useState( opensOn );
 	useEffect( () => setShow( opensOn ), [ opensOn ] );
 	const [ chosen, setChosen ] = useState( '' );
+	/** @type {import('../hooks/useIntelCommand').AnswerRead<import('../hooks/usePageRead').ShownFolders>} */
 	const list = usePageRead( 'folders' );
 	const listed = useHeld( list, 'collections', collectionKey, sameName );
 	const [ naming, setNaming ] = useState( false );
@@ -640,7 +663,13 @@ export default function FolderBoard( { show: opensOn, folders, canTune } ) {
 	const onCreate = ( name ) =>
 		listed.hold(
 			name,
-			{ collection_key: null, name, created_ts: null, items: 0 },
+			{
+				collection_key: null,
+				name,
+				created_ts: null,
+				items: 0,
+				recent_ts: null,
+			},
 			() => {
 				const tokens = create.run( { name } );
 				setSent( tokens );

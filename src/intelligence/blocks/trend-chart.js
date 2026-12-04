@@ -63,19 +63,24 @@ const emptySentence = ( days ) =>
 		: __( 'Nothing in this view yet.', 'newspack-intelligence' );
 
 /**
- * @param {Object}               props
- * @param {TrendChartAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
-function View( { attributes: { heading, by, bucket, style } } ) {
+function View( { attributes } ) {
+	const { heading, by, bucket, style } = /** @type {TrendChartAttributes} */ (
+		attributes
+	);
 	const page = useIntelPage();
 	const lens = useSavedLens( 'lens' === page.page ? page.lens_key : null );
 	const subject = subjectOf( page );
-	const read = useIntelRead(
-		`trend-chart:${ useId() }`,
-		'trends',
-		subject && commandArgs( { ...subject, by, bucket } )
-	);
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<import('../components/TrendTable').TrendsAnswer>} */ (
+			useIntelRead(
+				`trend-chart:${ useId() }`,
+				'trends',
+				subject && commandArgs( { ...subject, by, bucket } )
+			)
+		);
 	const { answer } = read;
 	if ( ! read.error && 0 < ( answer?.rows?.length ?? 0 ) ) {
 		return (
@@ -129,7 +134,7 @@ function View( { attributes: { heading, by, bucket, style } } ) {
 /**
  * A select's options over a vocabulary map, led by the view's own.
  *
- * @param {string} map The vocabulary map.
+ * @param {import('../components/words').WordMap} map The vocabulary map.
  * @return {{label: string, value: string}[]} The options.
  */
 const choicesOf = ( map ) => [
@@ -141,12 +146,11 @@ const choicesOf = ( map ) => [
 ];
 
 /**
- * @param {Object}                                        props
- * @param {TrendChartAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<TrendChartAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {TrendChartAttributes} */ ( given );
 	const shared = {
 		__next40pxDefaultSize: true,
 		__nextHasNoMarginBottom: true,

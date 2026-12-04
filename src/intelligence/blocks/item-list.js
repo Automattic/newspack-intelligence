@@ -26,6 +26,10 @@ import { commandArgs, useIntelRead } from '../hooks/useIntelCommand';
 import { useIntelActions, useIntelPage } from '../layout/PageContext';
 import { useSavedLens } from './lens';
 
+/** @typedef {import('../components/ItemRow').ItemsAnswer} ItemsAnswer */
+/** @typedef {import('../components/GroupPage').GroupsAnswer} GroupsAnswer */
+/** @typedef {import('../hooks/usePageRead').Lens} Lens */
+
 /** The skeleton rows that stand in for a list still owed. */
 const SKELETON_ROWS = 5;
 
@@ -48,12 +52,9 @@ const SKELETON_ROWS = 5;
 /**
  * The lens's list filters, `{ field, option, values }`, from the page data.
  *
- * @return {Array<{field: string, option: string}>} The lists.
+ * @return {import('../components/words').LensList[]} The lists.
  */
-const lensLists = () =>
-	/** @type {Array<{field: string, option: string}>} */ (
-		/** @type {unknown} */ ( words( 'lensLists' ) )
-	);
+const lensLists = () => words( 'lensLists' );
 
 /**
  * Each list the block names as the option `search` takes, intersected with
@@ -61,7 +62,7 @@ const lensLists = () =>
  * intersection is empty, so nothing is read.
  *
  * @param {ItemListAttributes} attributes The block's attributes.
- * @param {?Object}            lens       The team view read through, or null.
+ * @param {?Lens}              lens       The team view read through, or null.
  * @return {?Object<string, string[]>} The options, or null.
  */
 function listsOf( attributes, lens ) {
@@ -99,8 +100,8 @@ const lensOf = ( attributes, page ) =>
  *
  * @param {ItemListAttributes}                        attributes The block's attributes.
  * @param {import('../layout/PageContext').IntelPage} page       The page.
- * @param {?Object}                                   lens       The team view read through, as `lenses` lists it, or null.
- * @return {?Object} The options.
+ * @param {?Lens}                                     lens       The team view read through, as `lenses` lists it, or null.
+ * @return {?Object<string, string | number | string[]>} The options.
  */
 function searchOf( attributes, page, lens ) {
 	const entity = 'entity' === page.page ? page.entity_key : '';
@@ -128,9 +129,9 @@ function searchOf( attributes, page, lens ) {
  * The block's read, a page of `limit` groups or items at a time, drawn as
  * theme groups or as items in the block's layout.
  *
- * @param {Object}             props
- * @param {Object}             props.options    The `search` options.
- * @param {ItemListAttributes} props.attributes The block's attributes.
+ * @param {Object}                                     props
+ * @param {Object<string, string | number | string[]>} props.options    The `search` options.
+ * @param {ItemListAttributes}                         props.attributes The block's attributes.
  * @return {import('react').ReactElement} The list.
  */
 function Read( { options, attributes } ) {
@@ -138,11 +139,17 @@ function Read( { options, attributes } ) {
 	const [ page, setPage ] = useState( 1 );
 	const { group, layout, limit, empty } = attributes;
 	const offset = ( page - 1 ) * limit;
-	const read = useIntelRead(
-		`item-list:${ useId() }`,
-		'search',
-		commandArgs( { ...options, ...( 0 < offset ? { offset } : {} ) } )
-	);
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<ItemsAnswer | GroupsAnswer>} */ (
+			useIntelRead(
+				`item-list:${ useId() }`,
+				'search',
+				commandArgs( {
+					...options,
+					...( 0 < offset ? { offset } : {} ),
+				} )
+			)
+		);
 	return (
 		<AnswerBody
 			read={ read }
@@ -161,7 +168,7 @@ function Read( { options, attributes } ) {
 				};
 				return group ? (
 					<GroupPage
-						answer={ answer }
+						answer={ /** @type {GroupsAnswer} */ ( answer ) }
 						view={ { type: 'list', page, perPage: limit } }
 						{ ...paged }
 						onOpenEntity={ onOpenEntity }
@@ -170,7 +177,7 @@ function Read( { options, attributes } ) {
 					/>
 				) : (
 					<ItemList
-						items={ answer.items }
+						items={ /** @type {ItemsAnswer} */ ( answer ).items }
 						view={ { type: layout, page, perPage: limit } }
 						layout={ layout }
 						{ ...paged }
@@ -183,11 +190,11 @@ function Read( { options, attributes } ) {
 }
 
 /**
- * @param {Object}             props
- * @param {ItemListAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
-function View( { attributes } ) {
+function View( { attributes: given } ) {
+	const attributes = /** @type {ItemListAttributes} */ ( given );
 	const page = useIntelPage();
 	const lens = useSavedLens( lensOf( attributes, page ) );
 	const options =
@@ -218,11 +225,11 @@ function View( { attributes } ) {
 /**
  * A token field over a closed list, by its words.
  *
- * @param {Object}                   props
- * @param {string}                   props.label    The field's label.
- * @param {string}                   props.map      The vocabulary map wording the list.
- * @param {string[]}                 props.value    The keys picked.
- * @param {(keys: string[]) => void} props.onChange Takes the keys picked.
+ * @param {Object}                                props
+ * @param {string}                                props.label    The field's label.
+ * @param {import('../components/words').WordMap} props.map      The vocabulary map wording the list.
+ * @param {string[]}                              props.value    The keys picked.
+ * @param {(keys: string[]) => void}              props.onChange Takes the keys picked.
  * @return {import('react').ReactElement} The field.
  */
 function Picker( { label, map, value, onChange } ) {
@@ -253,12 +260,11 @@ function Picker( { label, map, value, onChange } ) {
 }
 
 /**
- * @param {Object}                                      props
- * @param {ItemListAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<ItemListAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {ItemListAttributes} */ ( given );
 	const shared = {
 		__next40pxDefaultSize: true,
 		__nextHasNoMarginBottom: true,

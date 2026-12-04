@@ -14,6 +14,25 @@ import { Core } from '@newspack-nodes/runtime';
 import { actorNoun, dayLabel, itemKey, utcDay } from '../components/format';
 
 /**
+ * @template A
+ * @typedef {import('../hooks/useIntelCommand').AnswerRead<A>} AnswerRead
+ */
+
+/**
+ * One excluded item as `excluded` lists it, as it was when excluded.
+ *
+ * @typedef {Object} ExcludedItem
+ * @property {string} item_key    The item.
+ * @property {string} title       Its title.
+ * @property {string} url         Its URL.
+ * @property {string} actor       Who excluded it.
+ * @property {number} excluded_ts When, UTC seconds.
+ * @property {string} why         Why, '' when the curator gave no reason.
+ */
+
+/** @typedef {{items: ExcludedItem[], available: boolean}} ExcludedAnswer */
+
+/**
  * The items a curator excluded from every view, a section of the Folders
  * page like the board above it, the latest first, each with
  * its title citing its URL, then as cells who excluded it in words, its UTC
@@ -24,7 +43,9 @@ import { actorNoun, dayLabel, itemKey, utcDay } from '../components/format';
  * @return {import('react').ReactElement} The list.
  */
 function Excluded() {
-	const read = useIntelRead( 'collections:excluded', 'excluded', [] );
+	const read = /** @type {AnswerRead<ExcludedAnswer>} */ (
+		useIntelRead( 'collections:excluded', 'excluded', [] )
+	);
 	const listed = useHeld( read, 'items', itemKey );
 	const include = useIntelWrite( 'include_item', {
 		dirties: ITEM_READS,

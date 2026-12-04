@@ -21,6 +21,13 @@ export {
 	refusalOfSend,
 } from '@newspack-nodes/shared/hooks/useCommandRead';
 
+/**
+ * A read whose answer is typed as its command's PHP producer sends it.
+ *
+ * @template A
+ * @typedef {Omit<ReturnType<typeof useCommandRead>, 'answer'> & {answer: ?A}} AnswerRead
+ */
+
 /** The surface every command here is sent under. */
 export const GROUP = 'intelligence';
 

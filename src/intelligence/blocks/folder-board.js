@@ -17,12 +17,13 @@ import { useIntelActions } from '../layout/PageContext';
  */
 
 /**
- * @param {Object}                props
- * @param {FolderBoardAttributes} props.attributes Its attributes.
- * @param {boolean}               props.editing    Whether its layout is being edited.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
-function View( { attributes: { show, folders }, editing } ) {
+function View( { attributes, editing } ) {
+	const { show, folders } = /** @type {FolderBoardAttributes} */ (
+		attributes
+	);
 	const { canTune } = useIntelActions();
 	return (
 		<FolderBoard
@@ -42,7 +43,11 @@ function View( { attributes: { show, folders }, editing } ) {
  * @return {import('react').ReactElement} The field.
  */
 function FolderTokens( { value, onChange } ) {
-	const listed = usePageRead( 'folders' ).answer?.collections ?? [];
+	const answer =
+		/** @type {?import('../hooks/usePageRead').FoldersAnswer} */ (
+			usePageRead( 'folders' ).answer
+		);
+	const listed = answer?.collections ?? [];
 	const nameOf = Object.fromEntries(
 		listed.map( ( one ) => [ one.collection_key, one.name ] )
 	);
@@ -75,12 +80,11 @@ function FolderTokens( { value, onChange } ) {
 }
 
 /**
- * @param {Object}                                         props
- * @param {FolderBoardAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<FolderBoardAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
-function Controls( { attributes, setAttributes } ) {
+function Controls( { attributes: given, setAttributes } ) {
+	const attributes = /** @type {FolderBoardAttributes} */ ( given );
 	return (
 		<>
 			<SelectControl

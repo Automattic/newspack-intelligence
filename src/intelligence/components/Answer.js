@@ -23,12 +23,13 @@ export const CanManage = createContext( false );
  * answer remembered from an earlier read says when it was read while the
  * fresh one is owed.
  *
- * @param {Object}                                                                                                          props
- * @param {{answer: ?Object, error: ?string, loading: boolean, stale?: boolean, updatedAt?: ?number, refresh?: () => void}} props.read       What `useIntelRead` returned.
- * @param {string|string[]}                                                                                                 [props.rows]     The answer's row lists, empty when every one is; an answer without one is never empty.
- * @param {import('react').ReactNode}                                                                                       [props.empty]    What an answer with no rows says, and any control inviting what to do.
- * @param {import('react').ReactNode}                                                                                       [props.skeleton] What stands in while the answer is owed; three item rows when omitted.
- * @param {(answer: Object) => import('react').ReactNode}                                                                   props.children   Renders the rows.
+ * @template {Object<string, unknown>} A
+ * @param {Object}                                                                                                     props
+ * @param {{answer: ?A, error: ?string, loading: boolean, stale?: boolean, updatedAt?: ?number, refresh?: () => void}} props.read       What `useIntelRead` returned, its answer typed.
+ * @param {string|string[]}                                                                                            [props.rows]     The answer's row lists, empty when every one is; an answer without one is never empty.
+ * @param {import('react').ReactNode}                                                                                  [props.empty]    What an answer with no rows says, and any control inviting what to do.
+ * @param {import('react').ReactNode}                                                                                  [props.skeleton] What stands in while the answer is owed; three item rows when omitted.
+ * @param {(answer: A) => import('react').ReactNode}                                                                   props.children   Renders the rows.
  * @return {import('react').ReactNode} The answer's state.
  */
 export function AnswerBody( { read, rows, empty, skeleton, children } ) {
@@ -63,11 +64,12 @@ export function AnswerBody( { read, rows, empty, skeleton, children } ) {
 /**
  * An answer in hand: a store that would not open, no rows, or the rows.
  *
- * @param {Object}                                        props
- * @param {Object}                                        props.answer   The answer.
- * @param {string|string[]}                               [props.rows]   Its row lists.
- * @param {import('react').ReactNode}                     [props.empty]  What no rows says.
- * @param {(answer: Object) => import('react').ReactNode} props.children Renders the rows.
+ * @template {Object<string, unknown>} A
+ * @param {Object}                                   props
+ * @param {A}                                        props.answer   The answer.
+ * @param {string|string[]}                          [props.rows]   Its row lists.
+ * @param {import('react').ReactNode}                [props.empty]  What no rows says.
+ * @param {(answer: A) => import('react').ReactNode} props.children Renders the rows.
  * @return {import('react').ReactNode} What the answer holds.
  */
 function Rows( { answer, rows, empty, children } ) {
@@ -83,7 +85,12 @@ function Rows( { answer, rows, empty, children } ) {
 	}
 	if (
 		rows &&
-		[].concat( rows ).every( ( key ) => 0 === answer[ key ].length )
+		[]
+			.concat( rows )
+			.every(
+				( key ) =>
+					0 === /** @type {unknown[]} */ ( answer[ key ] ).length
+			)
 	) {
 		return <p className="newspack-nodes-empty-state is-quiet">{ empty }</p>;
 	}

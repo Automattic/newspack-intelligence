@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI type-checks every push to main and every pull request** (`.github/workflows/types.yml`), against newspack-nodes checked out at the commit the release pins, which the version bump now repins in every workflow.
 - **`npm run make-pot` reads TypeScript.** It runs the synced `scripts/make-pot.mjs`, which strips the types from every `src/**/*.{ts,tsx}` with each line kept where it was, runs `wp i18n make-pot` in the plugin's container and rewrites each reference to its TypeScript source. It excludes `__tests__/`, so a test fixture's string no longer reaches the `.pot`.
 
+### Fixed
+
+- **A team view that has just been saved shows no count until a read lists it.** While its save was landing, the new view read "0 new" in the rail and "<name>, 0 new" in the narrow select, a count of nothing, since a view counts its week's items only once it is saved. It now shows its name alone, and a saved view still shows its count.
+
 ## [0.52.7] - 2026-12-01
 
 ### Changed

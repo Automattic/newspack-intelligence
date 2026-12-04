@@ -7,8 +7,8 @@ import { BLOCK_VIEWS } from './blocks';
 import { mountLayoutEditor } from './layout/LayoutEditor';
 
 mountLayoutEditor(
-	/** @type {{NewspackNodesComposition: import('@newspack-nodes/shared/composition/page/mountComposedEditor').LocalizedComposition}} */ (
-		/** @type {unknown} */ ( window )
+	/** @type {import('@newspack-nodes/shared/composition/page/mountComposedEditor').CompositionWindow} */ (
+		window
 	).NewspackNodesComposition,
 	BLOCK_VIEWS
 );

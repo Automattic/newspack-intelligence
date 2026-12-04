@@ -12,7 +12,7 @@ import { usePageRead } from '../hooks/usePageRead';
  * the server's own refusal.
  *
  * @param {?string} key The view's key, '' or null for none.
- * @return {?Object|undefined} The view.
+ * @return {?import('../hooks/usePageRead').Lens|undefined} The view.
  */
 export function useSavedLens( key ) {
 	const read = usePageRead( 'lenses' );

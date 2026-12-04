@@ -416,12 +416,11 @@ function Inspector( { graph, entities, selected, onSelect, onClose } ) {
 }
 
 /**
- * @param {Object}          props
- * @param {GraphAttributes} props.attributes Its attributes.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ViewProps} props
  * @return {import('react').ReactElement} The block.
  */
 function View( { attributes } ) {
-	const { shared } = attributes;
+	const { shared } = /** @type {GraphAttributes} */ ( attributes );
 	const [ minShared, setMinShared ] = useState( shared );
 	useEffect( () => setMinShared( shared ), [ shared ] );
 	const [ types, setTypes ] = useState( CHECKED );
@@ -429,7 +428,10 @@ function View( { attributes } ) {
 	const [ text, setText ] = useState( '' );
 	const [ all, setAll ] = useState( false );
 	const showAll = useCallback( () => setAll( true ), [] );
-	const read = useIntelRead( `block:graph:${ useId() }`, 'graph', [] );
+	const read =
+		/** @type {import('../hooks/useIntelCommand').AnswerRead<GraphAnswer>} */ (
+			useIntelRead( `block:graph:${ useId() }`, 'graph', [] )
+		);
 	const { answer } = read;
 	const shown = useMemo(
 		() => ( answer ? ofTypes( answer, types ) : null ),
@@ -516,15 +518,14 @@ function View( { attributes } ) {
 }
 
 /**
- * @param {Object}                                   props
- * @param {GraphAttributes}                          props.attributes    Its attributes.
- * @param {(next: Partial<GraphAttributes>) => void} props.setAttributes Writes them.
+ * @param {import('@newspack-nodes/shared/composition/CompositionView').ControlsProps} props
  * @return {import('react').ReactElement} The controls.
  */
 function Controls( { attributes, setAttributes } ) {
+	const { shared: least } = /** @type {GraphAttributes} */ ( attributes );
 	return (
 		<SharedControl
-			value={ attributes.shared }
+			value={ least }
 			onChange={ ( shared ) => setAttributes( { shared } ) }
 		/>
 	);

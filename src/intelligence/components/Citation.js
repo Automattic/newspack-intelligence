@@ -15,10 +15,10 @@ import { word } from './words';
  * and focus moving within them opens nothing again.
  * Every string the graph holds renders as React text.
  *
- * @param {Object}              props
- * @param {number}              props.n      The source's number in the list.
- * @param {Object}              props.item   The source, as `search` answers an item.
- * @param {(n: number) => void} props.onShow Shows source `n` in the list.
+ * @param {Object}                   props
+ * @param {number}                   props.n      The source's number in the list.
+ * @param {import('./ItemRow').Item} props.item   The source, as `search` answers an item.
+ * @param {(n: number) => void}      props.onShow Shows source `n` in the list.
  * @return {import('react').ReactElement} The marker.
  */
 export default function Citation( { n, item, onShow } ) {

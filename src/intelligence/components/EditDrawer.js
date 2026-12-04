@@ -18,8 +18,8 @@ const CARD = { type: 'card', withHeader: false };
 /**
  * A closed list as a field's elements, each shown by its word.
  *
- * @param {string[]} values The list.
- * @param {string}   words  The vocabulary map wording it.
+ * @param {string[]}                  values The list.
+ * @param {import('./words').WordMap} words  The vocabulary map wording it.
  * @return {{label: string, value: string}[]} The elements.
  */
 const elementsOf = ( values, words ) =>
@@ -29,9 +29,9 @@ const elementsOf = ( values, words ) =>
  * A kind picked from a closed list, by a select or, for a long list, a
  * combobox.
  *
- * @param {string}   label  The field's label.
- * @param {string[]} values The list.
- * @param {string}   words  The vocabulary map wording it.
+ * @param {string}                    label  The field's label.
+ * @param {string[]}                  values The list.
+ * @param {import('./words').WordMap} words  The vocabulary map wording it.
  * @return {Object} The field.
  */
 const kindField = ( label, values, words ) => ( {
@@ -132,7 +132,7 @@ function Part( { heading, children } ) {
  *
  * @param {Object}                               props
  * @param {Array<{kind: string, value: string}>} props.values The values.
- * @param {string}                               props.words  The vocabulary map wording their kinds.
+ * @param {import('./words').WordMap}            props.words  The vocabulary map wording their kinds.
  * @return {?import('react').ReactElement} The list.
  */
 function Values( { values, words } ) {
@@ -156,8 +156,8 @@ function Values( { values, words } ) {
  * the form adding to it, then the earlier records merged into it.
  *
  * @param {Object}                                     props
- * @param {Object}                                     props.entity      The record.
- * @param {Object}                                     props.vocabulary  The ontology's closed lists.
+ * @param {import('../blocks/record').EntityAnswer}    props.entity      The record.
+ * @param {import('./words').Vocabulary}               props.vocabulary  The ontology's closed lists.
  * @param {Object<string, {run: (args: Object) => *}>} props.writes      `addName`, `addIdentifier`, `assertRole` and `endRole`.
  * @param {() => void}                                 props.onEndClient Asks whether to end the client role.
  * @return {import('react').ReactElement} The sections.
@@ -312,8 +312,8 @@ function Sections( { entity, vocabulary, writes, onEndClient } ) {
  * end asks first through `onEndClient`.
  *
  * @param {Object}                                     props
- * @param {Object}                                     props.entity      The record.
- * @param {Object}                                     props.vocabulary  The ontology's closed lists.
+ * @param {import('../blocks/record').EntityAnswer}    props.entity      The record.
+ * @param {import('./words').Vocabulary}               props.vocabulary  The ontology's closed lists.
  * @param {Object<string, {run: (args: Object) => *}>} props.writes      `addName`, `addIdentifier`, `assertRole` and `endRole`.
  * @param {() => void}                                 props.onEndClient Asks whether to end the client role.
  * @return {import('react').ReactElement} **Edit** and the drawer it opens.

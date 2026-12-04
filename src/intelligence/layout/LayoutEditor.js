@@ -47,10 +47,10 @@ const previewWith = ( name ) =>
 /**
  * The team view the blocks preview with, among every saved one.
  *
- * @param {Object}                props
- * @param {Object[]}              props.lenses   Every saved team view.
- * @param {Object}                props.shown    The one previewed.
- * @param {(key: string) => void} props.onChange Previews another.
+ * @param {Object}                                props
+ * @param {import('../hooks/usePageRead').Lens[]} props.lenses   Every saved team view.
+ * @param {import('../hooks/usePageRead').Lens}   props.shown    The one previewed.
+ * @param {(key: string) => void}                 props.onChange Previews another.
  * @return {import('react').ReactElement} The picker.
  */
 function LensPreview( { lenses, shown, onChange } ) {
@@ -157,10 +157,12 @@ function EditorPage( { slot: { target, since, reads }, children } ) {
 		lenses?.find( ( lens ) => lensKey === lens.lens_key ) ??
 		lenses?.[ 0 ] ??
 		null;
-	const record = useIntelRead(
-		'layout:entity',
-		'entity',
-		'entity' === target.page && entityKey ? [ entityKey ] : null
+	const record = /** @type {import('../blocks/record').RecordRead} */ (
+		useIntelRead(
+			'layout:entity',
+			'entity',
+			'entity' === target.page && entityKey ? [ entityKey ] : null
+		)
 	);
 	const previewed = shown?.lens_key ?? lensKey;
 	const page = useMemo(
@@ -187,7 +189,11 @@ function EditorPage( { slot: { target, since, reads }, children } ) {
 	} else if ( 'entity' === target.page ) {
 		preview = (
 			<EntityPreview
-				name={ record.answer?.name ?? entityKey }
+				name={
+					/** @type {?import('../blocks/record').EntityAnswer} */ (
+						record.answer
+					)?.name ?? entityKey
+				}
 				onChange={ setEntityKey }
 			/>
 		);
