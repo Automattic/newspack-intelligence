@@ -21,7 +21,11 @@ const CHART_VALUES = 5;
 /** The trend chart's height in pixels, axis margins included. */
 const CHART_HEIGHT = 180;
 
-/** Stories, whole ones, ticked at whole steps. */
+/**
+ * Stories, whole ones, ticked at whole steps.
+ *
+ * @type {import('@newspack-nodes/shared/utils/axis-ticks').AxisFormatter}
+ */
 const formatStories = d3.format( 'd' );
 formatStories.tickValues = integerTicks;
 
