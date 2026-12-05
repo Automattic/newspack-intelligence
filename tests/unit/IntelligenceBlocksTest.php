@@ -134,10 +134,12 @@ final class IntelligenceBlocksTest extends TestCase {
 
 	/** Every declared block has its view module beside the blocks index, which the editor pairs it with. */
 	public function test_every_declared_block_has_its_view_module(): void {
-		$index = (string) \file_get_contents( \dirname( __DIR__, 2 ) . '/src/intelligence/blocks/index.js' );
+		$index = (string) \file_get_contents( \dirname( __DIR__, 2 ) . '/src/intelligence/blocks/index.ts' );
 		foreach ( \array_keys( Intelligence_Blocks::BLOCKS ) as $name ) {
-			$short = \substr( $name, \strlen( 'newspack-intelligence/' ) );
-			$this->assertFileExists( \dirname( __DIR__, 2 ) . "/src/intelligence/blocks/{$short}.js" );
+			$short   = \substr( $name, \strlen( 'newspack-intelligence/' ) );
+			$base    = \dirname( __DIR__, 2 ) . "/src/intelligence/blocks/{$short}";
+			$modules = \array_filter( [ "{$base}.ts", "{$base}.tsx" ], 'file_exists' );
+			$this->assertCount( 1, $modules, "{$name} has one view module" );
 			$this->assertStringContainsString( "'{$name}'", $index );
 		}
 	}

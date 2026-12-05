@@ -68,11 +68,11 @@ for ( const dep of Object.keys(
 
 const ENTRIES = [
 	{
-		entry: 'src/intelligence/index.js',
+		entry: 'src/intelligence/index.tsx',
 		outDir: path.resolve( ROOT, 'build/intelligence' ),
 	},
 	{
-		entry: 'src/intelligence/layout-editor.js',
+		entry: 'src/intelligence/layout-editor.ts',
 		outDir: path.resolve( ROOT, 'build/layout-editor' ),
 	},
 ];

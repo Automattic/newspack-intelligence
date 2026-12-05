@@ -11,13 +11,13 @@ import path from 'node:path';
 
 /** Each tab's view, by the file the page renders it from. */
 const TABS = [
-	'Briefing.js',
-	'Search.js',
-	'Lens.js',
-	'Graph.js',
-	'Review.js',
-	'Collections.js',
-	'Watches.js',
+	'Briefing.tsx',
+	'Search.tsx',
+	'Lens.tsx',
+	'Graph.tsx',
+	'Review.tsx',
+	'Collections.tsx',
+	'Watches.tsx',
 ];
 
 /** What a tab must leave to the shared header and the page, by pattern. */
