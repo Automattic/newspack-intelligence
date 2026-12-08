@@ -1,0 +1,3436 @@
+# Copyright (C) 2026 Automattic
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Newspack Intelligence 0.52.8\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/newspack-intelligence\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-08T06:33:03+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: newspack-intelligence\n"
+
+#: src/intelligence/blocks/ask.tsx:63
+msgid "Label"
+msgstr ""
+
+#: src/intelligence/blocks/ask.tsx:70
+msgid "Placeholder"
+msgstr ""
+
+#: src/intelligence/blocks/ask.tsx:77
+msgid "Example questions"
+msgstr ""
+
+#. translators: %d: feature requests about the client.
+#: src/intelligence/blocks/entity-facts.tsx:105
+#, js-format
+msgid "%d feature request"
+msgid_plural "%d feature requests"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: complaints about the client.
+#: src/intelligence/blocks/entity-facts.tsx:116
+#, js-format
+msgid "%d complaint"
+msgid_plural "%d complaints"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: churn risks about the client.
+#: src/intelligence/blocks/entity-facts.tsx:122
+#, js-format
+msgid "%d churn risk"
+msgid_plural "%d churn risks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: the day of the newest item about it.
+#: src/intelligence/blocks/entity-facts.tsx:149
+#, js-format
+msgid "Last item %s"
+msgstr ""
+
+#: src/intelligence/blocks/entity-facts.tsx:222
+#: src/intelligence/blocks/entity-facts.tsx:374
+msgid "Facts"
+msgstr ""
+
+#: src/intelligence/blocks/entity-facts.tsx:227
+msgid "No fact names this entity."
+msgstr ""
+
+#: src/intelligence/blocks/entity-facts.tsx:273
+#: src/intelligence/blocks/entity-facts.tsx:375
+#: src/intelligence/components/HealthStrip.tsx:2045
+msgid "Details"
+msgstr ""
+
+#: src/intelligence/blocks/entity-facts.tsx:311
+msgid "Show the ID"
+msgstr ""
+
+#. translators: %s: the entity's ID.
+#: src/intelligence/blocks/entity-facts.tsx:316
+#, js-format
+msgid "ID: %s"
+msgstr ""
+
+#. translators: %s: the IDs merged into this entity.
+#: src/intelligence/blocks/entity-facts.tsx:324
+#, js-format
+msgid "Merged from %s"
+msgstr ""
+
+#: src/intelligence/blocks/entity-facts.tsx:373
+msgid "Counts"
+msgstr ""
+
+#: src/intelligence/blocks/entity-facts.tsx:399
+msgid "Facts shown"
+msgstr ""
+
+#: src/intelligence/blocks/folder-board.tsx:73
+msgid "Folders (none shows every one)"
+msgstr ""
+
+#: src/intelligence/blocks/folder-board.tsx:107
+msgid "Opens on"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:95
+msgid "Items shared, at least"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:195
+msgid "Entity graph"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:210
+#: src/intelligence/blocks/trend-chart.tsx:114
+msgid "Loading"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:275
+msgid "Find a name"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:276
+msgid "Find a name…"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:288
+msgid "No name here matches."
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:289
+msgid "No names to list."
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:416
+#: src/intelligence/components/EditDrawer.tsx:391
+#: src/intelligence/components/EndClientDialog.tsx:110
+#: src/intelligence/components/FolderBoard.tsx:314
+#: src/intelligence/components/FolderCard.tsx:89
+#: src/intelligence/components/HealthStrip.tsx:2051
+#: src/intelligence/components/HowRead.tsx:434
+#: src/intelligence/components/ItemRow.tsx:1107
+#: src/intelligence/components/SaveToCollection.tsx:178
+#: src/intelligence/views/Lens.tsx:195
+#: src/intelligence/views/Review.tsx:1090
+#: src/intelligence/views/Search.tsx:612
+#: src/intelligence/views/Watches.tsx:985
+#: src/intelligence/views/Watches.tsx:1153
+msgid "Close"
+msgstr ""
+
+#. translators: %s: how many items are about the entity.
+#: src/intelligence/blocks/graph.tsx:423
+#, js-format
+msgid "%s item about it"
+msgid_plural "%s items about it"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/blocks/graph.tsx:438
+#: src/intelligence/components/ItemRow.tsx:985
+msgid "Open profile"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:441
+msgid "Related"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:444
+msgid "No related entity is drawn."
+msgstr ""
+
+#. translators: %d: items both entities are about.
+#. translators: %d: items about one entity that name the other.
+#: src/intelligence/blocks/graph.tsx:468
+#: src/intelligence/blocks/related.tsx:104
+#, js-format
+msgid "%d shared"
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:532
+msgid "No collected item names anyone yet."
+msgstr ""
+
+#: src/intelligence/blocks/graph.tsx:550
+#: src/intelligence/views/Search.tsx:608
+msgid "Filters"
+msgstr ""
+
+#: src/intelligence/blocks/health.tsx:52
+#: src/intelligence/blocks/item-list.tsx:368
+#: src/intelligence/blocks/week.tsx:279
+#: src/intelligence/components/FolderBoard.tsx:951
+msgid "Show"
+msgstr ""
+
+#: src/intelligence/blocks/health.tsx:56
+msgid "A summary"
+msgstr ""
+
+#: src/intelligence/blocks/health.tsx:60
+msgid "Every source"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:335
+#: src/intelligence/blocks/needs-attention.tsx:334
+#: src/intelligence/blocks/related.tsx:174
+#: src/intelligence/blocks/timeline.tsx:229
+#: src/intelligence/blocks/trend-chart.tsx:180
+#: src/intelligence/blocks/watches.tsx:96
+#: src/intelligence/blocks/week.tsx:392
+msgid "Heading"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:340
+#: src/intelligence/views/Lens.tsx:208
+msgid "Kinds of news"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:346
+#: src/intelligence/views/Lens.tsx:220
+#: src/intelligence/views/Search.tsx:80
+msgid "About"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:352
+#: src/intelligence/components/AskBox.tsx:387
+#: src/intelligence/components/AskBox.tsx:389
+#: src/intelligence/views/Lens.tsx:227
+#: src/intelligence/views/Search.tsx:81
+msgid "Sources"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:358
+#: src/intelligence/views/Lens.tsx:253
+#: src/intelligence/views/Search.tsx:255
+msgid "Include items that are"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:371
+#: src/intelligence/components/TrendTable.tsx:540
+#: src/intelligence/components/TrendTable.tsx:556
+msgid "Items"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:375
+msgid "Stories by theme"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:387
+msgid "Order"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:390
+msgid "Most important first"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:397
+msgid "Newest first"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:406
+#: src/intelligence/blocks/timeline.tsx:260
+msgid "Layout"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:409
+#: src/intelligence/blocks/timeline.tsx:269
+msgid "List"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:413
+#: src/intelligence/blocks/timeline.tsx:265
+msgid "Activity"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:417
+msgid "Table"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:426
+msgid "Items shown"
+msgstr ""
+
+#: src/intelligence/blocks/item-list.tsx:434
+msgid "When empty, say"
+msgstr ""
+
+#: src/intelligence/blocks/needs-attention.tsx:222
+msgid "No client or team view moved off its usual range last week."
+msgstr ""
+
+#: src/intelligence/blocks/needs-attention.tsx:226
+msgid "Too little history to judge changes yet. Signals start once a view has nine weeks."
+msgstr ""
+
+#: src/intelligence/blocks/needs-attention.tsx:341
+#: src/intelligence/blocks/related.tsx:181
+msgid "Rows shown"
+msgstr ""
+
+#: src/intelligence/blocks/needs-attention.tsx:349
+msgid "Include clients"
+msgstr ""
+
+#: src/intelligence/blocks/needs-attention.tsx:354
+msgid "Team views (none lists every one)"
+msgstr ""
+
+#: src/intelligence/blocks/pulse.tsx:88
+msgid "Team view (on the Briefing)"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/blocks/related.tsx:142
+#, js-format
+msgid "No other client or company shares items with %s yet."
+msgstr ""
+
+#. translators: %d: clients.
+#: src/intelligence/blocks/since.tsx:40
+#, js-format
+msgid "%d client started offboarding"
+msgid_plural "%d clients started offboarding"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: clients.
+#: src/intelligence/blocks/since.tsx:48
+#, js-format
+msgid "%d client showed a churn signal"
+msgid_plural "%d clients showed churn signals"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: incidents.
+#: src/intelligence/blocks/since.tsx:56
+#, js-format
+msgid "%d incident was reported"
+msgid_plural "%d incidents were reported"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: bugs.
+#: src/intelligence/blocks/since.tsx:64
+#, js-format
+msgid "%d bug was filed"
+msgid_plural "%d bugs were filed"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: launches.
+#: src/intelligence/blocks/since.tsx:72
+#, js-format
+msgid "%d launch went live"
+msgid_plural "%d launches went live"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: funding announcements.
+#: src/intelligence/blocks/since.tsx:80
+#, js-format
+msgid "%d funding round was announced"
+msgid_plural "%d funding rounds were announced"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: awards.
+#: src/intelligence/blocks/since.tsx:88
+#, js-format
+msgid "%d award was announced"
+msgid_plural "%d awards were announced"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: feature requests.
+#: src/intelligence/blocks/since.tsx:96
+#, js-format
+msgid "%d feature request came in"
+msgid_plural "%d feature requests came in"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: complaints.
+#: src/intelligence/blocks/since.tsx:104
+#, js-format
+msgid "%d complaint came in"
+msgid_plural "%d complaints came in"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: when the reader last looked, e.g. "Tuesday at 14:31".
+#: src/intelligence/blocks/since.tsx:141
+#, js-format
+msgid "Nothing new since %s."
+msgstr ""
+
+#. translators: %s: how many items arrived.
+#: src/intelligence/blocks/since.tsx:178
+#, js-format
+msgid "%s new items."
+msgstr ""
+
+#. translators: 1: what arrived, as a list, 2: how many items arrived.
+#: src/intelligence/blocks/since.tsx:184
+#, js-format
+msgid "%1$s, among %2$s new items."
+msgstr ""
+
+#: src/intelligence/blocks/since.tsx:224
+msgid "This week"
+msgstr ""
+
+#. translators: %s: when the reader last looked, e.g. "Tuesday at 14:31".
+#: src/intelligence/blocks/since.tsx:227
+#, js-format
+msgid "Since %s"
+msgstr ""
+
+#. translators: 1: the entity's name, 2: items its own site published.
+#: src/intelligence/blocks/timeline.tsx:150
+#, js-format
+msgid "Published by %1$s (%2$d)"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/blocks/timeline.tsx:196
+#, js-format
+msgid "Nothing about %s yet."
+msgstr ""
+
+#: src/intelligence/blocks/timeline.tsx:236
+msgid "What it published"
+msgstr ""
+
+#: src/intelligence/blocks/timeline.tsx:241
+msgid "Under a disclosure"
+msgstr ""
+
+#: src/intelligence/blocks/timeline.tsx:248
+msgid "Left out"
+msgstr ""
+
+#: src/intelligence/blocks/timeline.tsx:252
+msgid "Shown alone"
+msgstr ""
+
+#: src/intelligence/blocks/timeline.tsx:277
+msgid "Items a page"
+msgstr ""
+
+#. translators: %d: how many days the view looks back.
+#: src/intelligence/blocks/trend-chart.tsx:73
+#, js-format
+msgid "Nothing in this view in the last %d days."
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:79
+msgid "Nothing in this view yet."
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:135
+msgid "No team view or subject is picked yet."
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:157
+msgid "As the view sets it"
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:186
+#: src/intelligence/views/Lens.tsx:242
+msgid "Chart by"
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:193
+#: src/intelligence/views/Lens.tsx:247
+msgid "Group by"
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:200
+msgid "Draw as"
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:203
+msgid "Stacked"
+msgstr ""
+
+#: src/intelligence/blocks/trend-chart.tsx:207
+msgid "Lines"
+msgstr ""
+
+#: src/intelligence/blocks/watches.tsx:41
+#: src/intelligence/views/Watches.tsx:430
+#: src/intelligence/views/Watches.tsx:444
+#: src/intelligence/views/Watches.tsx:976
+msgid "New watch"
+msgstr ""
+
+#: src/intelligence/blocks/watches.tsx:57
+msgid "Watch a client, a team view or a folder to see its new items here."
+msgstr ""
+
+#: src/intelligence/blocks/watches.tsx:103
+msgid "Watches shown"
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:149
+#: newspack-intelligence.php:178
+msgid "Client"
+msgstr ""
+
+#. translators: 1: the group's name, 2: the items it holds.
+#. translators: 1: a folder's name, 2: the items it holds.
+#: src/intelligence/blocks/week.tsx:214
+#: src/intelligence/components/FolderBoard.tsx:972
+#, js-format
+msgid "%1$s (%2$d)"
+msgstr ""
+
+#. translators: 1: clients, 2: their items.
+#: src/intelligence/blocks/week.tsx:226
+#, js-format
+msgid "%1$d more client, %2$d items"
+msgid_plural "%1$d more clients, %2$d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: the category's name, 2: how many items it admits.
+#. translators: 1: the queue's name, 2: how many rows it holds.
+#: src/intelligence/blocks/week.tsx:270
+#: src/intelligence/views/Review.tsx:1958
+#, js-format
+msgid "%1$s %2$d"
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:282
+#: src/intelligence/components/FolderBoard.tsx:176
+msgid "All"
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:332
+msgid "Nothing arrived this week."
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:336
+msgid "Search everything"
+msgstr ""
+
+#. translators: 1: items shown, 2: items this week.
+#: src/intelligence/blocks/week.tsx:354
+#, js-format
+msgid "%1$s of %2$s items this week."
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:366
+msgid "Search them all"
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:399
+msgid "Top items"
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:406
+msgid "Categories"
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:414
+msgid "Everything else"
+msgstr ""
+
+#: src/intelligence/blocks/week.tsx:420
+msgid "Group the rest by client"
+msgstr ""
+
+#. translators: %s: the time the answer shown was read.
+#: src/intelligence/components/Answer.tsx:76
+#, js-format
+msgid "Updated %s"
+msgstr ""
+
+#: src/intelligence/components/Answer.tsx:109
+#: src/intelligence/views/Search.tsx:670
+msgid "The intelligence store did not open, so this was not read. An administrator can check the status above."
+msgstr ""
+
+#. translators: %s: the words searched.
+#: src/intelligence/components/AskBox.tsx:86
+#, js-format
+msgid "“%s”"
+msgstr ""
+
+#. translators: %s: the entity searched.
+#. translators: %s: the roles searched.
+#: src/intelligence/components/AskBox.tsx:92
+#: src/intelligence/components/AskBox.tsx:108
+#, js-format
+msgid "about %s"
+msgstr ""
+
+#. translators: %s: the team view searched through.
+#: src/intelligence/components/AskBox.tsx:98
+#, js-format
+msgid "team view %s"
+msgstr ""
+
+#. translators: %d: how many days were searched.
+#: src/intelligence/components/AskBox.tsx:116
+#, js-format
+msgid "the last %d day"
+msgid_plural "the last %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/AskBox.tsx:164
+msgid "Planning the search"
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:165
+msgid "Reading the items"
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:166
+msgid "Writing the answer"
+msgstr ""
+
+#. translators: %d: how many searches the ask planned.
+#: src/intelligence/components/AskBox.tsx:198
+#, js-format
+msgid "Planned %d search"
+msgid_plural "Planned %d searches"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many items the ask read.
+#: src/intelligence/components/AskBox.tsx:208
+#, js-format
+msgid "Read %d item"
+msgid_plural "Read %d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: each search the ask ran, 2: the items it read, 3: the sources its answer cites.
+#: src/intelligence/components/AskBox.tsx:240
+#, js-format
+msgid "Searched %1$s. Read %2$d item; this answer cites %3$d."
+msgid_plural "Searched %1$s. Read %2$d items; this answer cites %3$d."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many sentences were left out.
+#: src/intelligence/components/AskBox.tsx:295
+#, js-format
+msgid "%d sentence was left out because it cited nothing."
+msgid_plural "%d sentences were left out because they cited nothing."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many sentences are hidden.
+#: src/intelligence/components/AskBox.tsx:306
+#, js-format
+msgid "%d sentence is hidden because you can no longer read its sources."
+msgid_plural "%d sentences are hidden because you can no longer read their sources."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/AskBox.tsx:318
+msgid "Nothing you can read matches this question. Try other words, or search instead."
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:327
+msgid "Search for these words"
+msgstr ""
+
+#. translators: %d: how many items the ask read.
+#: src/intelligence/components/AskBox.tsx:338
+#, js-format
+msgid "Read %d item, but none of them answers the question."
+msgid_plural "Read %d items, but none of them answers the question."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/AskBox.tsx:353
+msgid "Show the items"
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:422
+msgid "The answer took too long and was stopped. Ask again."
+msgstr ""
+
+#. translators: %s: why there is no answer.
+#: src/intelligence/components/AskBox.tsx:430
+#, js-format
+msgid "No answer: %s."
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:484
+msgid "The intelligence graph could not be opened, so the answer was not read."
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:502
+msgid "Ask again"
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:522
+msgid "Answers use only the items listed. Open a source before acting on it."
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:721
+#: src/intelligence/components/AskBox.tsx:746
+msgid "Ask"
+msgstr ""
+
+#. translators: %s: an example question.
+#: src/intelligence/components/AskBox.tsx:760
+#, js-format
+msgid "Try: %s"
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:788
+msgid "Clear"
+msgstr ""
+
+#: src/intelligence/components/AskBox.tsx:798
+msgid "Ask another"
+msgstr ""
+
+#. translators: %d: rows the list holds but does not show yet.
+#: src/intelligence/components/CappedList.tsx:51
+#, js-format
+msgid "Show %d more"
+msgstr ""
+
+#. translators: 1: the next step, 2: the day it is due.
+#: src/intelligence/components/ChurnNote.tsx:52
+#, js-format
+msgid "Next: %1$s, by %2$s."
+msgstr ""
+
+#. translators: %s: the next step.
+#: src/intelligence/components/ChurnNote.tsx:60
+#, js-format
+msgid "Next: %s."
+msgstr ""
+
+#. translators: %s: the day the next step is due.
+#: src/intelligence/components/ChurnNote.tsx:67
+#, js-format
+msgid "By %s."
+msgstr ""
+
+#. translators: %s: what puts the client at risk.
+#: src/intelligence/components/ChurnNote.tsx:83
+#, js-format
+msgid "Churn risk: %s."
+msgstr ""
+
+#. translators: %s: who owns the next step.
+#: src/intelligence/components/ChurnNote.tsx:89
+#, js-format
+msgid "Owner: %s."
+msgstr ""
+
+#: src/intelligence/components/ChurnNote.tsx:118
+msgid "Edit note"
+msgstr ""
+
+#. translators: %d: the source's number in the list.
+#: src/intelligence/components/Citation.tsx:42
+#, js-format
+msgid "Source %d"
+msgstr ""
+
+#. translators: 1: the source's number, 2: its title.
+#: src/intelligence/components/Citation.tsx:76
+#, js-format
+msgid "Source %1$d: %2$s"
+msgstr ""
+
+#. translators: 1: the source's word, 2: its day.
+#. translators: 1: where it was used, 2: the day, as "5 Nov".
+#. translators: 1: the copy's source, 2: its day, such as "14 Oct".
+#. translators: 1: the view's name, 2: what is new in it this week.
+#: src/intelligence/components/Citation.tsx:100
+#: src/intelligence/components/FolderCard.tsx:49
+#: src/intelligence/components/ItemRow.tsx:889
+#: src/intelligence/views/Lens.tsx:373
+#, js-format
+msgid "%1$s, %2$s"
+msgstr ""
+
+#: src/intelligence/components/Citation.tsx:132
+#: src/intelligence/components/FolderCard.tsx:218
+msgid "Open source"
+msgstr ""
+
+#: src/intelligence/components/Citation.tsx:143
+msgid "Show in list"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:77
+msgid "Value"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:222
+#: src/intelligence/components/EditDrawer.tsx:233
+#: src/intelligence/components/ItemTable.tsx:206
+msgid "Kind"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:245
+msgid "Role"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:256
+msgid "Names"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:259
+msgid "Add a name"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:267
+msgid "Identifiers"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:270
+msgid "Add an identifier"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:281
+msgid "Roles"
+msgstr ""
+
+#. translators: %s: the role ended, which asks first.
+#: src/intelligence/components/EditDrawer.tsx:306
+#, js-format
+msgid "End %s…"
+msgstr ""
+
+#. translators: %s: the role ended.
+#: src/intelligence/components/EditDrawer.tsx:314
+#, js-format
+msgid "End %s"
+msgstr ""
+
+#: src/intelligence/components/EditDrawer.tsx:326
+msgid "Add a role"
+msgstr ""
+
+#. translators: %d: earlier records merged into this one.
+#: src/intelligence/components/EditDrawer.tsx:337
+#, js-format
+msgid "Merged from: %d earlier record"
+msgid_plural "Merged from: %d earlier records"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/EditDrawer.tsx:382
+#: src/intelligence/views/Lens.tsx:611
+#: src/intelligence/views/Watches.tsx:794
+msgid "Edit"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#. translators: %s: the view's name.
+#. translators: %s: the watch's name.
+#: src/intelligence/components/EditDrawer.tsx:388
+#: src/intelligence/views/Lens.tsx:190
+#: src/intelligence/views/Watches.tsx:973
+#, js-format
+msgid "Edit %s"
+msgstr ""
+
+#: src/intelligence/components/EndClientDialog.tsx:44
+msgid "Main subject of the item."
+msgstr ""
+
+#: src/intelligence/components/EndClientDialog.tsx:54
+msgid "Open item"
+msgstr ""
+
+#. translators: %s: the client's name.
+#: src/intelligence/components/EndClientDialog.tsx:106
+#, js-format
+msgid "End %s as a client?"
+msgstr ""
+
+#. translators: %s: the client's name.
+#: src/intelligence/components/EndClientDialog.tsx:116
+#, js-format
+msgid "This ends the client role today and records %s as a former client. Watches and team views will treat it as a former client from now on."
+msgstr ""
+
+#: src/intelligence/components/EndClientDialog.tsx:126
+msgid "Evidence"
+msgstr ""
+
+#: src/intelligence/components/EndClientDialog.tsx:150
+msgid "Not about this client"
+msgstr ""
+
+#: src/intelligence/components/EndClientDialog.tsx:161
+msgid "End client"
+msgstr ""
+
+#: src/intelligence/components/EntityPicker.tsx:227
+msgid "Start typing a client or company name"
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:73
+msgid "No folders yet. Create one, then use Save on any item to file it here."
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:177
+#: src/intelligence/components/FolderCard.tsx:315
+msgid "Not yet used"
+msgstr ""
+
+#. translators: %s: where an item was used.
+#: src/intelligence/components/FolderBoard.tsx:182
+#, js-format
+msgid "Used in %s"
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:313
+#: src/intelligence/components/FolderBoard.tsx:909
+#: src/intelligence/components/FolderBoard.tsx:922
+#: src/intelligence/components/SaveToCollection.tsx:233
+msgid "New folder"
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:320
+#: src/intelligence/components/SaveToCollection.tsx:195
+msgid "Folder name"
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:330
+#: src/intelligence/components/FolderCard.tsx:113
+#: src/intelligence/components/ItemRow.tsx:1130
+#: src/intelligence/views/Entity.tsx:163
+#: src/intelligence/views/Lens.tsx:277
+#: src/intelligence/views/Lens.tsx:324
+#: src/intelligence/views/Review.tsx:1109
+#: src/intelligence/views/Watches.tsx:1043
+#: src/intelligence/views/Watches.tsx:1168
+msgid "Cancel"
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:337
+msgid "Create folder"
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:432
+msgid "Drag items here, or use Save on any item."
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:444
+msgid "Every item here has been used."
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:448
+msgid "No item here carries this mark."
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:497
+#: src/intelligence/components/WatchRow.tsx:53
+#: src/intelligence/views/Watches.tsx:623
+msgid "Saving…"
+msgstr ""
+
+#. translators: %s: the folder it moved into.
+#: src/intelligence/components/FolderBoard.tsx:664
+#, js-format
+msgid "Moved to %s."
+msgstr ""
+
+#. translators: 1: the item's title, 2: the folder it left, 3: the folder it entered.
+#: src/intelligence/components/FolderBoard.tsx:670
+#, js-format
+msgid "Moved %1$s from %2$s to %3$s."
+msgstr ""
+
+#. translators: 1: where it was used, 2: the day, as "5 Nov".
+#: src/intelligence/components/FolderBoard.tsx:687
+#, js-format
+msgid "Marked as used in %1$s on %2$s."
+msgstr ""
+
+#. translators: %s: the folder it left.
+#: src/intelligence/components/FolderBoard.tsx:701
+#, js-format
+msgid "Removed from %s."
+msgstr ""
+
+#. translators: %s: the folder a dragged card is over.
+#: src/intelligence/components/FolderBoard.tsx:820
+#, js-format
+msgid "Over %s."
+msgstr ""
+
+#. translators: %s: the title of the card picked up.
+#: src/intelligence/components/FolderBoard.tsx:861
+#, js-format
+msgid "Picked up %s."
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:896
+#: src/intelligence/IntelligencePage.tsx:238
+msgid "Folders"
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:897
+msgid "Items saved from any view, filed by folder and marked where each was used."
+msgstr ""
+
+#: src/intelligence/components/FolderBoard.tsx:963
+#: src/intelligence/components/SaveToCollection.tsx:216
+#: src/intelligence/views/Watches.tsx:163
+msgid "Folder"
+msgstr ""
+
+#: src/intelligence/components/FolderCard.tsx:88
+#: src/intelligence/components/FolderCard.tsx:120
+msgid "Mark as used"
+msgstr ""
+
+#: src/intelligence/components/FolderCard.tsx:93
+msgid "Where"
+msgstr ""
+
+#: src/intelligence/components/FolderCard.tsx:103
+msgid "On"
+msgstr ""
+
+#. translators: %s: the item's title.
+#: src/intelligence/components/FolderCard.tsx:159
+#, js-format
+msgid "Actions for %s"
+msgstr ""
+
+#: src/intelligence/components/FolderCard.tsx:172
+msgid "Mark as used in"
+msgstr ""
+
+#: src/intelligence/components/FolderCard.tsx:190
+msgid "Move to"
+msgstr ""
+
+#: src/intelligence/components/FolderCard.tsx:225
+msgid "Remove from folder"
+msgstr ""
+
+#. translators: %s: the day it was saved, as "5 Nov".
+#: src/intelligence/components/FolderCard.tsx:308
+#, js-format
+msgid "Saved %s"
+msgstr ""
+
+#. translators: 1: day of the month, 2: short month name.
+#. translators: 1: day and short month, 2: year.
+#: src/intelligence/components/format.ts:103
+#: src/intelligence/components/format.ts:174
+#, js-format
+msgid "%1$s %2$s"
+msgstr ""
+
+#. translators: %s: a time today, 24-hour.
+#: src/intelligence/components/format.ts:141
+#, js-format
+msgid "today at %s"
+msgstr ""
+
+#. translators: %s: a time yesterday, 24-hour.
+#: src/intelligence/components/format.ts:146
+#, js-format
+msgid "yesterday at %s"
+msgstr ""
+
+#. translators: 1: weekday name, 2: a time that day, 24-hour.
+#: src/intelligence/components/format.ts:152
+#, js-format
+msgid "%1$s at %2$s"
+msgstr ""
+
+#: src/intelligence/components/format.ts:196
+msgid "the pipeline"
+msgstr ""
+
+#: src/intelligence/components/format.ts:197
+msgid "a curator"
+msgstr ""
+
+#: src/intelligence/components/format.ts:198
+msgid "an agent"
+msgstr ""
+
+#: src/intelligence/components/format.ts:239
+msgid "usually under 1"
+msgstr ""
+
+#. translators: %d: the usual count, rounded.
+#: src/intelligence/components/format.ts:242
+#, js-format
+msgid "usually about %d"
+msgstr ""
+
+#. translators: %d: how many items.
+#: src/intelligence/components/format.ts:256
+#, js-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: role, 2: first UTC day.
+#. translators: 1: the client role's word, 2: the year it began.
+#: src/intelligence/components/format.ts:353
+#: src/intelligence/views/Entity.tsx:61
+#, js-format
+msgid "%1$s since %2$s"
+msgstr ""
+
+#. translators: 1: role, 2: first UTC day, 3: last UTC day.
+#: src/intelligence/components/format.ts:359
+#, js-format
+msgid "%1$s %2$s – %3$s"
+msgstr ""
+
+#: src/intelligence/components/format.ts:445
+msgid "No reason recorded."
+msgstr ""
+
+#. translators: %s: the group's theme.
+#: src/intelligence/components/GroupPage.tsx:105
+#, js-format
+msgid "Hide items: %s"
+msgstr ""
+
+#. translators: %s: the group's theme.
+#: src/intelligence/components/GroupPage.tsx:113
+#, js-format
+msgid "Show items: %s"
+msgstr ""
+
+#: src/intelligence/components/GroupPage.tsx:123
+msgid "Hide items"
+msgstr ""
+
+#: src/intelligence/components/GroupPage.tsx:124
+msgid "Show items"
+msgstr ""
+
+#: src/intelligence/components/GroupPage.tsx:262
+msgid "Ranked by severity, importance, clients affected, then recency"
+msgstr ""
+
+#. translators: %s: the fix, as an administrator applies it.
+#: src/intelligence/components/HealthStrip.tsx:179
+#, js-format
+msgid "An administrator can %s."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:332
+msgid "Open the Vault"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:370
+msgid "mark it a former client"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:420
+msgid "Mark former client"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:435
+msgid "just now"
+msgstr ""
+
+#. translators: %d: minutes ago.
+#: src/intelligence/components/HealthStrip.tsx:441
+#, js-format
+msgid "%d min ago"
+msgid_plural "%d min ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: hours ago.
+#: src/intelligence/components/HealthStrip.tsx:449
+#, js-format
+msgid "%d h ago"
+msgid_plural "%d h ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: days ago.
+#: src/intelligence/components/HealthStrip.tsx:456
+#, js-format
+msgid "%d d ago"
+msgid_plural "%d d ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: requests that failed, 2: requests the pass sent.
+#: src/intelligence/components/HealthStrip.tsx:511
+#, js-format
+msgid "%1$d of %2$d failed"
+msgstr ""
+
+#. translators: %s: a time in the reader's zone.
+#: src/intelligence/components/HealthStrip.tsx:558
+#, js-format
+msgid "failing since %s"
+msgstr ""
+
+#. translators: %s: a time in the reader's zone.
+#: src/intelligence/components/HealthStrip.tsx:567
+#, js-format
+msgid "Failing since %s"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:570
+msgid "Failing."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:584
+msgid "Resolving is stopped: the ontology is empty. An unknown number of items are waiting."
+msgstr ""
+
+#. translators: %d: items waiting to resolve.
+#: src/intelligence/components/HealthStrip.tsx:592
+#, js-format
+msgid "Resolving is stopped: the ontology is empty. %d item is waiting."
+msgid_plural "Resolving is stopped: the ontology is empty. %d items are waiting."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: items waiting to resolve, 2: a time in the reader's zone.
+#: src/intelligence/components/HealthStrip.tsx:603
+#, js-format
+msgid "Resolving is stopped: the ontology is empty. %1$d item is waiting, since %2$s."
+msgid_plural "Resolving is stopped: the ontology is empty. %1$d items are waiting, since %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/HealthStrip.tsx:623
+msgid "Resolving is running; how many items wait to retry is not known."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:629
+msgid "Nothing waiting."
+msgstr ""
+
+#. translators: %d: items waiting to resolve or retry.
+#: src/intelligence/components/HealthStrip.tsx:633
+#, js-format
+msgid "%d item is waiting to resolve or retry."
+msgid_plural "%d items are waiting to resolve or retry."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: model calls waiting behind new work.
+#: src/intelligence/components/HealthStrip.tsx:662
+#, js-format
+msgid "%s backlog"
+msgstr ""
+
+#. translators: %s: model calls for newly recorded items.
+#: src/intelligence/components/HealthStrip.tsx:668
+#, js-format
+msgid "%s new"
+msgstr ""
+
+#. translators: 1: model calls waiting, 2: the classes among them, as "5 backlog, 2 new".
+#: src/intelligence/components/HealthStrip.tsx:676
+#, js-format
+msgid "%1$s call waiting (%2$s)"
+msgid_plural "%1$s calls waiting (%2$s)"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: model calls sent and not yet answered.
+#: src/intelligence/components/HealthStrip.tsx:692
+#, js-format
+msgid "%s in flight"
+msgid_plural "%s in flight"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: the origin a source fetches, 2: its Vault group.
+#: src/intelligence/components/HealthStrip.tsx:715
+#, js-format
+msgid "No Vault entry for %1$s in group %2$s."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:725
+msgid "This source has no credential to fetch with."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:755
+msgid "Add credential"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:756
+msgid "add its credential"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:762
+msgid "Unknown"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:779
+#: src/intelligence/components/HealthStrip.tsx:1093
+msgid "Running"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:781
+msgid "Running."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:796
+msgid "Idle"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:798
+msgid "Off"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:802
+#: src/intelligence/components/HealthStrip.tsx:1550
+msgid "Collecting is off."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:804
+msgid "Collecting is off; <code>wp nodes activate</code> turns on the topology that composes Intelligence."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:818
+msgid "turn collecting on"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:827
+msgid "Activating…"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:828
+msgid "Activated."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:834
+msgid "No lists file"
+msgstr ""
+
+#. translators: %s: the path the lists file belongs at.
+#: src/intelligence/components/HealthStrip.tsx:841
+#, js-format
+msgid "No lists file: create %s, empty if this site has no settings of its own."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:847
+msgid "An administrator can create the lists file; an empty one will do."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:853
+msgid "Stale"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:857
+msgid "The worker has stopped sending its heartbeat."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:867
+msgid "Restart"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:871
+msgid "restart the worker"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:880
+msgid "Restarting…"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:881
+msgid "Restarted."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:887
+msgid "Down"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:891
+msgid "The fleet revives a down worker within a minute; if it stays down, run `wp nodes doctor`."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:897
+#: src/intelligence/components/HealthStrip.tsx:994
+msgid "Held"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:901
+msgid "A deploy hold is in place; `wp nodes start` lifts it."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:910
+#: src/intelligence/components/HealthStrip.tsx:915
+#: src/intelligence/components/HealthStrip.tsx:1108
+msgid "Failing"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:925
+msgid "Fetch all sources now"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:932
+msgid "fetch all sources now"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:940
+#: src/intelligence/components/HealthStrip.tsx:1077
+msgid "Asking…"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:941
+msgid "Fetching."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:947
+msgid "Stopped"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:954
+msgid "Not set up"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:962
+msgid "No pass has reported yet."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:967
+msgid "Not answering"
+msgstr ""
+
+#. translators: 1: the client, 2: its feed's host, 3: a time in the reader's zone.
+#: src/intelligence/components/HealthStrip.tsx:973
+#, js-format
+msgid "%1$s (%2$s) has not resolved since %3$s."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:988
+msgid "Up to date"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1003
+msgid "Seed the ontology"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1010
+msgid "seed the ontology"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1018
+msgid "Seeding…"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1019
+msgid "Seeded."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1025
+msgid "Catching up"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1028
+msgid "Catching up on the ontology."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1031
+msgid "Behind"
+msgstr ""
+
+#. translators: %s: a time in the reader's zone.
+#: src/intelligence/components/HealthStrip.tsx:1037
+#, js-format
+msgid "Resolving is held: the projector has been behind the ontology since %s."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1047
+#: newspack-intelligence.php:245
+msgid "Skipped"
+msgstr ""
+
+#. translators: 1: the first UTC day, 2: the last.
+#: src/intelligence/components/HealthStrip.tsx:1053
+#, js-format
+msgid "Items parked from %1$s to %2$s were dropped before they resolved."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1065
+msgid "Re-resolve"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1069
+msgid "re-resolve those days"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1078
+msgid "Re-resolving."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1086
+msgid "Busy"
+msgstr ""
+
+#. translators: %s: a time in the reader's zone.
+#: src/intelligence/components/HealthStrip.tsx:1099
+#, js-format
+msgid "By the model; last extraction %s."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1105
+msgid "By the model."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1115
+msgid "check its Vault entry"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1123
+msgid "Heuristic only"
+msgstr ""
+
+#. translators: %s: the model-call node's setters left unset, comma-separated.
+#: src/intelligence/components/HealthStrip.tsx:1130
+#, js-format
+msgid "Extracting with the heuristic only: the model call is not configured; the lists file sets no %s."
+msgstr ""
+
+#. translators: %s: the Vault group the model calls take their credential from.
+#: src/intelligence/components/HealthStrip.tsx:1140
+#, js-format
+msgid "Extracting with the heuristic only: Vault group %s holds no entry for the model call."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1146
+msgid "Extracting with the heuristic only: the model call has no Vault entry."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1154
+msgid "set them on intel:llm in the site’s lists file"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1162
+msgid "add its Vault entry"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1173
+msgid "No extraction has reported since the cache was cleared; the newest used the heuristic."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1179
+msgid "No extraction has reported since the cache was cleared; the newest used the model."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1184
+msgid "No extraction has reported yet."
+msgstr ""
+
+#. translators: %s: the state a slice answered.
+#: src/intelligence/components/HealthStrip.tsx:1224
+#, js-format
+msgid "State not recognised: %s."
+msgstr ""
+
+#. translators: %s: the fix's answer, such as "Seeded.".
+#: src/intelligence/components/HealthStrip.tsx:1249
+#, js-format
+msgid "%s Fix sent; Refresh to check."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1417
+#: src/intelligence/components/HealthStrip.tsx:1653
+msgid "Client feed"
+msgstr ""
+
+#. translators: %d: the sources collected from.
+#: src/intelligence/components/HealthStrip.tsx:1465
+#, js-format
+msgid "Collecting from %d source."
+msgid_plural "Collecting from %d sources."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: the sources that have reported, 2: every source, as "3 sources", 3: the names of those that have not.
+#: src/intelligence/components/HealthStrip.tsx:1476
+#, js-format
+msgid "Collecting from %1$d of %2$s; %3$s has not reported yet."
+msgid_plural "Collecting from %1$d of %2$s; %3$s have not reported yet."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: every source the strip lists.
+#: src/intelligence/components/HealthStrip.tsx:1485
+#, js-format
+msgid "%d source"
+msgid_plural "%d sources"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/HealthStrip.tsx:1534
+msgid "The pipeline’s health could not be read in full."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1540
+msgid "Reading the pipeline’s health…"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1544
+#: src/intelligence/components/HealthStrip.tsx:1559
+msgid "The pipeline’s health is not fully known."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1872
+#: src/intelligence/components/HealthStrip.tsx:2050
+msgid "Collection"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:1889
+#: src/intelligence/components/HealthStrip.tsx:2034
+msgid "Refresh"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:2088
+msgid "Collection status could not be read."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:2097
+msgid "Checking collection…"
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:2103
+msgid "Collection is off."
+msgstr ""
+
+#. translators: %d: items waiting to be matched.
+#: src/intelligence/components/HealthStrip.tsx:2112
+#, js-format
+msgid "Collecting; %d item waiting"
+msgid_plural "Collecting; %d items waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/HealthStrip.tsx:2138
+msgid "Collecting, updated <ago />"
+msgstr ""
+
+#. translators: %s: a time of day in the reader's zone.
+#: src/intelligence/components/HealthStrip.tsx:2199
+#, js-format
+msgid "Some sources stopped updating at %s, so recent items may be missing."
+msgstr ""
+
+#: src/intelligence/components/HealthStrip.tsx:2209
+msgid "Some sources stopped updating, so recent items may be missing."
+msgstr ""
+
+#. translators: 1: an entity's name, 2: how it was found, such as "its domain".
+#: src/intelligence/components/HowRead.tsx:182
+#, js-format
+msgid "Linked to %1$s by %2$s"
+msgstr ""
+
+#. translators: 1: an entity's name, 2: how it was found, such as "its domain".
+#: src/intelligence/components/HowRead.tsx:189
+#, js-format
+msgid "Suggested a link to %1$s by %2$s, not yet reviewed"
+msgstr ""
+
+#. translators: 1: an entity's name, 2: how it was found, 3: who confirmed it, such as "a curator".
+#: src/intelligence/components/HowRead.tsx:199
+#, js-format
+msgid "Linked to %1$s by %2$s, confirmed by %3$s"
+msgstr ""
+
+#. translators: 1: an entity's name, 2: how it was found, 3: who rejected it, such as "a curator".
+#: src/intelligence/components/HowRead.tsx:210
+#, js-format
+msgid "Linked to %1$s by %2$s, rejected by %3$s"
+msgstr ""
+
+#. translators: 1: a kind of news, 2: the theme it was placed in.
+#: src/intelligence/components/HowRead.tsx:257
+#, js-format
+msgid "Read as %1$s, in the theme “%2$s”."
+msgstr ""
+
+#. translators: %s: a kind of news.
+#: src/intelligence/components/HowRead.tsx:266
+#, js-format
+msgid "Read as %s."
+msgstr ""
+
+#. translators: %s: a kind of news.
+#: src/intelligence/components/HowRead.tsx:287
+#, js-format
+msgid "Checked whether it fits %s: yes"
+msgstr ""
+
+#. translators: %s: a kind of news.
+#: src/intelligence/components/HowRead.tsx:289
+#, js-format
+msgid "Checked whether it fits %s: no"
+msgstr ""
+
+#: src/intelligence/components/HowRead.tsx:303
+msgid "The main copy of its story"
+msgstr ""
+
+#: src/intelligence/components/HowRead.tsx:304
+msgid "A copy of another item"
+msgstr ""
+
+#. translators: %d: the story's other copies the reader may read.
+#: src/intelligence/components/HowRead.tsx:308
+#, js-format
+msgid "The main copy, merged with %d other"
+msgid_plural "The main copy, merged with %d others"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: the story's other copies the reader may read.
+#: src/intelligence/components/HowRead.tsx:315
+#, js-format
+msgid "A copy, merged with %d other"
+msgid_plural "A copy, merged with %d others"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: the source, such as "Linear", 2: who may read the item, such as "Internal".
+#: src/intelligence/components/HowRead.tsx:333
+#, js-format
+msgid "Recorded from %1$s; marked %2$s"
+msgstr ""
+
+#: src/intelligence/components/HowRead.tsx:348
+msgid "Gated: about its own publisher’s journalism, so not extracted"
+msgstr ""
+
+#: src/intelligence/components/HowRead.tsx:353
+msgid "Not read by the model: a fallback summary"
+msgstr ""
+
+#: src/intelligence/components/HowRead.tsx:427
+#: src/intelligence/components/ItemRow.tsx:1005
+msgid "How this was read"
+msgstr ""
+
+#. translators: 1: who took the step, such as "a curator", 2: its day.
+#: src/intelligence/components/HowRead.tsx:453
+#, js-format
+msgid "By %1$s, %2$s"
+msgstr ""
+
+#. translators: %s: the entity taken off the item.
+#: src/intelligence/components/ItemRow.tsx:440
+#, js-format
+msgid "Removed %s from this item."
+msgstr ""
+
+#. translators: %s: the item's title.
+#: src/intelligence/components/ItemRow.tsx:457
+#, js-format
+msgid "Excluded “%s” from every view."
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:513
+#: src/intelligence/components/ItemRow.tsx:993
+#: src/intelligence/components/SaveToCollection.tsx:176
+msgid "Save to folder"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:566
+#: src/intelligence/components/ItemTable.tsx:97
+msgid "Excluded."
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:586
+#: src/intelligence/components/ItemRow.tsx:997
+msgid "Exclude from every view"
+msgstr ""
+
+#. translators: %d: the story's other copies the reader may read.
+#: src/intelligence/components/ItemRow.tsx:750
+#, js-format
+msgid "and %d other copy"
+msgid_plural "and %d other copies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/components/ItemRow.tsx:870
+msgid "None of its other copies can be read now."
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:878
+msgid "Other copies"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:917
+msgid "Link copied."
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:918
+msgid "The link could not be copied."
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:989
+msgid "Copy link"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1001
+#: src/intelligence/components/ItemRow.tsx:1106
+msgid "Is this about…"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1013
+msgid "More actions"
+msgstr ""
+
+#. translators: %s: the entity the item was linked to.
+#: src/intelligence/components/ItemRow.tsx:1024
+#, js-format
+msgid "Linked %s to this item. It shows here once the item is read again."
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1111
+#: src/intelligence/views/Lens.tsx:233
+#: src/intelligence/views/Search.tsx:238
+#: src/intelligence/views/Search.tsx:318
+#: src/intelligence/views/Watches.tsx:159
+msgid "Client or company"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1119
+msgid "Named as"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1137
+msgid "Link it"
+msgstr ""
+
+#. translators: 1: item kind, 2: UTC day.
+#: src/intelligence/components/ItemRow.tsx:1156
+#, js-format
+msgid "%1$s passed its kind check on %2$s"
+msgstr ""
+
+#. translators: 1: item kind, 2: UTC day.
+#: src/intelligence/components/ItemRow.tsx:1161
+#, js-format
+msgid "%1$s failed its kind check on %2$s"
+msgstr ""
+
+#. translators: %s: an entity the item names.
+#: src/intelligence/components/ItemRow.tsx:1244
+#, js-format
+msgid "Remove %s from this item"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1262
+msgid "Show fewer"
+msgstr ""
+
+#. translators: %d: entities the item names, hidden.
+#: src/intelligence/components/ItemRow.tsx:1265
+#, js-format
+msgid "+%d more"
+msgstr ""
+
+#. translators: %s: an entity the item mentions.
+#: src/intelligence/components/ItemRow.tsx:1287
+#, js-format
+msgid "%s, mentioned"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1319
+msgid "Show less"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1320
+msgid "Show more"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1338
+msgid "High importance"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1339
+msgid "Medium importance"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1340
+msgid "Low importance"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1343
+msgid "high relevance"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1344
+msgid "medium relevance"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1345
+msgid "low relevance"
+msgstr ""
+
+#: src/intelligence/components/ItemRow.tsx:1406
+msgid "Why this ranks"
+msgstr ""
+
+#. translators: 1: how important the item is, such as "High importance", 2: how relevant, such as "low relevance".
+#: src/intelligence/components/ItemRow.tsx:1415
+#, js-format
+msgid "%1$s, %2$s."
+msgstr ""
+
+#: src/intelligence/components/ItemTable.tsx:205
+msgid "Title"
+msgstr ""
+
+#: src/intelligence/components/ItemTable.tsx:207
+msgid "Source"
+msgstr ""
+
+#: src/intelligence/components/ItemTable.tsx:208
+msgid "Date"
+msgstr ""
+
+#: src/intelligence/components/ItemTable.tsx:209
+msgid "Clients"
+msgstr ""
+
+#: src/intelligence/components/ItemTable.tsx:210
+#: src/intelligence/views/Search.tsx:381
+msgid "Importance"
+msgstr ""
+
+#. translators: %s: the values allowed, comma-separated.
+#: src/intelligence/components/ListField.tsx:26
+#, js-format
+msgid "Separate values with commas, from: %s"
+msgstr ""
+
+#: src/intelligence/components/ListField.tsx:32
+msgid "Separate values with commas."
+msgstr ""
+
+#: src/intelligence/components/ListKeys.tsx:65
+msgid "Keys: J and K to move, Z undo."
+msgstr ""
+
+#: src/intelligence/components/ListKeys.tsx:188
+msgid "Shortcuts need a keyboard."
+msgstr ""
+
+#: src/intelligence/components/ListKeys.tsx:199
+msgid "Turn off single-key shortcuts"
+msgstr ""
+
+#. translators: 1: what changed, 2: its count yesterday, 3: what is usual.
+#: src/intelligence/components/PulseLine.tsx:34
+#, js-format
+msgid "%1$s: %2$d yesterday, %3$s."
+msgstr ""
+
+#: src/intelligence/components/PulseLine.tsx:42
+msgid "No unusual change yesterday."
+msgstr ""
+
+#. translators: %d: how many days before a change is measured against.
+#: src/intelligence/components/PulseLine.tsx:48
+#, js-format
+msgid "Too little history to judge. A change is measured against the %d day before."
+msgid_plural "Too little history to judge. A change is measured against the %d days before."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many so far today.
+#: src/intelligence/components/PulseLine.tsx:59
+#, js-format
+msgid "%d so far today"
+msgstr ""
+
+#. translators: 1: what changed, 2: its count last week, 3: what is usual.
+#: src/intelligence/components/PulseLine.tsx:67
+#, js-format
+msgid "%1$s: %2$d last week, %3$s."
+msgstr ""
+
+#: src/intelligence/components/PulseLine.tsx:75
+msgid "No unusual change last week."
+msgstr ""
+
+#. translators: %d: how many weeks before a change is measured against.
+#: src/intelligence/components/PulseLine.tsx:81
+#, js-format
+msgid "Too little history to judge. A change is measured against the %d week before."
+msgid_plural "Too little history to judge. A change is measured against the %d weeks before."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many so far this week.
+#: src/intelligence/components/PulseLine.tsx:92
+#, js-format
+msgid "%d so far this week"
+msgstr ""
+
+#. translators: 1: what changed, 2: its count last month, 3: what is usual.
+#: src/intelligence/components/PulseLine.tsx:100
+#, js-format
+msgid "%1$s: %2$d last month, %3$s."
+msgstr ""
+
+#: src/intelligence/components/PulseLine.tsx:108
+msgid "No unusual change last month."
+msgstr ""
+
+#. translators: %d: how many months before a change is measured against.
+#: src/intelligence/components/PulseLine.tsx:114
+#, js-format
+msgid "Too little history to judge. A change is measured against the %d month before."
+msgid_plural "Too little history to judge. A change is measured against the %d months before."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many so far this month.
+#: src/intelligence/components/PulseLine.tsx:125
+#, js-format
+msgid "%d so far this month"
+msgstr ""
+
+#. translators: 1: what the line draws, 2: the line in words.
+#: src/intelligence/components/PulseLine.tsx:201
+#, js-format
+msgid "The line draws %1$s. %2$s"
+msgstr ""
+
+#. translators: 1: the first day of the one bucket, 2: its count.
+#: src/intelligence/components/PulseLine.tsx:238
+#, js-format
+msgid "Items in the last period, from %1$s: %2$d"
+msgstr ""
+
+#: src/intelligence/components/PulseLine.tsx:250
+msgid "not read"
+msgstr ""
+
+#. translators: 1: how many buckets, 2: each bucket's count, oldest first, 3: the first day of the latest bucket, 4: its count.
+#: src/intelligence/components/PulseLine.tsx:257
+#, js-format
+msgid "Items in each of the last %1$d periods, oldest first: %2$s; the latest, from %3$s, counts %4$d"
+msgstr ""
+
+#. translators: 1: how many buckets, 2: each bucket's count, oldest first, 3: the first day of the latest bucket.
+#: src/intelligence/components/PulseLine.tsx:268
+#, js-format
+msgid "Items in each of the last %1$d periods, oldest first: %2$s; the latest, from %3$s, was not read"
+msgstr ""
+
+#: src/intelligence/components/SaveToCollection.tsx:58
+msgid "Recent"
+msgstr ""
+
+#: src/intelligence/components/SaveToCollection.tsx:62
+msgid "Every other folder"
+msgstr ""
+
+#: src/intelligence/components/SaveToCollection.tsx:186
+msgid "Make your first folder to save this item."
+msgstr ""
+
+#: src/intelligence/components/SaveToCollection.tsx:205
+msgid "Create and save"
+msgstr ""
+
+#: src/intelligence/components/SaveToCollection.tsx:242
+msgid "Save"
+msgstr ""
+
+#. translators: %s: the folder's name.
+#: src/intelligence/components/SaveToCollection.tsx:255
+#, js-format
+msgid "Saved to %s."
+msgstr ""
+
+#. translators: 1: the signal, 2: the value it counts.
+#. translators: 1: the row refused, 2: the refusal.
+#: src/intelligence/components/TrendTable.tsx:259
+#: src/intelligence/views/Review.tsx:1935
+#, js-format
+msgid "%1$s: %2$s"
+msgstr ""
+
+#: src/intelligence/components/TrendTable.tsx:352
+msgid "today"
+msgstr ""
+
+#: src/intelligence/components/TrendTable.tsx:353
+msgid "this week"
+msgstr ""
+
+#: src/intelligence/components/TrendTable.tsx:354
+msgid "this month"
+msgstr ""
+
+#. translators: %s: the day the week starts, as "9 Nov".
+#: src/intelligence/components/TrendTable.tsx:371
+#, js-format
+msgid "Week of %s"
+msgstr ""
+
+#. translators: %s: the day the month starts, as "1 Nov".
+#: src/intelligence/components/TrendTable.tsx:374
+#, js-format
+msgid "Month of %s"
+msgstr ""
+
+#. translators: %s: the bucket still running, as "Week of 9 Nov".
+#: src/intelligence/components/TrendTable.tsx:379
+#, js-format
+msgid "%s, so far"
+msgstr ""
+
+#: src/intelligence/components/TrendTable.tsx:549
+msgid "Trend rows"
+msgstr ""
+
+#: src/intelligence/components/TrendTable.tsx:554
+msgid "When"
+msgstr ""
+
+#: src/intelligence/components/TrendTable.tsx:555
+msgid "What"
+msgstr ""
+
+#: src/intelligence/components/UndoSnackbar.tsx:41
+#: src/intelligence/views/Review.tsx:573
+msgid "Undo"
+msgstr ""
+
+#. translators: %d: matches not yet seen.
+#. translators: %d: items the view admits from the last seven days.
+#. translators: %d: the watch's new items.
+#: src/intelligence/components/WatchRow.tsx:20
+#: src/intelligence/views/Lens.tsx:131
+#: src/intelligence/views/Watches.tsx:660
+#, js-format
+msgid "%d new"
+msgstr ""
+
+#: src/intelligence/components/WatchRow.tsx:23
+#: src/intelligence/views/Watches.tsx:216
+#: src/intelligence/views/Watches.tsx:844
+msgid "Not listed here; email only"
+msgstr ""
+
+#. translators: %s: the client's name.
+#: src/intelligence/hooks/useEndClient.ts:154
+#, js-format
+msgid "%s is now a former client."
+msgstr ""
+
+#. translators: 1: the client's name, 2: its key, 3: why the role was refused.
+#: src/intelligence/hooks/useEndClient.ts:177
+#, js-format
+msgid "%1$s (%2$s) is no longer a client, but former_client was not recorded: %3$s"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:226
+#: src/intelligence/views/Briefing.tsx:93
+msgid "Briefing"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:227
+#: src/intelligence/views/Search.tsx:518
+msgid "Search"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:228
+#: src/intelligence/views/Lens.tsx:390
+#: src/intelligence/views/Lens.tsx:526
+msgid "Team views"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:229
+#: src/intelligence/views/Graph.tsx:38
+msgid "Graph"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:232
+#: src/intelligence/IntelligencePage.tsx:255
+#: src/intelligence/views/Review.tsx:1921
+msgid "Review"
+msgstr ""
+
+#. translators: %d: how many items have suggested matches awaiting review.
+#: src/intelligence/IntelligencePage.tsx:235
+#, js-format
+msgid "Review %d"
+msgstr ""
+
+#. translators: %d: the reader's new matches across their watches.
+#: src/intelligence/IntelligencePage.tsx:242
+#, js-format
+msgid "Watches %d"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:245
+#: src/intelligence/IntelligencePage.tsx:256
+#: src/intelligence/views/Watches.tsx:418
+msgid "Watches"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:354
+msgid "Layout saved."
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:381
+#: newspack-intelligence.php:50
+#: newspack-intelligence.php:51
+msgid "Intelligence"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:391
+msgid "Views"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:528
+msgid "Discard your changes to this layout?"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:532
+msgid "Discard changes"
+msgstr ""
+
+#: src/intelligence/IntelligencePage.tsx:536
+msgid "Keep editing"
+msgstr ""
+
+#: src/intelligence/layout/LayoutEditor.tsx:40
+msgid "Edit the Briefing layout"
+msgstr ""
+
+#: src/intelligence/layout/LayoutEditor.tsx:41
+msgid "Edit the team view layout"
+msgstr ""
+
+#: src/intelligence/layout/LayoutEditor.tsx:42
+msgid "Edit the profile layout"
+msgstr ""
+
+#: src/intelligence/layout/LayoutEditor.tsx:43
+msgid "Edit the graph layout"
+msgstr ""
+
+#. translators: %s: the team view or the entity the layout previews with.
+#: src/intelligence/layout/LayoutEditor.tsx:54
+#, js-format
+msgid "Preview with %s"
+msgstr ""
+
+#: src/intelligence/layout/LayoutEditor.tsx:115
+msgid "Choose an entity to preview with"
+msgstr ""
+
+#: src/intelligence/layout/LayoutEditor.tsx:124
+msgid "Preview with"
+msgstr ""
+
+#: src/intelligence/views/Briefing.tsx:94
+msgid "What changed since you last looked, and what needs attention."
+msgstr ""
+
+#: src/intelligence/views/Briefing.tsx:102
+msgid "Briefing actions"
+msgstr ""
+
+#: src/intelligence/views/Collections.tsx:80
+msgid "Excluded"
+msgstr ""
+
+#: src/intelligence/views/Collections.tsx:85
+msgid "No item is excluded from every view."
+msgstr ""
+
+#: src/intelligence/views/Collections.tsx:118
+msgid "Include again"
+msgstr ""
+
+#. translators: %s: who excluded it, such as "a curator".
+#: src/intelligence/views/Collections.tsx:128
+#, js-format
+msgid "Excluded by %s"
+msgstr ""
+
+#. translators: 1: the former client role's word, 2: the year it became a client, 3: the year it stopped.
+#: src/intelligence/views/Entity.tsx:83
+#, js-format
+msgid "%1$s, %2$s to %3$s"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:137
+msgid "Churn-risk note"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:148
+msgid "What puts it at risk"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:151
+msgid "Owner"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:154
+msgid "Next step"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:157
+msgid "By"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:160
+msgid "Save note"
+msgstr ""
+
+#. translators: %s: the view that opened the profile.
+#: src/intelligence/views/Entity.tsx:191
+#, js-format
+msgid "Back to %s"
+msgstr ""
+
+#. translators: %s: the client's name.
+#: src/intelligence/views/Entity.tsx:299
+#, js-format
+msgid "Removed the link to %s."
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:334
+msgid "This profile is not available to you, or it no longer exists."
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:387
+#: src/intelligence/views/Lens.tsx:592
+msgid "Watch"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:412
+msgid "Profile actions"
+msgstr ""
+
+#: src/intelligence/views/Entity.tsx:432
+msgid "Add a churn-risk note"
+msgstr ""
+
+#: src/intelligence/views/Graph.tsx:39
+msgid "Everyone and everything the collected items are about, each joined to what its profile lists as related."
+msgstr ""
+
+#: src/intelligence/views/Graph.tsx:47
+msgid "Graph actions"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:90
+#: src/intelligence/views/Lens.tsx:101
+msgid "Not set"
+msgstr ""
+
+#. translators: %d: how many days a view looks back.
+#. translators: %d: how many days the team view reads.
+#: src/intelligence/views/Lens.tsx:112
+#: src/intelligence/views/Search.tsx:245
+#, js-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/views/Lens.tsx:193
+msgid "New team view"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:199
+#: src/intelligence/views/Watches.tsx:591
+#: src/intelligence/views/Watches.tsx:994
+msgid "Name"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:203
+msgid "What it is for"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:214
+#: src/intelligence/views/Search.tsx:79
+msgid "Topics"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:237
+#: src/intelligence/views/Search.tsx:240
+msgid "Look back"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:280
+msgid "Save view"
+msgstr ""
+
+#. translators: %s: the view's name.
+#: src/intelligence/views/Lens.tsx:309
+#, js-format
+msgid "Remove the %s view? Watches that follow it will stop."
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:331
+msgid "Remove view"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:363
+#: src/intelligence/views/Search.tsx:170
+#: src/intelligence/views/Watches.tsx:155
+msgid "Team view"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:527
+msgid "Saved views for each team, with what moved this week."
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:539
+#: src/intelligence/views/Lens.tsx:555
+msgid "New view"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:551
+#: src/intelligence/views/Lens.tsx:559
+msgid "No team views yet. A view saves a set of filters and charts what moves inside it."
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:618
+msgid "Team view actions"
+msgstr ""
+
+#: src/intelligence/views/Lens.tsx:627
+msgid "Remove view…"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:291
+msgid "Keys: J and K to move, Y yes, N no, M same as…, Z undo."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:302
+msgid "Nothing to review. New suggestions arrive as items are read."
+msgstr ""
+
+#. translators: 1: what the entity is to the item, 2: how it was found, 3: how sure, as "exact match" or "61% match".
+#: src/intelligence/views/Review.tsx:319
+#, js-format
+msgid "%1$s by %2$s, %3$s."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:323
+msgid "exact match"
+msgstr ""
+
+#. translators: %d: confidence, 0 to 99.
+#: src/intelligence/views/Review.tsx:326
+#, js-format
+msgid "%d%% match"
+msgstr ""
+
+#. translators: %s: the judgment, as its snackbar says it.
+#: src/intelligence/views/Review.tsx:568
+#, js-format
+msgid "Undo: %s"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:693
+#, js-format
+msgid "Reject %s"
+msgstr ""
+
+#. translators: <entity /> is the entity's name.
+#: src/intelligence/views/Review.tsx:743
+msgid "Is this about <entity />?"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:768
+#, js-format
+msgid "Confirm %s"
+msgstr ""
+
+#. translators: %d: how many more matches the item holds than the queue shows.
+#: src/intelligence/views/Review.tsx:819
+#, js-format
+msgid "%d more match waits beyond these."
+msgid_plural "%d more matches wait beyond these."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: <entity /> is the entity's name; %s: its type.
+#: src/intelligence/views/Review.tsx:866
+#, js-format
+msgid "New name: <entity />, a %s"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:872
+msgid "New name: <entity />"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:901
+#, js-format
+msgid "Accept %s"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:913
+#, js-format
+msgid "%s is the same as…"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:918
+msgid "Same as…"
+msgstr ""
+
+#. translators: %d: how many stories carry the theme.
+#: src/intelligence/views/Review.tsx:936
+#, js-format
+msgid "%d story"
+msgid_plural "%d stories"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: a word both themes' names hold, quoted.
+#: src/intelligence/views/Review.tsx:967
+#, js-format
+msgid "\"%s\""
+msgstr ""
+
+#. translators: 1: the first theme's stories, 2: the second theme's stories, 3: the entities their stories share, 4: the words their names share, quoted and listed.
+#: src/intelligence/views/Review.tsx:983
+#, js-format
+msgid "%1$s and %2$s; %3$s in common; both say %4$s"
+msgstr ""
+
+#. translators: %d: how many entities both themes' stories are about.
+#: src/intelligence/views/Review.tsx:991
+#, js-format
+msgid "%d entity"
+msgid_plural "%d entities"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: the theme kept, the other merging into it.
+#: src/intelligence/views/Review.tsx:1019
+#, js-format
+msgid "Keep \"%s\""
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1030
+msgid "Not the same"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:1087
+#, js-format
+msgid "Merge %s into…"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1094
+msgid "Merge into"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1101
+msgid "Its names and items move to the record you pick. This cannot be undone."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1122
+msgid "Merge"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1367
+msgid "Undone."
+msgstr ""
+
+#. translators: 1: the entity merged away, 2: the entity it merges into.
+#. translators: 1: the theme merged away, 2: the theme it merges into.
+#: src/intelligence/views/Review.tsx:1434
+#: src/intelligence/views/Review.tsx:1850
+#, js-format
+msgid "Merged %1$s into %2$s."
+msgstr ""
+
+#. translators: 1: the entity's name, 2: the item's title.
+#: src/intelligence/views/Review.tsx:1454
+#, js-format
+msgid "%1$s in %2$s"
+msgstr ""
+
+#. translators: 1, 2: the two themes.
+#: src/intelligence/views/Review.tsx:1473
+#, js-format
+msgid "%1$s and %2$s"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1580
+msgid "Confirmed."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1581
+#: src/intelligence/views/Review.tsx:1583
+msgid "Rejected."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1582
+msgid "Accepted."
+msgstr ""
+
+#. translators: %s: the item's title, or the entity's name.
+#: src/intelligence/views/Review.tsx:1631
+#, js-format
+msgid "Select %s"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1638
+msgid "Suggested matches"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:1661
+#, js-format
+msgid "Confirmed %s."
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:1675
+#: src/intelligence/views/Review.tsx:1765
+#, js-format
+msgid "Rejected %s."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1690
+msgid "Yes, it is"
+msgstr ""
+
+#. translators: %d: how many matches.
+#: src/intelligence/views/Review.tsx:1697
+#, js-format
+msgid "Confirmed %d match."
+msgid_plural "Confirmed %d matches."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/views/Review.tsx:1709
+#: src/intelligence/views/Review.tsx:1806
+msgid "No"
+msgstr ""
+
+#. translators: %d: how many matches.
+#: src/intelligence/views/Review.tsx:1716
+#, js-format
+msgid "Rejected %d match."
+msgid_plural "Rejected %d matches."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/views/Review.tsx:1730
+msgid "Suggested names"
+msgstr ""
+
+#. translators: %s: the entity's name.
+#: src/intelligence/views/Review.tsx:1751
+#, js-format
+msgid "Accepted %s."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1787
+msgid "Add it"
+msgstr ""
+
+#. translators: %d: how many names.
+#: src/intelligence/views/Review.tsx:1794
+#, js-format
+msgid "Accepted %d name."
+msgid_plural "Accepted %d names."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many names.
+#: src/intelligence/views/Review.tsx:1813
+#, js-format
+msgid "Rejected %d name."
+msgid_plural "Rejected %d names."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/views/Review.tsx:1827
+msgid "Similar themes"
+msgstr ""
+
+#. translators: %s: the theme kept.
+#: src/intelligence/views/Review.tsx:1859
+#, js-format
+msgid "Kept \"%s\"."
+msgstr ""
+
+#. translators: 1: one theme, 2: the theme it is kept apart from.
+#: src/intelligence/views/Review.tsx:1873
+#, js-format
+msgid "Kept %1$s and %2$s apart."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1880
+msgid "Not the same."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1922
+msgid "The extractor suggests which client or company each item is about. Confirm the right ones and reject the rest."
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:1950
+msgid "Review queues"
+msgstr ""
+
+#: src/intelligence/views/Review.tsx:2047
+msgid "Previous"
+msgstr ""
+
+#. translators: %s: the entity it merges into.
+#: src/intelligence/views/Review.tsx:2083
+#, js-format
+msgid "Merged into %s."
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:78
+#: newspack-intelligence.php:260
+msgid "Kind of news"
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:195
+msgid "Dates"
+msgstr ""
+
+#. translators: %s: the lens's name.
+#: src/intelligence/views/Search.tsx:267
+#, js-format
+msgid "%s searches with"
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:278
+msgid "Any"
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:285
+msgid "A search reads every tier you may read, so editing drops this team view’s tiers."
+msgstr ""
+
+#. translators: %s: how many items match.
+#: src/intelligence/views/Search.tsx:354
+#, js-format
+msgid "%s item, newest first"
+msgid_plural "%s items, newest first"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: how many items match.
+#: src/intelligence/views/Search.tsx:364
+#, js-format
+msgid "%s item, most important first"
+msgid_plural "%s items, most important first"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/views/Search.tsx:377
+msgid "Sort"
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:385
+msgid "Newest"
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:519
+msgid "Ask a question the graph answers, or find items by their words and filters."
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:542
+msgid "Find items"
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:554
+msgid "Nothing matches these filters."
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:558
+msgid "Remove filters"
+msgstr ""
+
+#: src/intelligence/views/Search.tsx:581
+msgid "Search words"
+msgstr ""
+
+#. translators: %d: how many filters narrow the search.
+#: src/intelligence/views/Search.tsx:593
+#, js-format
+msgid "Filters (%d)"
+msgstr ""
+
+#. translators: %d: how many items match.
+#: src/intelligence/views/Search.tsx:633
+#, js-format
+msgid "Show %d item"
+msgid_plural "Show %d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/views/Search.tsx:651
+msgid "Edit as my own search"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:154
+msgid "A team view"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:158
+msgid "A client or company"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:162
+msgid "A folder"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:178
+msgid "List new items here"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:179
+msgid "Here"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:180
+msgid "here"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:183
+msgid "Email me a daily digest"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:184
+msgid "Daily email"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:185
+msgid "daily email"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:188
+msgid "Email me each new item"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:189
+msgid "Each new item"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:190
+msgid "each new item"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:419
+msgid "Clients, team views and folders you follow, with what is new in each."
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:440
+msgid "You are not watching anything yet. Watch a client, a team view or a folder to collect its new items here."
+msgstr ""
+
+#. translators: %s: the watch's name.
+#: src/intelligence/views/Watches.tsx:509
+#, js-format
+msgid "%s saved."
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:548
+#: src/intelligence/views/Watches.tsx:999
+msgid "Watching"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:554
+#: src/intelligence/views/Watches.tsx:1028
+msgid "Delivery"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:559
+msgid "New"
+msgstr ""
+
+#. translators: %d: the matches marked seen.
+#: src/intelligence/views/Watches.tsx:759
+#, js-format
+msgid "Marked %d as seen."
+msgid_plural "Marked %d as seen."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: the matches shown.
+#: src/intelligence/views/Watches.tsx:785
+#, js-format
+msgid "Mark %d as seen"
+msgstr ""
+
+#. translators: %s: the watch's name.
+#: src/intelligence/views/Watches.tsx:800
+#, js-format
+msgid "More actions for %s"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:809
+msgid "Stop watching…"
+msgstr ""
+
+#. translators: %d: the watch's new matches.
+#: src/intelligence/views/Watches.tsx:825
+#, js-format
+msgid "%d new item since you last marked them seen."
+msgid_plural "%d new items since you last marked them seen."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/intelligence/views/Watches.tsx:840
+#: src/intelligence/views/Watches.tsx:868
+msgid "Nothing new. Items appear here as they arrive."
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:924
+msgid "Mark seen"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:1049
+msgid "Save watch"
+msgstr ""
+
+#. translators: %s: the watch's name.
+#: src/intelligence/views/Watches.tsx:1150
+#, js-format
+msgid "Stop watching %s?"
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:1157
+msgid "Its list of new items goes with it."
+msgstr ""
+
+#: src/intelligence/views/Watches.tsx:1175
+msgid "Stop watching"
+msgstr ""
+
+#. Plugin Name of the plugin
+#: newspack-intelligence.php
+#: newspack-intelligence.php:299
+msgid "Newspack Intelligence"
+msgstr ""
+
+#. Description of the plugin
+#: newspack-intelligence.php
+msgid "Collects and curates intelligence as an entity graph, built on the newspack-nodes substrate."
+msgstr ""
+
+#. Author of the plugin
+#: newspack-intelligence.php
+msgid "Automattic"
+msgstr ""
+
+#. Author URI of the plugin
+#: newspack-intelligence.php
+msgid "https://newspack.com/"
+msgstr ""
+
+#: includes/class-clients-settings.php:57
+msgid "Import Clients"
+msgstr ""
+
+#: includes/class-clients-settings.php:60
+msgid "Import CSV"
+msgstr ""
+
+#: includes/class-clients-settings.php:71
+msgid "Clients imported."
+msgstr ""
+
+#: includes/class-restricted-settings.php:54
+msgid "Restricted access"
+msgstr ""
+
+#: includes/class-restricted-settings.php:55
+msgid "A user granted restricted access reads restricted items, on the Intelligence page and through the MCP door, beside public and internal ones."
+msgstr ""
+
+#: includes/class-restricted-settings.php:58
+msgid "No user holds a restricted access grant."
+msgstr ""
+
+#: includes/class-restricted-settings.php:61
+msgid "Revoke"
+msgstr ""
+
+#: includes/class-restricted-settings.php:63
+msgid "Grant"
+msgstr ""
+
+#: includes/class-restricted-settings.php:64
+msgid "A role carrying the capability, and on a multisite a super admin, also reads restricted items without a grant."
+msgstr ""
+
+#: includes/class-restricted-settings.php:78
+msgid "Login"
+msgstr ""
+
+#. translators: %d: how many signals.
+#: includes/class-watcher-node.php:386
+msgid "Intelligence digest"
+msgstr ""
+
+#. translators: %d: how many signals.
+#: includes/class-watcher-node.php:386
+#, php-format
+msgid "%d signal"
+msgid_plural "%d signals"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many more matches the email leaves out.
+#: includes/class-watcher-node.php:420
+#, php-format
+msgid "- and %d more on the Intelligence page"
+msgstr ""
+
+#. translators: 1: the signal's axis, 2: its kind, 3: what it counts and the value counted, then a comma, or nothing, 4: its count, 5: the first day of its bucket, 6: the mean of the buckets before it.
+#: includes/class-watcher-node.php:425
+#, php-format
+msgid "Signal (%1$s, %2$s): %3$s%4$d from %5$s, against a mean of %6$.1f"
+msgstr ""
+
+#. translators: %s: the watch's address on the Intelligence page.
+#: includes/class-watcher-node.php:432
+#, php-format
+msgid "Open this watch: %s"
+msgstr ""
+
+#. translators: %d: how many new matches.
+#: includes/class-watcher-node.php:442
+#, php-format
+msgid "%d new match"
+msgid_plural "%d new matches"
+msgstr[0] ""
+msgstr[1] ""
+
+#: newspack-intelligence.php:159
+msgid "Award"
+msgstr ""
+
+#: newspack-intelligence.php:160
+msgid "Launch"
+msgstr ""
+
+#: newspack-intelligence.php:161
+msgid "Release"
+msgstr ""
+
+#: newspack-intelligence.php:162
+msgid "Funding"
+msgstr ""
+
+#: newspack-intelligence.php:163
+msgid "Hire"
+msgstr ""
+
+#: newspack-intelligence.php:164
+msgid "Departure"
+msgstr ""
+
+#: newspack-intelligence.php:165
+msgid "Partnership"
+msgstr ""
+
+#: newspack-intelligence.php:166
+msgid "Incident"
+msgstr ""
+
+#: newspack-intelligence.php:167
+msgid "Bug"
+msgstr ""
+
+#: newspack-intelligence.php:168
+msgid "Feature request"
+msgstr ""
+
+#: newspack-intelligence.php:169
+msgid "Complaint"
+msgstr ""
+
+#: newspack-intelligence.php:170
+msgid "Praise"
+msgstr ""
+
+#. translators: %s: who runs the deployment.
+#: newspack-intelligence.php:172
+#, php-format
+msgid "Leaving %s"
+msgstr ""
+
+#. translators: %s: who runs the deployment.
+#: newspack-intelligence.php:172
+msgid "Leaving"
+msgstr ""
+
+#: newspack-intelligence.php:173
+msgid "Churn risk"
+msgstr ""
+
+#: newspack-intelligence.php:174
+msgid "Research"
+msgstr ""
+
+#: newspack-intelligence.php:175
+msgid "Other"
+msgstr ""
+
+#: newspack-intelligence.php:179
+msgid "Former client"
+msgstr ""
+
+#: newspack-intelligence.php:180
+msgid "Prospect"
+msgstr ""
+
+#: newspack-intelligence.php:181
+msgid "Competitor"
+msgstr ""
+
+#: newspack-intelligence.php:182
+msgid "Partner"
+msgstr ""
+
+#: newspack-intelligence.php:183
+msgid "Funder"
+msgstr ""
+
+#: newspack-intelligence.php:184
+msgid "Industry group"
+msgstr ""
+
+#. translators: %s: who runs the deployment.
+#: newspack-intelligence.php:186
+#, php-format
+msgid "%s product"
+msgstr ""
+
+#. translators: %s: who runs the deployment.
+#: newspack-intelligence.php:186
+msgid "Own product"
+msgstr ""
+
+#: newspack-intelligence.php:189
+msgid "Company"
+msgstr ""
+
+#: newspack-intelligence.php:190
+msgid "Person"
+msgstr ""
+
+#: newspack-intelligence.php:191
+#: newspack-intelligence.php:205
+msgid "Place"
+msgstr ""
+
+#: newspack-intelligence.php:192
+msgid "Product"
+msgstr ""
+
+#: newspack-intelligence.php:193
+#: newspack-intelligence.php:261
+msgid "Topic"
+msgstr ""
+
+#: newspack-intelligence.php:194
+msgid "Event"
+msgstr ""
+
+#: newspack-intelligence.php:197
+msgid "Accepted"
+msgstr ""
+
+#: newspack-intelligence.php:198
+msgid "Suggested"
+msgstr ""
+
+#: newspack-intelligence.php:199
+msgid "Rejected"
+msgstr ""
+
+#: newspack-intelligence.php:202
+msgid "Official name"
+msgstr ""
+
+#: newspack-intelligence.php:203
+msgid "Also known as"
+msgstr ""
+
+#: newspack-intelligence.php:204
+msgid "Short name"
+msgstr ""
+
+#: newspack-intelligence.php:208
+msgid "Website"
+msgstr ""
+
+#: newspack-intelligence.php:209
+msgid "GitHub organization"
+msgstr ""
+
+#: newspack-intelligence.php:210
+msgid "GitHub repository"
+msgstr ""
+
+#: newspack-intelligence.php:211
+msgid "LinkedIn page"
+msgstr ""
+
+#: newspack-intelligence.php:212
+msgid "X account"
+msgstr ""
+
+#: newspack-intelligence.php:213
+msgid "Site ID"
+msgstr ""
+
+#: newspack-intelligence.php:214
+msgid "Linear team"
+msgstr ""
+
+#: newspack-intelligence.php:217
+msgid "works for"
+msgstr ""
+
+#: newspack-intelligence.php:218
+msgid "is part of"
+msgstr ""
+
+#: newspack-intelligence.php:219
+msgid "funds"
+msgstr ""
+
+#: newspack-intelligence.php:220
+msgid "partners with"
+msgstr ""
+
+#: newspack-intelligence.php:221
+msgid "competes with"
+msgstr ""
+
+#: newspack-intelligence.php:222
+msgid "uses"
+msgstr ""
+
+#: newspack-intelligence.php:223
+msgid "won"
+msgstr ""
+
+#: newspack-intelligence.php:224
+msgid "launched"
+msgstr ""
+
+#: newspack-intelligence.php:225
+msgid "is in"
+msgstr ""
+
+#: newspack-intelligence.php:228
+msgid "GitHub"
+msgstr ""
+
+#: newspack-intelligence.php:229
+msgid "RSS feed"
+msgstr ""
+
+#: newspack-intelligence.php:230
+msgid "P2"
+msgstr ""
+
+#: newspack-intelligence.php:231
+msgid "Linear"
+msgstr ""
+
+#: newspack-intelligence.php:232
+msgid "Slack"
+msgstr ""
+
+#: newspack-intelligence.php:233
+msgid "Unthread"
+msgstr ""
+
+#. translators: %s: what jumped, a kind of news, a topic or a theme.
+#: newspack-intelligence.php:237
+#, php-format
+msgid "%s jumped"
+msgstr ""
+
+#: newspack-intelligence.php:238
+msgid "Published more than usual"
+msgstr ""
+
+#: newspack-intelligence.php:239
+msgid "Published less than usual"
+msgstr ""
+
+#: newspack-intelligence.php:240
+msgid "Went quiet"
+msgstr ""
+
+#: newspack-intelligence.php:243
+msgid "Collecting"
+msgstr ""
+
+#: newspack-intelligence.php:244
+msgid "Matching items to clients"
+msgstr ""
+
+#: newspack-intelligence.php:246
+msgid "Summaries"
+msgstr ""
+
+#: newspack-intelligence.php:247
+msgid "AI requests waiting"
+msgstr ""
+
+#: newspack-intelligence.php:250
+msgid "Public"
+msgstr ""
+
+#: newspack-intelligence.php:251
+msgid "Internal"
+msgstr ""
+
+#: newspack-intelligence.php:252
+msgid "Restricted"
+msgstr ""
+
+#: newspack-intelligence.php:255
+msgid "Day"
+msgstr ""
+
+#: newspack-intelligence.php:256
+msgid "Week"
+msgstr ""
+
+#: newspack-intelligence.php:257
+msgid "Month"
+msgstr ""
+
+#: newspack-intelligence.php:262
+msgid "Theme"
+msgstr ""
+
+#: newspack-intelligence.php:265
+msgid "The subject"
+msgstr ""
+
+#: newspack-intelligence.php:266
+msgid "Mentioned"
+msgstr ""
+
+#: newspack-intelligence.php:267
+msgid "A topic"
+msgstr ""
+
+#: newspack-intelligence.php:268
+msgid "The publisher"
+msgstr ""
+
+#: newspack-intelligence.php:271
+msgid "its identifier"
+msgstr ""
+
+#: newspack-intelligence.php:272
+msgid "its name"
+msgstr ""
+
+#: newspack-intelligence.php:273
+msgid "an alias"
+msgstr ""
+
+#: newspack-intelligence.php:274
+msgid "its acronym"
+msgstr ""
+
+#: newspack-intelligence.php:275
+msgid "its domain"
+msgstr ""
+
+#: newspack-intelligence.php:276
+msgid "a similar name"
+msgstr ""
+
+#: newspack-intelligence.php:277
+msgid "a person"
+msgstr ""
+
+#: newspack-intelligence.php:278
+msgid "extraction"
+msgstr ""
+
+#: newspack-intelligence.php:281
+msgid "Newsletter"
+msgstr ""
+
+#: newspack-intelligence.php:282
+msgid "LinkedIn"
+msgstr ""
+
+#: newspack-intelligence.php:283
+msgid "Site"
+msgstr ""
+
+#: newspack-intelligence.php:298
+#: newspack-intelligence.php:311
+msgid "Newspack Intelligence Settings"
+msgstr ""
+
+#: newspack-intelligence.php:325
+msgid "Not allowed."
+msgstr ""

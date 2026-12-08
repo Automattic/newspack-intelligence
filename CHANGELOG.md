@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.8] - 2026-12-07
+
 ### Changed
 
 - **A stale nested `@param` fails lint in TypeScript.** The synced TypeScript override loads the synced `scripts/eslint-plugin-local/`, installed here as a `file:` devDependency, whose `local/nested-param-names` refuses a nested `@param root.member` naming no key its destructured parameter declares.
