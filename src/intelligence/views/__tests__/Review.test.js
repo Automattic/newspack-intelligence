@@ -119,10 +119,16 @@ beforeEach( () => {
 	wire = intelWire();
 	wire.replies.review = ( [ what ] ) =>
 		'links' === what
-			? { links: [ LINK, SIBLING ], total: TOTALS.links, available: true }
+			? {
+					links: [ LINK, SIBLING ],
+					total: TOTALS.links,
+					next: null,
+					available: true,
+			  }
 			: {
 					entities: [ PROPOSED ],
 					total: TOTALS.entities,
+					next: null,
 					available: true,
 			  };
 	wire.replies.theme_suggestions = {
@@ -205,7 +211,8 @@ afterEach( () => {
  * @return {import('react').ReactElement} Its state.
  */
 function Probe( { scope, command, args } ) {
-	const { loading, stale } = useIntelRead( scope, command, args );
+	// The probe reads the cache's state, so it takes any answer's shape.
+	const { loading, stale } = useIntelRead( scope, command, args, () => true );
 	if ( loading ) {
 		return <p>{ `${ command } owed` }</p>;
 	}
@@ -326,8 +333,8 @@ describe( 'Review — queues', () => {
 	it( 'says each queue is empty, or that the graph is unavailable', async () => {
 		wire.replies.review = ( [ what ] ) =>
 			'links' === what
-				? { links: [], total: 0, available: true }
-				: { entities: [], total: 0, available: false };
+				? { links: [], total: 0, next: null, available: true }
+				: { entities: [], total: 0, next: null, available: false };
 		renderReview();
 		expect(
 			await within( queue( 'Suggested matches' ) ).findByText(
@@ -385,9 +392,10 @@ describe( 'Review — rows', () => {
 							{ ...SIBLING, item_links: 7 },
 						],
 						total: TOTALS.links,
+						next: null,
 						available: true,
 				  }
-				: { entities: [], total: 0, available: true };
+				: { entities: [], total: 0, next: null, available: true };
 		renderReview( { canTune: true } );
 		const links = queue( 'Suggested matches' );
 		expect(
@@ -415,9 +423,10 @@ describe( 'Review — rows', () => {
 							{ ...SIBLING, item_links: 7 },
 						],
 						total: TOTALS.links,
+						next: null,
 						available: true,
 				  }
-				: { entities: [], total: 0, available: true };
+				: { entities: [], total: 0, next: null, available: true };
 		renderReview( { canTune: true } );
 		const links = queue( 'Suggested matches' );
 		for ( const link of [ LINK, SIBLING ] ) {
@@ -448,6 +457,7 @@ describe( 'Review — rows', () => {
 					  ]
 					: [],
 			total: 1,
+			next: null,
 			available: true,
 		} );
 		renderReview();
@@ -455,6 +465,25 @@ describe( 'Review — rows', () => {
 			name: LINK.name,
 		} );
 		expect( screen.queryByText( /more match/ ) ).toBeNull();
+	} );
+
+	it( 'names a proposed entity whose type is unknown without a type', async () => {
+		wire.replies.review = ( [ what ] ) =>
+			'links' === what
+				? { links: [], total: 0, next: null, available: true }
+				: {
+						entities: [ { ...PROPOSED, type: null } ],
+						total: 1,
+						next: null,
+						available: true,
+				  };
+		renderReview();
+		const row = rowOf(
+			await within( queue( 'Suggested names' ) ).findByRole( 'button', {
+				name: 'Valley Times',
+			} )
+		);
+		expect( row ).toHaveTextContent( /^New name: Valley Times(?!,)/ );
 	} );
 
 	it( "names a proposed entity with its type's word, never its key", async () => {
@@ -596,9 +625,10 @@ describe( 'Review — evidence', () => {
 				? {
 						links: [ { ...LINK, evidence, item_links: 1 } ],
 						total: 1,
+						next: null,
 						available: true,
 				  }
-				: { entities: [], total: 0, available: true };
+				: { entities: [], total: 0, next: null, available: true };
 		renderReview();
 		const links = queue( 'Suggested matches' );
 		await within( links ).findByRole( 'button', {
@@ -728,7 +758,7 @@ describe( 'Review — judgments', () => {
 		const answer = wire.replies.review;
 		wire.replies.review = ( tokens ) =>
 			'links' === tokens[ 0 ] && confirmed
-				? { links: [ SIBLING ], total: 40, available: true }
+				? { links: [ SIBLING ], total: 40, next: null, available: true }
 				: answer( tokens );
 		renderReview( { canTune: true } );
 		const links = queue( 'Suggested matches' );
@@ -1055,10 +1085,16 @@ describe( 'Review — judgments', () => {
 		let listed = [ LINK, SIBLING ];
 		wire.replies.review = ( [ what ] ) =>
 			'links' === what
-				? { links: listed, total: listed.length, available: true }
+				? {
+						links: listed,
+						total: listed.length,
+						next: null,
+						available: true,
+				  }
 				: {
 						entities: [ PROPOSED, COASTLINE ],
 						total: 2,
+						next: null,
 						available: true,
 				  };
 		wire.replies.confirm_link = () => {
@@ -1155,8 +1191,13 @@ describe( 'Review — judgments', () => {
 		let listed = [ LINK, SIBLING ];
 		wire.replies.review = ( [ what ] ) =>
 			'links' === what
-				? { links: listed, total: listed.length, available: true }
-				: { entities: [], total: 0, available: true };
+				? {
+						links: listed,
+						total: listed.length,
+						next: null,
+						available: true,
+				  }
+				: { entities: [], total: 0, next: null, available: true };
 		wire.replies.confirm_link = () => {
 			listed = [ SIBLING ];
 			return { ok: true, event_id: 'ev-c' };
@@ -1201,9 +1242,10 @@ describe( 'Review — judgments', () => {
 							{ ...LINK, item_key: itemKey, item_links: 1 },
 						],
 						total: 1,
+						next: null,
 						available: true,
 				  }
-				: { entities: [], total: 0, available: true };
+				: { entities: [], total: 0, next: null, available: true };
 		wire.replies.confirm_link = never;
 		renderReview( { canTune: true } );
 		const links = queue( 'Suggested matches' );
@@ -1352,10 +1394,11 @@ describe( 'Review — same as…', () => {
 		};
 		wire.replies.review = ( [ what ] ) =>
 			'links' === what
-				? { links: [], total: 0, available: true }
+				? { links: [], total: 0, next: null, available: true }
 				: {
 						entities: [ COASTLINE, PROPOSED, FERNWOOD ],
 						total: 3,
+						next: null,
 						available: true,
 				  };
 		wire.replies.merge_entities = { ok: true, event_id: 'ev-m3' };
@@ -1397,12 +1440,18 @@ describe( 'Review — same as…', () => {
 		let dropped = false;
 		wire.replies.review = ( [ what ] ) =>
 			'links' === what
-				? { links: [ LINK, SIBLING ], total: 2, available: true }
+				? {
+						links: [ LINK, SIBLING ],
+						total: 2,
+						next: null,
+						available: true,
+				  }
 				: {
 						entities: dropped
 							? [ COASTLINE, FERNWOOD ]
 							: [ COASTLINE, PROPOSED, FERNWOOD ],
 						total: 3,
+						next: null,
 						available: true,
 				  };
 		wire.replies.confirm_link = () => {
@@ -1578,10 +1627,11 @@ describe( 'Review — same as…', () => {
 		};
 		wire.replies.review = ( [ what ] ) =>
 			'links' === what
-				? { links: [], total: 0, available: true }
+				? { links: [], total: 0, next: null, available: true }
 				: {
 						entities: [ PROPOSED, FERNWOOD ],
 						total: 2,
+						next: null,
 						available: true,
 				  };
 		let land;
@@ -2355,6 +2405,7 @@ describe.each( [
 		wire.replies.review = ( [ what ] ) => ( {
 			[ what ]: [],
 			total: 0,
+			next: null,
 			available: true,
 		} );
 		renderReview();
@@ -2403,11 +2454,13 @@ describe( 'Review — undo', () => {
 				? {
 						links: [ HARBOR, SIBLING ],
 						total: TOTALS.links,
+						next: null,
 						available: true,
 				  }
 				: {
 						entities: [ PROPOSED ],
 						total: TOTALS.entities,
+						next: null,
 						available: true,
 				  };
 		wire.replies.reject_link = { ok: true, event_id: 'ev-r' };
@@ -2507,9 +2560,10 @@ describe( 'Review — undo', () => {
 							item_links: 3,
 						} ) ),
 						total: 3,
+						next: null,
 						available: true,
 				  }
-				: { entities: [], total: 0, available: true };
+				: { entities: [], total: 0, next: null, available: true };
 		renderReview( { canTune: true } );
 		await focusHarbor();
 		await act( async () => key( document.activeElement, 'n' ) );
@@ -2846,10 +2900,16 @@ describe( 'Review — a checked run', () => {
 		window.Element.prototype.scrollIntoView = jest.fn();
 		wire.replies.review = ( [ what ] ) =>
 			'links' === what
-				? { links: RUN, total: TOTALS.links, available: true }
+				? {
+						links: RUN,
+						total: TOTALS.links,
+						next: null,
+						available: true,
+				  }
 				: {
 						entities: [ PROPOSED, COASTLINE ],
 						total: TOTALS.entities,
+						next: null,
 						available: true,
 				  };
 	} );
@@ -2996,9 +3056,10 @@ describe( 'Review — a checked run', () => {
 				? {
 						links: [ LINK, SIBLING, HARBOR_ITEM ],
 						total: TOTALS.links,
+						next: null,
 						available: true,
 				  }
-				: { entities: [], total: 0, available: true };
+				: { entities: [], total: 0, next: null, available: true };
 		wire.replies.reject_link = { ok: true, event_id: 'ev-run' };
 		renderReview( { canTune: true } );
 		await within( queue( 'Suggested matches' ) ).findByRole( 'checkbox', {
@@ -3071,9 +3132,10 @@ describe( 'Review — a checked run', () => {
 				? {
 						links: [ LINK, SIBLING ],
 						total: TOTALS.links,
+						next: null,
 						available: true,
 				  }
-				: { entities: [], total: 0, available: true };
+				: { entities: [], total: 0, next: null, available: true };
 		renderReview( { canTune: true } );
 		for ( const link of [ LINK, SIBLING ] ) {
 			fireEvent.click(
@@ -3328,6 +3390,28 @@ describe( 'Review — pages', () => {
 			name: `Reject ${ SIBLING.name }`,
 		} );
 		expect( rowOf( back ) ).toHaveTextContent( 'the wire is down' );
+	} );
+
+	it( 'answers a send that throws something not an Error with what it threw', async () => {
+		renderReview( { canTune: true } );
+		const reject = await within( queue( 'Suggested matches' ) ).findByRole(
+			'button',
+			{ name: `Reject ${ SIBLING.name }` }
+		);
+		jest.spyOn(
+			Core.node( 'intelligence:reject_link:fetch' ),
+			'send'
+		).mockImplementation( () => {
+			throw 'the relay hung up';
+		} );
+		fireEvent.click( reject );
+		next();
+		await screen.findByRole( 'button', { name: PAGE_TWO.name } );
+		expect(
+			( await screen.findByText( /the relay hung up/ ) ).closest(
+				'[role="alert"]'
+			)
+		).toHaveTextContent( SIBLING.name );
 	} );
 
 	it( 'undoes with z a judgment on the page shown, sending nothing', async () => {

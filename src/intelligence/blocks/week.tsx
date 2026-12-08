@@ -25,13 +25,21 @@ import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { pageFormat } from '../components/format';
 import { useIntelActions } from '../layout/PageContext';
 import { useChanges } from './changes';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { ReactElement, ReactNode } from 'react';
 import type { View as DataView } from '@wordpress/dataviews';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
-import type { ChangedItem, ChangesAnswer } from './changes';
+import type { ChangedItem, ChangesAnswer, NamedGroup } from './changes';
 
 /** The most categories a week files under, as its row bounds them. */
 const CATEGORY_MAX = 8;
@@ -42,7 +50,7 @@ const ALL = '';
 /** "Show"'s value for the items whose categories are empty. */
 const OTHERWISE = ':otherwise';
 
-export type WeekAttributes = {
+type WeekAttributes = {
 	/** The heading. */
 	heading: string;
 	/** The items standing open. */
@@ -54,6 +62,15 @@ export type WeekAttributes = {
 	/** Whether the long tail groups by client. */
 	by_client: boolean;
 };
+
+/** Whether attributes hold what the block reads. */
+export const isWeekAttributes = shaped< WeekAttributes >( {
+	heading: isString,
+	top: isNumber,
+	categories: arrayOf( isString ),
+	otherwise: isString,
+	by_client: isBoolean,
+} );
 
 /**
  * A row whose whole row opens and closes what it folds.
@@ -177,7 +194,7 @@ function Week( {
 		} ) )
 		.filter( ( fold ) => 0 < fold.items.length );
 	const clients = answer.groups
-		.filter( ( group ) => 'client' === group.role )
+		.filter( ( group ): group is NamedGroup => 'client' === group.role )
 		.map( ( group ) => ( { ...group, rest: rest( group ) } ) )
 		.filter( ( group ) => 0 < group.rest.length );
 	const tail = clients.flatMap( ( group ) => group.rest );
@@ -281,8 +298,7 @@ function Show( {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes: given }: ViewProps ): ReactElement {
-	const attributes = given as WeekAttributes;
+function View( { attributes }: ViewProps< WeekAttributes > ): ReactElement {
 	const { onSearch } = useIntelActions();
 	const read = useChanges( 'briefing:week', attributes.categories );
 	const [ shown, setShown ] = useState( ALL );
@@ -365,17 +381,16 @@ function View( { attributes: given }: ViewProps ): ReactElement {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as WeekAttributes;
+}: ControlsProps< Partial< WeekAttributes > > ): ReactElement {
 	return (
 		<>
 			<TextControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Heading', 'newspack-intelligence' ) }
-				value={ attributes.heading }
+				value={ attributes.heading ?? '' }
 				onChange={ ( heading ) => setAttributes( { heading } ) }
 			/>
 			<RangeControl
@@ -389,7 +404,7 @@ function Controls( {
 			/>
 			<LensTokens
 				label={ __( 'Categories', 'newspack-intelligence' ) }
-				value={ attributes.categories }
+				value={ attributes.categories ?? [] }
 				max={ CATEGORY_MAX }
 				onChange={ ( categories ) => setAttributes( { categories } ) }
 			/>
@@ -397,7 +412,7 @@ function Controls( {
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Everything else', 'newspack-intelligence' ) }
-				value={ attributes.otherwise }
+				value={ attributes.otherwise ?? '' }
 				onChange={ ( otherwise ) => setAttributes( { otherwise } ) }
 			/>
 			<ToggleControl
@@ -415,4 +430,8 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: isWeekAttributes,
+	View,
+	Controls,
+} satisfies CompositionBlockView< WeekAttributes >;

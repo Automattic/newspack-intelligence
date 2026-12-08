@@ -8,6 +8,7 @@ import { CheckboxControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Core } from '@newspack-nodes/runtime';
+import { arrayOf, isString, shaped } from '@newspack-nodes/runtime/guards';
 import { AnswerBody } from '../components/Answer';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import Section from '@newspack-nodes/shared/components/Section';
@@ -17,6 +18,7 @@ import { useIntelActions, useIntelPage } from '../layout/PageContext';
 import { useChanges } from './changes';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
@@ -201,8 +203,9 @@ type SinceAttributes = {
  * @param props The block's attributes.
  * @return The lede, or nothing where the browser keeps no last look.
  */
-function View( { attributes }: ViewProps ): ReactElement | null {
-	const { kinds } = attributes as SinceAttributes;
+function View( {
+	attributes: { kinds },
+}: ViewProps< SinceAttributes > ): ReactElement | null {
 	const { since, kept } = useIntelPage();
 	const { onSearchFor } = useIntelActions();
 	const read = useChanges( 'briefing:since', [] );
@@ -250,8 +253,8 @@ function View( { attributes }: ViewProps ): ReactElement | null {
 function Controls( {
 	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const { kinds } = attributes as SinceAttributes;
+}: ControlsProps< Partial< SinceAttributes > > ): ReactElement {
+	const { kinds = [] } = attributes;
 	const order = Object.keys( phrases() );
 	return (
 		<>
@@ -274,4 +277,10 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< SinceAttributes >( {
+		kinds: arrayOf( isString ),
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< SinceAttributes >;

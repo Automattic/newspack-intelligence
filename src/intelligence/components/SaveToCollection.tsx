@@ -7,18 +7,21 @@ import {
 	WATCH_READS,
 	useIntelWrite,
 } from '../hooks/useIntelCommand';
+import { isString, shaped } from '@newspack-nodes/runtime/guards';
 import { useHeld } from '../hooks/useHeld';
-import { usePageRead } from '../hooks/usePageRead';
+import { isKeyed, usePageRead } from '../hooks/usePageRead';
 import { AnswerBody } from './Answer';
 import Refusal from './Refusal';
 import { argsOf, collectionKey } from './format';
 import type { ReactElement, ReactNode } from 'react';
 import type { AnswerRead } from '../hooks/useIntelCommand';
-import type { ShownFolders } from '../hooks/usePageRead';
+import type { KeyedFolder, ShownFolders } from '../hooks/usePageRead';
 import type { Citation } from './ItemRow';
 
-/** A folder as the dialog lists it. */
-type ShownFolder = ShownFolders[ 'collections' ][ number ];
+/** Whether `create_collection` answered the key of the folder it made. */
+const isCreated = shaped< { collection_key: string } >( {
+	collection_key: isString,
+} );
 
 /**
  * Whether a listed folder is the one held.
@@ -40,8 +43,8 @@ const sameKey = (
  * @param collections The folders, as `collections` lists them, and those held.
  * @return The options.
  */
-function folderOptions( collections: ShownFolder[] ): ReactNode {
-	const option = ( c: ShownFolder ) => (
+function folderOptions( collections: KeyedFolder[] ): ReactNode {
+	const option = ( c: KeyedFolder ) => (
 		<option key={ c.collection_key } value={ c.collection_key }>
 			{ c.name }
 		</option>
@@ -75,7 +78,9 @@ function folderOptions( collections: ShownFolder[] ): ReactNode {
  * item in it, and once it lands returns to the select with the new folder
  * chosen and the field cleared, the folder held in the list (`useHeld`)
  * until a read lists it; with no folder at all the dialog opens on that
- * field. Its close button
+ * field. A create whose answer does not read made its folder all the same,
+ * so the dialog says so and returns to the select, the name cleared. Its
+ * close button
  * holds focus until the list loads, then the folder select or the name field.
  *
  * @param props The item to save and how to dismiss the dialog.
@@ -109,6 +114,7 @@ export default function SaveToCollection( {
 	const create = useIntelWrite( 'create_collection', {
 		scope: 'save:create_collection',
 		dirties: FOLDER_READS,
+		guard: isCreated,
 		refresh: ( { collection_key: key } ) => {
 			setChosen( key );
 			setAsked( false );
@@ -125,6 +131,11 @@ export default function SaveToCollection( {
 				},
 				() => creating.current
 			);
+		},
+		// The folder was made; a retry of the same name would remake it.
+		onUnread: () => {
+			setAsked( false );
+			setName( '' );
 		},
 	} );
 	const createAndSave = () => {
@@ -209,7 +220,9 @@ export default function SaveToCollection( {
 								value={ target }
 								onChange={ setChosen }
 							>
-								{ folderOptions( collections ) }
+								{ folderOptions(
+									collections.filter( isKeyed )
+								) }
 							</SelectControl>
 							<div className="newspack-nodes-modal__actions">
 								<button

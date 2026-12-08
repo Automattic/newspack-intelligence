@@ -25,6 +25,19 @@ export const okSource = ( name ) => ( {
 	requests: 12,
 } );
 
+/**
+ * A source that has published no snapshot.
+ *
+ * @param {string} name The source's name.
+ * @return {Object} Its row.
+ */
+export const unreported = ( name ) => ( {
+	name,
+	class: 'Feed_Source',
+	tier: 'public',
+	state: 'unknown',
+} );
+
 export const HEALTHY = {
 	collection: { state: 'live', topology: 'intel-staging' },
 	sources: {

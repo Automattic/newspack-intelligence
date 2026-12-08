@@ -42,7 +42,8 @@ export default function Citation( {
 		__( 'Source %d', 'newspack-intelligence' ),
 		n
 	);
-	const leaves = ( next ) => ! wrapRef.current?.contains( next );
+	const leaves = ( next: Element | null ) =>
+		! wrapRef.current?.contains( next );
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions -- delegates its marker's and preview's hover and focus
 		<span

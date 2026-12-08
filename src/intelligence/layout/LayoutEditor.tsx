@@ -21,7 +21,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { ComposedPage } from '@newspack-nodes/shared/composition/page';
 import { mountComposedEditor } from '@newspack-nodes/shared/composition/page/mountComposedEditor';
 import EntityPicker from '../components/EntityPicker';
-import { aboutEntity, EntityRecord } from '../blocks/record';
+import { aboutEntity, EntityRecord, isEntityAnswer } from '../blocks/record';
 import { GROUP, useIntelRead } from '../hooks/useIntelCommand';
 import { PageReads } from '../hooks/usePageRead';
 import { layoutContext, PAGES } from './editMode';
@@ -33,7 +33,6 @@ import type {
 	ComposedEditorOptions,
 	LocalizedComposition,
 } from '@newspack-nodes/shared/composition/page/mountComposedEditor';
-import type { RecordRead } from '../blocks/record';
 import type { Lens, SharedReads } from '../hooks/usePageRead';
 
 /** Each composed page => the editor's heading. */
@@ -181,8 +180,9 @@ function EditorPage( {
 	const record = useIntelRead(
 		'layout:entity',
 		'entity',
-		'entity' === target.page && entityKey ? [ entityKey ] : null
-	) as RecordRead;
+		'entity' === target.page && entityKey ? [ entityKey ] : null,
+		isEntityAnswer
+	);
 	const previewed = shown?.lens_key ?? lensKey;
 	const page = useMemo(
 		() => ( {
@@ -197,7 +197,7 @@ function EditorPage( {
 		[ target.page, previewed, entityKey, since ]
 	);
 	let preview = null;
-	if ( shown ) {
+	if ( lenses && shown ) {
 		preview = (
 			<LensPreview
 				lenses={ lenses }
@@ -239,17 +239,30 @@ function PreviewWith(): ReactElement | null {
  * Mount the localized context's editor: its blocks against their views,
  * core's left to core, under the page's heading and its page.
  *
- * @param  localized What `Composition::editor()` localized.
+ * @param  localized What `Composition::editor()` localized, undefined when the
+ *                   load localized nothing.
  * @param  views     Every block's view.
- * @throws {Error} Naming a localized block with no view.
+ * @throws {Error} When the load localized no composition, when its context
+ *   is not one an Intelligence page lays out, or naming a localized block
+ *   with no view.
  */
 export function mountLayoutEditor(
-	localized: LocalizedComposition,
+	localized: LocalizedComposition | undefined,
 	views: CompositionViews
 ): void {
+	if ( ! localized ) {
+		throw new Error(
+			'mountLayoutEditor: NewspackNodesComposition missing'
+		);
+	}
 	const page = Object.keys( PAGES ).find(
 		( one ) => layoutContext( one ) === localized.context
 	);
+	if ( undefined === page ) {
+		throw new Error(
+			`mountLayoutEditor: page laying out ${ localized.context } missing`
+		);
+	}
 	mountComposedEditor( localized, views, {
 		heading: HEADINGS[ page ](),
 		wrap: ( children, slot ) => (

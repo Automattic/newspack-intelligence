@@ -405,24 +405,37 @@ describe( 'HowRead', () => {
 		).toHaveTextContent( ITEM.title );
 	} );
 
+	it( 'refuses a trace holding a step it does not read, naming the read to an operator', async () => {
+		wire.replies.trace = traced( [ { ...RECORDED, step: 'archived' } ] );
+		render(
+			<CanManage.Provider value={ true }>
+				<HowRead item={ ITEM } onClose={ jest.fn() } />
+			</CanManage.Provider>
+		);
+		expect(
+			await screen.findByText(
+				'trace answered in a shape the page cannot read'
+			)
+		).toBeInTheDocument();
+	} );
+
 	it.each( [
-		[ 'a step', { ...RECORDED, step: 'archived' }, 'the step "archived"' ],
 		[
 			'a link state',
 			{ ...RECORD[ 2 ], state: 'disputed' },
-			'the link state "disputed"',
+			'HowRead: words for the link state "disputed" missing',
 		],
 		[
 			'a check',
 			{ ...RECORD[ 6 ], question: 'about_publisher' },
-			'the check "about_publisher"',
+			'HowRead: words for the check "about_publisher" missing',
 		],
 		[
 			'an actor',
 			{ ...RECORDED, actor: 'robot:7' },
-			'the actor "robot:7"',
+			'actorNoun: words for the actor "robot:7" missing',
 		],
-	] )( 'fails loud on %s it has no words for', async ( _, step, named ) => {
+	] )( 'fails loud on %s it has no words for', async ( _, step, said ) => {
 		// React reports the throw it hands the boundary below.
 		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
 		wire.replies.trace = traced( [ step ] );
@@ -431,9 +444,7 @@ describe( 'HowRead', () => {
 				<HowRead item={ ITEM } onClose={ jest.fn() } />
 			</Caught>
 		);
-		expect(
-			await screen.findByText( `no words for ${ named }` )
-		).toBeInTheDocument();
+		expect( await screen.findByText( said ) ).toBeInTheDocument();
 	} );
 } );
 

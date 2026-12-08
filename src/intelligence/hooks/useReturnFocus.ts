@@ -16,9 +16,10 @@ export function useReturnFocus(
 	useEffect( () => {
 		const closed = was.current && ! open;
 		was.current = open;
-		const doc = stays.current?.ownerDocument;
-		if ( closed && doc && doc.body === doc.activeElement ) {
-			stays.current.focus();
+		const stayed = stays.current;
+		const doc = stayed?.ownerDocument;
+		if ( closed && stayed && doc && doc.body === doc.activeElement ) {
+			stayed.focus();
 		}
 	}, [ open, stays ] );
 }

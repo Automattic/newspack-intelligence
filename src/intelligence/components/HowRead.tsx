@@ -1,13 +1,21 @@
 import { useEffect, useId, useRef } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Core } from '@newspack-nodes/runtime';
 import { useIntelRead } from '../hooks/useIntelCommand';
 import { AnswerBody } from './Answer';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { actorNoun, dayLabel, reasonText, utcDay } from './format';
 import { word } from './words';
+import { Core } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	oneOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { Item } from './ItemRow';
 
 /** The one question a kind check asks, as the trace names it. */
@@ -37,8 +45,11 @@ type LinkedStep = StepBase & {
 	method: string;
 	confidence: number;
 	state: string;
-	judged: { state: string; actor: string; at: number } | null;
+	judged: Judgment | null;
 };
+
+/** The highest-ranked judgment of a link. */
+type Judgment = { state: string; actor: string; at: number };
 
 /** The item's extraction, named for the stage its actor reads as. */
 type ExtractedStep = StepBase & {
@@ -75,6 +86,74 @@ type TraceAnswer = {
 	steps: TraceStep[];
 	available: boolean;
 };
+
+const isRecordedStep = shaped< RecordedStep >( {
+	step: oneOf( 'recorded' ),
+	at: isNumber,
+	actor: isString,
+	source: isString,
+	tier: isString,
+} );
+
+const isLinkedStep = shaped< LinkedStep >( {
+	step: oneOf( 'linked' ),
+	at: isNumber,
+	actor: isString,
+	entity_key: isString,
+	name: isString,
+	role: isString,
+	method: isString,
+	confidence: isNumber,
+	state: isString,
+	judged: nullable(
+		shaped< Judgment >( { state: isString, actor: isString, at: isNumber } )
+	),
+} );
+
+const isExtractedStep = shaped< ExtractedStep >( {
+	step: oneOf( 'extracted', 'gated', 'heuristic' ),
+	at: isNumber,
+	actor: isString,
+	kind: isString,
+	theme: nullable( isString ),
+	rank_reason: isString,
+} );
+
+const isCheckedStep = shaped< CheckedStep >( {
+	step: oneOf( 'checked' ),
+	at: isNumber,
+	actor: isString,
+	question: isString,
+	kind: isString,
+	verdict: isString,
+} );
+
+const isClusteredStep = shaped< ClusteredStep >( {
+	step: oneOf( 'clustered' ),
+	at: isNumber,
+	actor: isString,
+	canonical: isBoolean,
+	copies: isNumber,
+} );
+
+/**
+ * @param value A value.
+ * @return Whether it is a step the trace writes.
+ */
+const isTraceStep = ( value: unknown ): value is TraceStep =>
+	isRecordedStep( value ) ||
+	isLinkedStep( value ) ||
+	isExtractedStep( value ) ||
+	isCheckedStep( value ) ||
+	isClusteredStep( value );
+
+const isTraceAnswer = shaped< TraceAnswer >( {
+	item_key: isString,
+	title: nullable( isString ),
+	url: nullable( isString ),
+	steps: arrayOf( isTraceStep ),
+	available: isBoolean,
+} );
 
 /** Each step the trace writes, as one line in words. */
 type StepLines = {
@@ -123,7 +202,7 @@ const linkLines = (): Record<
 			),
 			step.name,
 			method,
-			actorNoun( step.judged.actor )
+			judgedBy( step )
 		),
 	rejected: ( step, method ) =>
 		sprintf(
@@ -134,9 +213,25 @@ const linkLines = (): Record<
 			),
 			step.name,
 			method,
-			actorNoun( step.judged.actor )
+			judgedBy( step )
 		),
 } );
+
+/**
+ * Who judged a link a judgment's state names. A link in a judged state
+ * carrying no judgment throws.
+ *
+ * @param step The `linked` step.
+ * @return Who judged it, in words.
+ */
+function judgedBy( step: LinkedStep ): string {
+	if ( null === step.judged ) {
+		throw new Error(
+			`HowRead: judgment on the ${ step.state } link missing`
+		);
+	}
+	return actorNoun( step.judged.actor );
+}
 
 /**
  * A theme as a sentence starts: its first letter capitalized.
@@ -182,7 +277,9 @@ function extractedLine( step: ExtractedStep ): string {
  */
 function checkedLine( step: CheckedStep ): string {
 	if ( KIND_QUESTION !== step.question ) {
-		throw new Error( `no words for the check "${ step.question }"` );
+		throw new Error(
+			`HowRead: words for the check "${ step.question }" missing`
+		);
 	}
 	const format =
 		'passed' === step.verdict
@@ -240,7 +337,9 @@ const stepLines = (): StepLines => ( {
 	linked: ( step ) => {
 		const line = linkLines()[ step.state ];
 		if ( ! line ) {
-			throw new Error( `no words for the link state "${ step.state }"` );
+			throw new Error(
+				`HowRead: words for the link state "${ step.state }" missing`
+			);
 		}
 		return line( step, word( 'methodWords', step.method ) );
 	},
@@ -260,17 +359,25 @@ const stepLines = (): StepLines => ( {
 } );
 
 /**
- * One step in words. A step the trace does not write throws.
+ * One step in words.
  *
  * @param step The step.
  * @return The line.
  */
 function lineOf( step: TraceStep ): string {
-	const line: ( step: TraceStep ) => string = stepLines()[ step.step ];
-	if ( ! line ) {
-		throw new Error( `no words for the step "${ step.step }"` );
+	const lines = stepLines();
+	switch ( step.step ) {
+		case 'recorded':
+			return lines.recorded( step );
+		case 'linked':
+			return lines.linked( step );
+		case 'checked':
+			return lines.checked( step );
+		case 'clustered':
+			return lines.clustered( step );
+		default:
+			return lines[ step.step ]( step );
 	}
-	return line( step );
 }
 
 /**
@@ -292,12 +399,20 @@ export default function HowRead( {
 	/** Closes the drawer. */
 	onClose: () => void;
 } ): ReactElement {
-	const read = useIntelRead( `trace:${ useId() }`, 'trace', [
-		item.item_key,
-	] ) as AnswerRead< TraceAnswer >;
+	const read = useIntelRead(
+		`trace:${ useId() }`,
+		'trace',
+		[ item.item_key ],
+		isTraceAnswer
+	);
 	const headingId = useId();
 	const heading = useRef< HTMLHeadingElement >( null );
-	useEffect( () => heading.current.focus(), [] );
+	useEffect( () => {
+		if ( ! heading.current ) {
+			throw new Error( 'HowRead: heading missing' );
+		}
+		heading.current.focus();
+	}, [] );
 	const today = utcDay( Math.floor( Core.now() ) );
 	return (
 		// eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape bubbles up from the controls inside; the region takes no input itself.

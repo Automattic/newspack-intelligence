@@ -21,8 +21,10 @@ import {
 } from '@wordpress/blocks';
 import { useContext } from '@wordpress/element';
 import { Core } from '@newspack-nodes/runtime';
+import { isRecord } from '@newspack-nodes/runtime/guards';
 import CompositionEditSlot from '@newspack-nodes/shared/composition/CompositionEditSlot';
 import { intelWire } from './intelWire';
+import { ENTITY, savedLens } from '../views/__tests__/fixtures';
 import { commandArgs, useIntelRead } from '../hooks/useIntelCommand';
 import { useIntelPage } from '../layout/PageContext';
 import { BLOCK_VIEWS } from '../blocks';
@@ -89,7 +91,9 @@ function Probe( { attributes: { label } } ) {
 	const read = useIntelRead(
 		`probe:${ label }`,
 		'signals',
-		commandArgs( { lens } )
+		commandArgs( { lens } ),
+		// The probe says whether an answer came, whatever its shape.
+		() => true
 	);
 	return (
 		<section>
@@ -148,8 +152,8 @@ const SAVED = {
 
 const LENSES = {
 	lenses: [
-		{ lens_key: 'desk-watch', name: 'Desk Watch' },
-		{ lens_key: 'harbor-desk', name: 'Harbor desk' },
+		savedLens( 'desk-watch', 'Desk Watch' ),
+		savedLens( 'harbor-desk', 'Harbor desk' ),
 	],
 	available: true,
 };
@@ -211,6 +215,26 @@ describe( 'mountLayoutEditor', () => {
 		] );
 	} );
 
+	it( 'refuses a load that localized no composition', () => {
+		expect( () => mountLayoutEditor( undefined, BLOCK_VIEWS ) ).toThrow(
+			'mountLayoutEditor: NewspackNodesComposition missing'
+		);
+	} );
+
+	it( 'refuses a context no Intelligence page lays out', () => {
+		expect( () =>
+			mountLayoutEditor(
+				{
+					...LENS_SCHEMAS,
+					context: 'newspack-intelligence/tide-ledger',
+				},
+				BLOCK_VIEWS
+			)
+		).toThrow(
+			'mountLayoutEditor: page laying out newspack-intelligence/tide-ledger missing'
+		);
+	} );
+
 	it( 'refuses a localized block with no view', () => {
 		expect( () => mountLayoutEditor( LENS_SCHEMAS, BLOCK_VIEWS ) ).toThrow(
 			`${ PROBE } has no view`
@@ -220,7 +244,7 @@ describe( 'mountLayoutEditor', () => {
 	it( 'previews the team view it was opened from, and re-reads every block on another', async () => {
 		mountLayoutEditor( LENS_SCHEMAS, {
 			...BLOCK_VIEWS,
-			[ PROBE ]: { View: Probe },
+			[ PROBE ]: { attributes: isRecord, View: Probe },
 		} );
 		renderOnPage(
 			<PageEditSlot
@@ -284,7 +308,12 @@ describe( 'mountLayoutEditor', () => {
 		/** A block reading its page's entity. */
 		function EntityProbe() {
 			const { entity_key: key } = useIntelPage();
-			useIntelRead( 'probe:entity', 'related', key ? [ key ] : null );
+			useIntelRead(
+				'probe:entity',
+				'related',
+				key ? [ key ] : null,
+				() => true
+			);
 			return null;
 		}
 		wire.replies.get = {
@@ -293,6 +322,8 @@ describe( 'mountLayoutEditor', () => {
 			blocks: [ { name: ENTITY_PROBE, attributes: {}, inner: [] } ],
 		};
 		wire.replies.entity = ( [ key ] ) => ( {
+			...ENTITY,
+			entity_key: key,
 			name:
 				'organization:harbor-ledger' === key
 					? 'Harbor Ledger'
@@ -322,7 +353,7 @@ describe( 'mountLayoutEditor', () => {
 					},
 				},
 			},
-			{ [ ENTITY_PROBE ]: { View: EntityProbe } }
+			{ [ ENTITY_PROBE ]: { attributes: isRecord, View: EntityProbe } }
 		);
 		renderOnPage(
 			<PageEditSlot

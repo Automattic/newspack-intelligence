@@ -15,7 +15,6 @@ import {
 } from '@wordpress/element';
 import { archive, moreHorizontal } from '@wordpress/icons';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Core } from '@newspack-nodes/runtime';
 import Modal, { ModalHeader } from '@newspack-nodes/shared/components/Modal';
 import useNarrow from '@newspack-nodes/shared/hooks/useNarrow';
 import { primaryButtonClass } from '@newspack-nodes/shared/utils/buttonClass';
@@ -39,13 +38,22 @@ import {
 	dayLabel,
 	entityName,
 	itemKey,
+	present,
 	reasonText,
 	safeHref,
 	utcDay,
 } from './format';
 import { word } from './words';
+import { Core } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { ReactElement, ReactNode } from 'react';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
 
 /** The most subjects an item's row leads with as pills. */
@@ -133,6 +141,16 @@ export type Citation = { item_key: string; url: string; title: string };
  */
 export type SaveItem = ( item: Citation ) => void;
 
+/** What an item's row, and each of its table's cells, take beside the item. */
+export type ItemRowProps = {
+	/** Opens an entity. */
+	onOpenEntity: ( key: string ) => void;
+	/** Saves the item; absent for a reader. */
+	onSave?: SaveItem;
+	/** Whether the reader holds tune, which offers the exclusion. */
+	canTune?: boolean;
+};
+
 /**
  * A cited item with its source and its UTC day, Y-m-d, as `copies` and a
  * client's churn items answer it.
@@ -158,6 +176,69 @@ export type ItemsAnswer = {
 	total: number;
 	available: boolean;
 };
+
+export const isCitation = shaped< Citation >( {
+	item_key: isString,
+	url: isString,
+	title: isString,
+} );
+
+export const isDatedCitation = shaped< DatedCitation >( {
+	item_key: isString,
+	url: isString,
+	title: isString,
+	source: isString,
+	day: isString,
+} );
+
+const isCopiesAnswer = shaped< CopiesAnswer >( {
+	item_key: isString,
+	copies: arrayOf( isDatedCitation ),
+	available: isBoolean,
+} );
+
+export const isNamedEntity = shaped< NamedEntity >( {
+	entity_key: isString,
+	name: nullable( isString ),
+} );
+
+const isItemEntity = shaped< ItemEntity >( {
+	entity_key: isString,
+	name: nullable( isString ),
+	state: isString,
+	role: isString,
+	client: isBoolean,
+} );
+
+const isKindCheck = shaped< KindCheck >( {
+	kind: isString,
+	verdict: isString,
+	ts: isNumber,
+} );
+
+export const isItem = shaped< Item >( {
+	item_key: isString,
+	title: isString,
+	url: isString,
+	source: isString,
+	tier: isString,
+	item_ts: isNumber,
+	summary: nullable( isString ),
+	excerpt: isString,
+	kind: nullable( isString ),
+	relevance: nullable( isNumber ),
+	importance: nullable( isNumber ),
+	rank_reason: nullable( isString ),
+	kind_check: nullable( isKindCheck ),
+	copies: isNumber,
+	entities: arrayOf( isItemEntity ),
+} );
+
+export const isItemsAnswer = shaped< ItemsAnswer >( {
+	items: arrayOf( isItem ),
+	total: isNumber,
+	available: isBoolean,
+} );
 
 export type Deferred = ReturnType< typeof useDeferredWrite >;
 
@@ -401,9 +482,7 @@ function RowWrites( {
 export function useListWrites(): Writes {
 	const writes = useContext( ListWrites );
 	if ( null === writes ) {
-		throw new Error(
-			'ItemRow renders inside ItemRows, which holds its list’s writes'
-		);
+		throw new Error( 'useListWrites: ItemRows writes missing' );
 	}
 	return writes;
 }
@@ -412,7 +491,9 @@ export function useListWrites(): Writes {
  * The control saving an item to a folder, for a caller who may curate;
  * nothing for a reader.
  *
- * @param props The item and its save.
+ * @testonly Tests draw the button alone; `ItemRow` draws it itself.
+ *
+ * @param    props The item and its save.
  * @return The button.
  */
 export function SaveButton( {
@@ -463,15 +544,9 @@ export default function ItemRow( {
 	canTune,
 	children,
 	as: Row = 'div',
-}: {
+}: ItemRowProps & {
 	/** The item. */
 	item: Item;
-	/** Opens an entity. */
-	onOpenEntity: ( key: string ) => void;
-	/** Saves the item; absent for a reader. */
-	onSave?: SaveItem;
-	/** Whether the reader holds tune, which offers the exclusion. */
-	canTune?: boolean;
 	/** The view's own controls for the item. */
 	children?: ReactNode;
 	/** Its element: `li` inside a `ul` or an `ol`. */
@@ -581,7 +656,7 @@ export function useRowMenu(
 				item={ item }
 				onClose={ () => {
 					setReading( false );
-					document.getElementById( toggleId ).focus();
+					document.getElementById( toggleId )?.focus();
 				} }
 			/>
 		) : null,
@@ -606,7 +681,7 @@ export const removerOf = (
 	canTune
 		? ( entity ) => {
 				writes.removeChip( item, entity );
-				document.getElementById( writes.menuId( item ) ).focus();
+				document.getElementById( writes.menuId( item ) )?.focus();
 		  }
 		: undefined;
 
@@ -781,9 +856,12 @@ function Copies( {
 	/** Today's UTC day, Y-m-d. */
 	today: string;
 } ): ReactElement {
-	const read = useIntelRead( `copies:${ useId() }`, 'copies', [
-		item.item_key,
-	] ) as AnswerRead< CopiesAnswer >;
+	const read = useIntelRead(
+		`copies:${ useId() }`,
+		'copies',
+		[ item.item_key ],
+		isCopiesAnswer
+	);
 	return (
 		<div id={ id }>
 			<AnswerBody
@@ -879,7 +957,10 @@ function MoreActions( {
 	/** The menu toggle's id. */
 	toggleId: string;
 } ): ReactElement {
-	const [ said, setSaid ] = useState( null );
+	const [ said, setSaid ] = useState< {
+		id: string;
+		content: string;
+	} | null >( null );
 	const [ asking, setAsking ] = useState( false );
 	const notices = useRef( 0 );
 	useEffect( () => {
@@ -891,7 +972,7 @@ function MoreActions( {
 	}, [ said ] );
 	const say = ( content: string ) => {
 		notices.current += 1;
-		setSaid( { id: notices.current, content } );
+		setSaid( { id: `${ notices.current }`, content } );
 	};
 	const closeAsking = () => {
 		setAsking( false );
@@ -924,7 +1005,7 @@ function MoreActions( {
 			title: __( 'How this was read', 'newspack-intelligence' ),
 			onClick: onHowRead,
 		},
-	].filter( Boolean );
+	].filter( present );
 	return (
 		<>
 			<DropdownMenu
@@ -994,9 +1075,9 @@ function AboutDialog( {
 	} >( { key: '', name: null } );
 	const [ role, setRole ] = useState( 'subject' );
 	const handle = useRef< DialogHandle >( null );
-	const close = () => handle.current.close();
+	const close = () => handle.current?.close();
 	// The name of the entity sent, which a later pick does not rename.
-	const sentName = useRef< string | null >( null );
+	const sentName = useRef( '' );
 	const { key, name } = picked;
 	const link = useIntelWrite( 'add_link', {
 		scope: `add-link:${ useId().replace( /[^a-z0-9]/gi, '' ) }`,
@@ -1006,10 +1087,11 @@ function AboutDialog( {
 			handle.current?.close();
 		},
 	} );
-	const ready = Boolean( name ) && ! link.pending;
+	const sendable = link.pending ? null : name;
+	const ready = Boolean( sendable );
 	const send = () => {
-		if ( ready ) {
-			sentName.current = name;
+		if ( sendable ) {
+			sentName.current = sendable;
 			link.run( { item: item.item_key, entity: key, role } );
 		}
 	};
@@ -1308,10 +1390,8 @@ function WhyRanks( {
 } ): ReactElement | null {
 	const [ open, setOpen ] = useState( false );
 	const shownId = useId();
-	if (
-		'number' !== typeof item.importance ||
-		'number' !== typeof item.relevance
-	) {
+	const importance = importanceText( item );
+	if ( null === importance || 'number' !== typeof item.relevance ) {
 		return null;
 	}
 	return (
@@ -1333,7 +1413,7 @@ function WhyRanks( {
 					{ sprintf(
 						/* translators: 1: how important the item is, such as "High importance", 2: how relevant, such as "low relevance". */
 						__( '%1$s, %2$s.', 'newspack-intelligence' ),
-						importanceText( item ),
+						importance,
 						levelWords().relevance[ levelOf( item.relevance ) ]
 					) }{ ' ' }
 					{ reasonText( item.rank_reason ) }

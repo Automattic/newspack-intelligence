@@ -1,10 +1,4 @@
-import {
-	useContext,
-	useId,
-	useMemo,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useContext, useId, useMemo, useState } from '@wordpress/element';
 import { ComboboxControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { commandArgs, useIntelRead } from '../hooks/useIntelCommand';
@@ -13,8 +7,13 @@ import { CanManage } from './Answer';
 import PickerEscape, {
 	composing,
 } from '@newspack-nodes/shared/components/PickerEscape';
+import {
+	arrayOf,
+	isBoolean,
+	isString,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 
 /**
  * What `names` answers (`Graph_Query::names()`): the entities whose names
@@ -24,6 +23,16 @@ type NamesAnswer = {
 	entities: Array< { entity_key: string; name: string } >;
 	available: boolean;
 };
+
+const isNamesAnswer = shaped< NamesAnswer >( {
+	entities: arrayOf(
+		shaped< NamesAnswer[ 'entities' ][ number ] >( {
+			entity_key: isString,
+			name: isString,
+		} )
+	),
+	available: isBoolean,
+} );
 
 /** An entity as the box offers it, keyed by the entity. */
 type NameOption = { value: string; label: string; name: string };
@@ -79,8 +88,9 @@ export function useEntityNames( text: string ): {
 	const names = useIntelRead(
 		`names:${ useId() }`,
 		'names',
-		significant( prefix ) < MIN_PREFIX ? null : commandArgs( { prefix } )
-	) as AnswerRead< NamesAnswer >;
+		significant( prefix ) < MIN_PREFIX ? null : commandArgs( { prefix } ),
+		isNamesAnswer
+	);
 	const entities = names.answer?.entities;
 	const options = useMemo( () => optionsOf( entities ?? [] ), [ entities ] );
 	return { options, error: names.error, refresh: names.refresh };
@@ -99,7 +109,7 @@ function optionsOf( entities: NamesAnswer[ 'entities' ] ): NameOption[] {
 	);
 	return entities.map( ( { entity_key: key, name } ) => ( {
 		value: key,
-		label: counts.get( name ) > 1 ? `${ name } (${ key })` : name,
+		label: 1 < ( counts.get( name ) ?? 0 ) ? `${ name } (${ key })` : name,
 		name,
 	} ) );
 }
@@ -142,7 +152,6 @@ export default function EntityPicker( {
 	const operator = useContext( CanManage );
 	const [ text, setText ] = useState( '' );
 	const [ held, setHeld ] = useState< ShownOption | null >( null );
-	const field = useRef< HTMLDivElement >( null );
 	const names = useEntityNames( text );
 	const clear = () => {
 		setHeld( null );
@@ -169,9 +178,8 @@ export default function EntityPicker( {
 		<>
 			{ /* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the combobox inside takes the keys; this only listens. */ }
 			<div
-				ref={ field }
 				onKeyDownCapture={ ( event ) => {
-					const input = field.current.querySelector( 'input' );
+					const input = event.currentTarget.querySelector( 'input' );
 					if (
 						( 'Backspace' === event.key ||
 							'Delete' === event.key ) &&
@@ -185,7 +193,7 @@ export default function EntityPicker( {
 				} }
 				// Stock clears the box on focus without an input event.
 				onChangeCapture={ ( event ) => {
-					const input = field.current.querySelector( 'input' );
+					const input = event.currentTarget.querySelector( 'input' );
 					if (
 						value &&
 						event.target === input &&

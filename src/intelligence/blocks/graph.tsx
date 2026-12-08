@@ -35,6 +35,7 @@ import CappedList from '../components/CappedList';
 import { EntityChip } from '../components/Cite';
 import {
 	aboutLine,
+	isGraphAnswer,
 	labelOf,
 	ofTypes,
 	toEntityGraph,
@@ -43,17 +44,19 @@ import { pageFormat } from '../components/format';
 import { words } from '../components/words';
 import { useIntelRead } from '../hooks/useIntelCommand';
 import { useIntelActions } from '../layout/PageContext';
-import type { KeyboardEvent, MutableRefObject, ReactElement } from 'react';
+import { isNumber, shaped } from '@newspack-nodes/runtime/guards';
 import type {
+	KeyboardEvent,
+	MouseEvent,
+	MutableRefObject,
+	ReactElement,
+} from 'react';
+import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
-import type {
-	EntityGraph,
-	GraphAnswer,
-	GraphEntity,
-} from '../components/entityGraph';
-import type { AnswerRead } from '../hooks/useIntelCommand';
+import type { EntityGraph, TypedEntity } from '../components/entityGraph';
 
 /** The fewest and the most items the slider asks a pair to share. */
 const LEAST_SHARED = 1;
@@ -80,8 +83,8 @@ function SharedControl( {
 	value,
 	onChange,
 }: {
-	/** The count. */
-	value: number;
+	/** The count, while set. */
+	value?: number;
 	/** Takes another. */
 	onChange: ( value: number ) => void;
 } ): ReactElement {
@@ -93,7 +96,7 @@ function SharedControl( {
 			min={ LEAST_SHARED }
 			max={ MOST_SHARED }
 			value={ value }
-			onChange={ onChange }
+			onChange={ ( next ) => undefined !== next && onChange( next ) }
 		/>
 	);
 }
@@ -161,8 +164,11 @@ function Canvas( {
 		[ graph, drawnPick ]
 	);
 
-	const openPressed = ( e ) => {
-		const key = e.target.closest( '[data-id]' )?.dataset.id;
+	const openPressed = ( e: MouseEvent< HTMLDivElement > ) => {
+		const key =
+			e.target instanceof Element
+				? e.target.closest< HTMLElement >( '[data-id]' )?.dataset.id
+				: undefined;
 		if ( key ) {
 			onOpenEntity( key );
 		}
@@ -211,7 +217,7 @@ function CanvasSkeleton(): ReactElement {
 
 type EntityListProps = {
 	/** The entities. */
-	entities: GraphEntity[];
+	entities: TypedEntity[];
 	/** Selects an entity. */
 	onSelect: ( key: string ) => void;
 	/** The text searched for. */
@@ -249,6 +255,9 @@ const EntityList = memo( function EntityList( {
 		returnTo.current = null;
 		if ( null === key ) {
 			return;
+		}
+		if ( ! column.current || ! search.current ) {
+			throw new Error( 'graph: entity list missing' );
 		}
 		const row = [ ...column.current.querySelectorAll( 'li' ) ].find(
 			( one ) => key === one.dataset.key
@@ -303,7 +312,7 @@ const EntityList = memo( function EntityList( {
 } );
 
 /** An entity a drawn line joins another to, with the items they share. */
-type Related = { entity: GraphEntity; shared: number };
+type Related = { entity: TypedEntity; shared: number };
 
 /**
  * The entities a drawn line joins an entity to, in the order `related`
@@ -312,26 +321,29 @@ type Related = { entity: GraphEntity; shared: number };
  *
  * @param graph    The graph drawn.
  * @param entities The entities it draws.
- * @param key      The entity's key.
+ * @param own      The entity.
  * @return Each, with the items it shares.
  */
 function relatedOf(
 	graph: EntityGraph,
-	entities: GraphEntity[],
-	key: string
+	entities: TypedEntity[],
+	{ key, items }: TypedEntity
 ): Array< Related > {
-	const byKey = new Map< string, GraphEntity >(
+	const byKey = new Map< string, TypedEntity >(
 		entities.map( ( one ) => [ one.key, one ] )
 	);
-	const items = byKey.get( key ).items;
 	const score = ( { entity, shared }: Related ) =>
 		shared / ( items + entity.items - shared );
 	return graph.links
 		.filter( ( { source, target } ) => key === source || key === target )
-		.map( ( { source, target, weight } ) => ( {
-			entity: byKey.get( key === source ? target : source ),
-			shared: weight,
-		} ) )
+		.map( ( { source, target, weight } ) => {
+			const other = key === source ? target : source;
+			const entity = byKey.get( other );
+			if ( ! entity ) {
+				throw new Error( `graph: entity ${ other } missing` );
+			}
+			return { entity, shared: weight };
+		} )
 		.sort(
 			( one, two ) =>
 				score( two ) - score( one ) ||
@@ -345,9 +357,9 @@ type InspectorProps = {
 	/** The graph drawn. */
 	graph: EntityGraph;
 	/** The entities it draws. */
-	entities: GraphEntity[];
-	/** The selected entity's key. */
-	selected: string;
+	entities: TypedEntity[];
+	/** The selected entity. */
+	entity: TypedEntity;
 	/** Selects an entity. */
 	onSelect: ( key: string ) => void;
 	/** Clears the selection from inside. */
@@ -367,20 +379,24 @@ type InspectorProps = {
 function Inspector( {
 	graph,
 	entities,
-	selected,
+	entity,
 	onSelect,
 	onClose,
 }: InspectorProps ): ReactElement {
+	const selected = entity.key;
 	const { onOpenEntity } = useIntelActions();
 	const heading = useRef< HTMLHeadingElement >( null );
 	useEffect( () => {
-		const { activeElement, body } = heading.current.ownerDocument;
+		const shown = heading.current;
+		if ( null === shown ) {
+			return;
+		}
+		const { activeElement, body } = shown.ownerDocument;
 		if ( ! activeElement || body === activeElement ) {
-			heading.current.focus();
+			shown.focus();
 		}
 	}, [ selected ] );
-	const entity = entities.find( ( { key } ) => key === selected );
-	const related = relatedOf( graph, entities, selected );
+	const related = relatedOf( graph, entities, entity );
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape bubbles up from the controls inside; the column takes no input itself.
 		<div
@@ -469,8 +485,8 @@ function Inspector( {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes }: ViewProps ): ReactElement {
-	const { shared } = attributes as GraphAttributes;
+function View( { attributes }: ViewProps< GraphAttributes > ): ReactElement {
+	const { shared } = attributes;
 	const [ minShared, setMinShared ] = useState( shared );
 	useEffect( () => setMinShared( shared ), [ shared ] );
 	const [ types, setTypes ] = useState( CHECKED );
@@ -481,8 +497,9 @@ function View( { attributes }: ViewProps ): ReactElement {
 	const read = useIntelRead(
 		`block:graph:${ useId() }`,
 		'graph',
-		[]
-	) as AnswerRead< GraphAnswer >;
+		[],
+		isGraphAnswer
+	);
 	const { answer } = read;
 	const shown = useMemo(
 		() => ( answer ? ofTypes( answer, types ) : null ),
@@ -492,8 +509,9 @@ function View( { attributes }: ViewProps ): ReactElement {
 		() => ( shown ? toEntityGraph( shown, { minShared } ) : null ),
 		[ shown, minShared ]
 	);
-	const held = shown?.entities.some( ( { key } ) => key === picked );
-	const selected = held ? picked : null;
+	const chosen =
+		shown?.entities.find( ( { key } ) => key === picked ) ?? null;
+	const selected = chosen?.key ?? null;
 	const returnTo = useRef< string | null >( null );
 	const close = () => {
 		returnTo.current = selected;
@@ -501,9 +519,7 @@ function View( { attributes }: ViewProps ): ReactElement {
 	};
 	const pickTypes = ( next: string[] ) => {
 		setTypes( next );
-		const type = answer?.entities.find( ( { key } ) => key === picked )
-			?.type;
-		if ( type && ! next.includes( type ) ) {
+		if ( chosen && ! next.includes( chosen.type ) ) {
 			setPicked( null );
 		}
 	};
@@ -518,50 +534,56 @@ function View( { attributes }: ViewProps ): ReactElement {
 					'newspack-intelligence'
 				) }
 			>
-				{ () => (
-					<div className="newspack-intelligence__graph">
-						<Canvas
-							key={ types.join( ' ' ) }
-							graph={ graph }
-							selected={ selected }
-							onSelect={ setPicked }
-						/>
-						<div className="newspack-intelligence__graph-list">
-							<details className="newspack-intelligence__graph-filters">
-								<summary>
-									{ __( 'Filters', 'newspack-intelligence' ) }
-								</summary>
-								<SharedControl
-									value={ minShared }
-									onChange={ setMinShared }
-								/>
-								<TypesControl
-									value={ types }
-									onChange={ pickTypes }
-								/>
-							</details>
-							{ null === selected ? (
-								<EntityList
-									entities={ shown.entities }
-									onSelect={ setPicked }
-									text={ text }
-									onText={ setText }
-									all={ all }
-									onAll={ showAll }
-									returnTo={ returnTo }
-								/>
-							) : (
-								<Inspector
-									graph={ graph }
-									entities={ shown.entities }
-									selected={ selected }
-									onSelect={ setPicked }
-									onClose={ close }
-								/>
-							) }
+				{ () =>
+					shown &&
+					graph && (
+						<div className="newspack-intelligence__graph">
+							<Canvas
+								key={ types.join( ' ' ) }
+								graph={ graph }
+								selected={ selected }
+								onSelect={ setPicked }
+							/>
+							<div className="newspack-intelligence__graph-list">
+								<details className="newspack-intelligence__graph-filters">
+									<summary>
+										{ __(
+											'Filters',
+											'newspack-intelligence'
+										) }
+									</summary>
+									<SharedControl
+										value={ minShared }
+										onChange={ setMinShared }
+									/>
+									<TypesControl
+										value={ types }
+										onChange={ pickTypes }
+									/>
+								</details>
+								{ null === chosen ? (
+									<EntityList
+										entities={ shown.entities }
+										onSelect={ setPicked }
+										text={ text }
+										onText={ setText }
+										all={ all }
+										onAll={ showAll }
+										returnTo={ returnTo }
+									/>
+								) : (
+									<Inspector
+										graph={ graph }
+										entities={ shown.entities }
+										entity={ chosen }
+										onSelect={ setPicked }
+										onClose={ close }
+									/>
+								) }
+							</div>
 						</div>
-					</div>
-				) }
+					)
+				}
 			</AnswerBody>
 		</div>
 	);
@@ -574,8 +596,8 @@ function View( { attributes }: ViewProps ): ReactElement {
 function Controls( {
 	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const { shared: least } = attributes as GraphAttributes;
+}: ControlsProps< Partial< GraphAttributes > > ): ReactElement {
+	const { shared: least } = attributes;
 	return (
 		<SharedControl
 			value={ least }
@@ -584,4 +606,8 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< GraphAttributes >( { shared: isNumber } ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< GraphAttributes >;

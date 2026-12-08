@@ -23,15 +23,19 @@ import {
 	useListWrites,
 	useRowMenu,
 } from './ItemRow';
-import type { ComponentType, ReactElement, ReactNode } from 'react';
-import type { Field } from '@wordpress/dataviews';
-import type { Item, SaveItem, Writes } from './ItemRow';
+import type { ComponentType, ReactElement } from 'react';
+import type { DataViewRenderFieldProps } from '@wordpress/dataviews';
+import type {
+	Cell,
+	ListField,
+} from '@newspack-nodes/shared/components/DataViewsList';
+import type { Item, ItemRowProps, Writes } from './ItemRow';
 
-/** A cell's props: its item and the row's props. */
-type CellProps = { item: Item } & Record< string, unknown >;
+/** A column's cell, drawing its item through the row's props. */
+type ItemCell = Cell< Item, ItemRowProps >;
 
-/** A column's cell, drawing its item. */
-type Cell = ( props: CellProps ) => ReactNode;
+/** A cell's props: DataViews' own, its item among them, and the row's. */
+type CellProps = DataViewRenderFieldProps< Item > & ItemRowProps;
 
 /** The table's columns by field id, the title first. */
 export const COLUMNS = [
@@ -50,8 +54,10 @@ export const COLUMNS = [
  * @param Draw The cell's content.
  * @return The cell.
  */
-const shown = ( Draw: ComponentType< CellProps & { writes: Writes } > ): Cell =>
-	function Cell( props: CellProps ) {
+const shown = (
+	Draw: ComponentType< CellProps & { writes: Writes } >
+): ItemCell =>
+	function ShownCell( props: CellProps ) {
 		const writes = useListWrites();
 		return writes.excluded( props.item ) ? null : (
 			<Draw { ...props } writes={ writes } />
@@ -73,15 +79,9 @@ function TitleCell( {
 	onOpenEntity,
 	onSave,
 	canTune,
-}: {
+}: ItemRowProps & {
 	/** The item. */
 	item: Item;
-	/** Opens an entity. */
-	onOpenEntity: ( key: string ) => void;
-	/** Saves the item; absent for a reader. */
-	onSave?: SaveItem;
-	/** Whether the reader holds tune. */
-	canTune?: boolean;
 } ): ReactElement {
 	const writes = useListWrites();
 	const copies = useCopies( item, todayUtc() );
@@ -130,15 +130,11 @@ function ClientPills( {
 	writes,
 	onOpenEntity,
 	canTune,
-}: {
+}: ItemRowProps & {
 	/** The item. */
 	item: Item;
 	/** The list's writes. */
 	writes: Writes;
-	/** Opens an entity. */
-	onOpenEntity: ( key: string ) => void;
-	/** Whether the reader holds tune. */
-	canTune?: boolean;
 } ): ReactElement | null {
 	return (
 		<Pills
@@ -189,7 +185,7 @@ const Importance = ( {
 } ): string | null => importanceText( item );
 
 /** Each column's cell, by field id. */
-const CELLS: Record< string, Cell > = {
+const CELLS: Record< string, ItemCell > = {
 	title: TitleCell,
 	item_kind: shown( KindCell ),
 	item_source: shown( ItemSource ),
@@ -204,7 +200,7 @@ const CELLS: Record< string, Cell > = {
  *
  * @return The DataViews fields.
  */
-export function tableFields(): Array< Field< Item > > {
+export function tableFields(): ListField< Item, ItemRowProps >[] {
 	const labels: Record< string, string > = {
 		title: __( 'Title', 'newspack-intelligence' ),
 		item_kind: __( 'Kind', 'newspack-intelligence' ),

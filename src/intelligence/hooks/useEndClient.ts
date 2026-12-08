@@ -18,17 +18,20 @@ import { entityKey } from '../components/format';
 
 type Client = { entity_key: string; name: string };
 
-/** What `useEndClient()` answers over a read of type `Read`. */
-export type EndClient< Read > = {
+/**
+ * What `useEndClient()` answers over a read of type `Read`, asking about
+ * clients of type `C`.
+ */
+export type EndClient< Read, C extends Client = Client > = {
 	read: Read;
-	asking: Client | null;
-	ask: ( client: Client ) => void;
+	asking: C | null;
+	ask: ( client: C ) => void;
 	cancel: () => void;
 	end: () => void;
 	asked: string | null;
 	owed: string | null;
 	refused: string | null;
-	unrecorded: { client: Client; refusal: string } | null;
+	unrecorded: { client: C; refusal: string } | null;
 	ended: { id: string; message: string } | null;
 };
 
@@ -70,26 +73,27 @@ export function useEndClient<
 		error: string | null;
 		loading: boolean;
 	},
->( scope: string, read: Read, rows: K ): EndClient< Read > {
+	C extends Client = Client,
+>( scope: string, read: Read, rows: K ): EndClient< Read, C > {
 	const held = useHeld( read, rows, entityKey );
-	const [ asking, setAsking ] = useState< Client | null >( null );
+	const [ asking, setAsking ] = useState< C | null >( null );
 	const [ pair, setPair ] = useState< {
-		client: Client;
+		client: C;
 		tokens: string[];
 	} | null >( null );
 	const [ owed, setOwed ] = useState( false );
-	const [ unrecorded, setUnrecorded ] = useState< Client | null >( null );
-	const [ ended, setEnded ] = useState< Client | null >( null );
+	const [ unrecorded, setUnrecorded ] = useState< C | null >( null );
+	const [ ended, setEnded ] = useState< C | null >( null );
 	const settle = () => setOwed( false );
 	const assert = useIntelWrite( 'assert_role', {
 		scope: `${ scope }:assert_role`,
 		dirties: CLIENT_READS,
 		refresh: () => {
-			setEnded( pair.client );
+			setEnded( pair?.client ?? null );
 			settle();
 		},
 		onRefused: () => {
-			setUnrecorded( pair.client );
+			setUnrecorded( pair?.client ?? null );
 			settle();
 		},
 	} );
@@ -97,12 +101,15 @@ export function useEndClient<
 		scope: `${ scope }:end_role`,
 		dirties: CLIENT_READS,
 		refresh: () =>
+			pair &&
 			assert.run( {
 				key: pair.client.entity_key,
 				role: FORMER_CLIENT,
 			} ),
 		onRefused: () => {
-			held.refused( pair.tokens );
+			if ( pair ) {
+				held.refused( pair.tokens );
+			}
 			setOwed( false );
 		},
 	} );
@@ -117,6 +124,9 @@ export function useEndClient<
 		cancel: () => setAsking( null ),
 		end: () => {
 			const client = asking;
+			if ( null === client ) {
+				return;
+			}
 			setAsking( null );
 			setOwed( true );
 			setUnrecorded( null );
@@ -133,10 +143,10 @@ export function useEndClient<
 		asked: pair?.client.entity_key ?? null,
 		owed: owed ? pair?.client.entity_key ?? null : null,
 		refused: end.refusal,
-		unrecorded: unrecorded && {
-			client: unrecorded,
-			refusal: assert.refusal,
-		},
+		unrecorded:
+			unrecorded && null !== assert.refusal
+				? { client: unrecorded, refusal: assert.refusal }
+				: null,
 		ended: ended && {
 			id: ended.entity_key,
 			message: sprintf(

@@ -17,10 +17,15 @@ import {
 import { renderOnPage } from '../../__tests__/pageReads';
 import { Core } from '@newspack-nodes/runtime';
 import { intelWire } from '../../__tests__/intelWire';
-import { ITEM, pageData } from '../../views/__tests__/fixtures';
+import { ITEM, pageData, savedLens } from '../../views/__tests__/fixtures';
 import { ComposedPage } from '@newspack-nodes/shared/composition/page';
 import { useIntelRead } from '../../hooks/useIntelCommand';
-import { aboutEntity, EntityRecord, useEntityRecord } from '../record';
+import {
+	aboutEntity,
+	EntityRecord,
+	isEntityAnswer,
+	useEntityRecord,
+} from '../record';
 import pulse from '../pulse';
 import entityFacts from '../entity-facts';
 import related from '../related';
@@ -132,7 +137,8 @@ function Profile( { entityKey, children } ) {
 	const record = useIntelRead(
 		'entity:record',
 		'entity',
-		entityKey ? [ entityKey ] : null
+		entityKey ? [ entityKey ] : null,
+		isEntityAnswer
 	);
 	return (
 		<EntityRecord.Provider value={ aboutEntity( entityKey, record ) }>
@@ -180,6 +186,25 @@ describe( 'pulse', () => {
 			await screen.findByText( 'No unusual change last week.' )
 		).toBeInTheDocument();
 		expect( wire.sent( 'signals' ) ).toEqual( [ [ `--entity=${ KEY }` ] ] );
+	} );
+
+	it( 'draws nothing for a graph no partition has written, whose signals name no span', async () => {
+		wire.replies.signals = {
+			signals: [],
+			trend: [],
+			partial: null,
+			judged: false,
+			bucket: null,
+			baseline_buckets: 8,
+			available: true,
+		};
+		const { container } = renderBlock( pulse, { lens: 'desk-7713' } );
+		await waitFor( () =>
+			expect( wire.sent( 'signals' ) ).toEqual( [
+				[ `--entity=${ KEY }` ],
+			] )
+		);
+		await waitFor( () => expect( container ).toBeEmptyDOMElement() );
 	} );
 
 	it( 'reads a team view’s lens on its page', async () => {
@@ -621,8 +646,8 @@ describe( 'Controls', () => {
 	it( "write the pulse's team view by its name", async () => {
 		wire.replies.lenses = {
 			lenses: [
-				{ lens_key: 'prairie-desk', name: 'Prairie desk' },
-				{ lens_key: 'harbor-desk', name: 'Harbor desk' },
+				savedLens( 'prairie-desk', 'Prairie desk' ),
+				savedLens( 'harbor-desk', 'Harbor desk' ),
 			],
 			available: true,
 		};
@@ -738,7 +763,7 @@ describe( 'useEntityRecord', () => {
 	it( 'refuses a record no profile provides', () => {
 		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
 		expect( () => render( <Named /> ) ).toThrow(
-			'useEntityRecord(): no profile provides its record'
+			'useEntityRecord: profile record missing'
 		);
 		console.error.mockRestore();
 	} );

@@ -586,7 +586,12 @@ describe( 'Search', () => {
 	} );
 
 	it( 'says the graph is unavailable rather than that nothing matched', async () => {
-		wire.replies.search = { items: [], total: 0, available: false };
+		wire.replies.search = {
+			items: [],
+			total: 0,
+			available: false,
+			sort: 'time',
+		};
 		renderSearch();
 		expect(
 			await screen.findByText(

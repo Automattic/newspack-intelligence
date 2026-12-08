@@ -3644,7 +3644,7 @@ carries `newspack-nodes-theme`, `newspack-nodes-skin-root` and
 stamps the `version` the enqueue localizes; the enqueue names `newspack-nodes-graph`, which pulls
 the ui and theme sheets in, so cards, banners, empty states and buttons take
 the shared roles. The build resolves `@newspack-nodes/runtime`,
-`@newspack-nodes/shared/*` and `@newspack-nodes/debug-overlay` through the
+`@newspack-nodes/runtime/guards`, `@newspack-nodes/shared/*` and `@newspack-nodes/debug-overlay` through the
 substrate's `alias-map.cjs`, from `NEWSPACK_NODES_SRC` in CI and from the
 sibling checkout locally.
 

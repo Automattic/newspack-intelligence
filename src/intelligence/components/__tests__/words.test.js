@@ -17,7 +17,7 @@ describe( 'words', () => {
 
 	it( 'throws for a map the vocabulary does not send', () => {
 		expect( () => words( 'moonWords' ) ).toThrow(
-			'no moonWords in the vocabulary'
+			'words: vocabulary moonWords missing'
 		);
 	} );
 
@@ -27,13 +27,20 @@ describe( 'words', () => {
 
 	it( 'throws for a key the map does not word', () => {
 		expect( () => word( 'tideWords', 'flood' ) ).toThrow(
-			'no tideWords word for "flood"'
+			'word: tideWords word for "flood" missing'
+		);
+	} );
+
+	it( 'throws naming the localized data on a page that sends none', () => {
+		delete window.NewspackNodesData;
+		expect( () => words( 'tideWords' ) ).toThrow(
+			'pageData: NewspackNodesData missing'
 		);
 	} );
 
 	it( 'never reads a key off the prototype as a word', () => {
 		expect( () => word( 'tideWords', 'toString' ) ).toThrow(
-			'no tideWords word for "toString"'
+			'word: tideWords word for "toString" missing'
 		);
 	} );
 } );

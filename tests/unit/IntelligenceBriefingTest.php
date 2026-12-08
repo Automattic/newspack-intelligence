@@ -448,6 +448,20 @@ final class IntelligenceBriefingTest extends TestCase {
 		$this->assertSame( [ Graph_Query::DEFAULT_LIMIT + 2, 2, Graph_Query::DEFAULT_LIMIT ], [ $answer['total'], $answer['categories'][0]['count'], $answer['otherwise'] ] );
 	}
 
+	/**
+	 * A lens whose key is spelled as a decimal integer names its category
+	 * and its group in `changes` as any other lens does.
+	 */
+	public function test_changes_name_a_lens_keyed_as_a_number(): void {
+		$this->seed( self::lens( '2025', 'Year desk', [ 'kinds' => [ 'funding' ] ] ) );
+		$this->about( 'feed:wren-grant', self::WREN, 'subject', 'funding', 6.5, 3 );
+
+		$answer = $this->ci->dispatch( 'briefing', [ 'changes', '--lenses=2025' ] );
+
+		$this->assertSame( [ [ 'lens_key' => '2025', 'name' => 'Year desk', 'count' => 1 ] ], $answer['categories'] );
+		$this->assertSame( [ [ 'role' => 'category', 'key' => '2025', 'name' => 'Year desk', 'items' => [ 'feed:wren-grant' ] ] ], $answer['groups'] );
+	}
+
 	/** At most CATEGORY_MAX lenses file the week; a ninth is refused. */
 	public function test_changes_refuses_a_ninth_lens(): void {
 		$keys = [];
@@ -515,6 +529,14 @@ final class IntelligenceBriefingTest extends TestCase {
 		);
 		$this->assertTrue( $answer['available'] );
 		$this->assertSame( $this->ci->dispatch( 'signals', [ '--entity=' . self::PLOVER ] )['signals'], $answer['clients'][0]['signals'] );
+	}
+
+	/** A lens whose key is spelled as a decimal integer answers it as a string. */
+	public function test_a_lens_keyed_as_a_number_answers_its_key_as_a_string(): void {
+		$this->complaints( self::PLOVER, [ 1 => 4, 9 => 1, 10 => 1 ] );
+		$this->seed( self::lens( '2025', 'Year desk', [ 'kinds' => [ 'complaint' ] ] ) );
+
+		$this->assertSame( [ '2025' ], \array_column( $this->ci->dispatch( 'briefing', [ 'signals' ] )['lenses'], 'lens_key' ) );
 	}
 
 	/**

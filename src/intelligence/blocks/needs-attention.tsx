@@ -16,26 +16,34 @@ import {
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { chevronRight } from '@wordpress/icons';
-import { Core } from '@newspack-nodes/runtime';
 import { AnswerBody } from '../components/Answer';
 import CappedList from '../components/CappedList';
-import { noteText } from '../components/ChurnNote';
+import { isChurnNoteRecord, noteText } from '../components/ChurnNote';
 import LensTokens from '../components/LensTokens';
 import PulseLine, { spanWords } from '../components/PulseLine';
 import Section from '@newspack-nodes/shared/components/Section';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
-import { signalValue } from '../components/TrendTable';
+import { isSignal, signalValue } from '../components/TrendTable';
 import { useIntelRead } from '../hooks/useIntelCommand';
+import { Core } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { usePageRead } from '../hooks/usePageRead';
 import { useIntelActions } from '../layout/PageContext';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
 import type { ChurnNoteRecord } from '../components/ChurnNote';
 import type { Signal } from '../components/TrendTable';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { IntelActions } from '../layout/PageContext';
 
 /** The span a client's signals count by, and one a view names none by. */
@@ -86,6 +94,26 @@ type AttentionAnswer = {
 	available: boolean;
 };
 
+const isAttentionAnswer = shaped< AttentionAnswer >( {
+	clients: arrayOf(
+		shaped< AttentionAnswer[ 'clients' ][ number ] >( {
+			entity_key: isString,
+			name: isString,
+			signals: arrayOf( isSignal ),
+			churn_note: nullable( isChurnNoteRecord ),
+		} )
+	),
+	lenses: arrayOf(
+		shaped< AttentionAnswer[ 'lenses' ][ number ] >( {
+			lens_key: isString,
+			name: isString,
+			signals: arrayOf( isSignal ),
+		} )
+	),
+	judged: isBoolean,
+	available: isBoolean,
+} );
+
 /**
  * A row the block lists: a client's churn note, or a signal of a client or
  * a team view, each opening what it is about.
@@ -94,10 +122,7 @@ type AttentionRow = {
 	key: string;
 	name: string;
 	open: () => void;
-	span?: string;
-	signal?: Signal;
-	note?: ChurnNoteRecord;
-};
+} & ( { note: ChurnNoteRecord } | { span: string; signal: Signal } );
 
 type AttentionAttributes = {
 	/** The heading. */
@@ -126,14 +151,18 @@ function rowsOf(
 	actions: IntelActions,
 	spans: Record< string, string >
 ): AttentionRow[] {
-	const noted = ( clients ? answer.clients : [] )
-		.filter( ( client ) => client.churn_note )
-		.map( ( client ) => ( {
-			key: `${ client.entity_key } note`,
-			name: client.name,
-			open: () => actions.onOpenEntity( client.entity_key ),
-			note: client.churn_note,
-		} ) );
+	const noted = ( clients ? answer.clients : [] ).flatMap( ( client ) =>
+		client.churn_note
+			? [
+					{
+						key: `${ client.entity_key } note`,
+						name: client.name,
+						open: () => actions.onOpenEntity( client.entity_key ),
+						note: client.churn_note,
+					},
+			  ]
+			: []
+	);
 	const rows = [
 		...( clients ? answer.clients : [] ).flatMap( ( client ) =>
 			client.signals.map( ( signal, n ) => ( {
@@ -208,13 +237,14 @@ function Rows( {
 			className="newspack-intelligence__attention"
 		>
 			{ ( row ) => {
-				const subject = row.signal ? signalValue( row.signal ) : '';
+				const subject =
+					'signal' in row ? signalValue( row.signal ) : '';
 				return (
 					<li
 						key={ row.key }
 						className={ fades ? 'is-fading-in' : undefined }
 					>
-						{ row.note ? (
+						{ 'note' in row ? (
 							<p className="newspack-intelligence__churn-note">
 								{ noteText( row.note ) }
 							</p>
@@ -251,17 +281,24 @@ function Rows( {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes: given }: ViewProps ): ReactElement {
-	const attributes = given as AttentionAttributes;
-	const read = useIntelRead( 'briefing:signals', 'briefing', [
-		'signals',
-	] ) as AnswerRead< AttentionAnswer >;
+function View( {
+	attributes,
+}: ViewProps< AttentionAttributes > ): ReactElement {
+	const read = useIntelRead(
+		'briefing:signals',
+		'briefing',
+		[ 'signals' ],
+		isAttentionAnswer
+	);
 	const lenses = usePageRead( 'lenses' );
 	const listed = lenses.answer;
 	const spans = Object.fromEntries(
-		( listed?.lenses ?? [] )
-			.filter( ( lens ) => lens.filters.bucket )
-			.map( ( lens ) => [ lens.lens_key, lens.filters.bucket ] )
+		( listed?.lenses ?? [] ).flatMap(
+			( lens ): Array< [ string, string ] > =>
+				lens.filters.bucket
+					? [ [ lens.lens_key, lens.filters.bucket ] ]
+					: []
+		)
 	);
 	return (
 		<Section heading={ attributes.heading }>
@@ -286,17 +323,16 @@ function View( { attributes: given }: ViewProps ): ReactElement {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as AttentionAttributes;
+}: ControlsProps< Partial< AttentionAttributes > > ): ReactElement {
 	return (
 		<>
 			<TextControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Heading', 'newspack-intelligence' ) }
-				value={ attributes.heading }
+				value={ attributes.heading ?? '' }
 				onChange={ ( heading ) => setAttributes( { heading } ) }
 			/>
 			<RangeControl
@@ -319,11 +355,20 @@ function Controls( {
 					'Team views (none lists every one)',
 					'newspack-intelligence'
 				) }
-				value={ attributes.lenses }
+				value={ attributes.lenses ?? [] }
 				onChange={ ( lenses ) => setAttributes( { lenses } ) }
 			/>
 		</>
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< AttentionAttributes >( {
+		heading: isString,
+		max: isNumber,
+		clients: isBoolean,
+		lenses: arrayOf( isString ),
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< AttentionAttributes >;

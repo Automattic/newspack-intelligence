@@ -6,49 +6,55 @@
 
 import { useMemo } from '@wordpress/element';
 import DataViewsList from '@newspack-nodes/shared/components/DataViewsList';
-import type { DataViewsListProps } from '@newspack-nodes/shared/components/DataViewsList';
+import type {
+	DataViewsListProps,
+	ListField,
+} from '@newspack-nodes/shared/components/DataViewsList';
 import type { ReactElement } from 'react';
 import ItemRow, { ItemRows } from './ItemRow';
-import type { Deferred, Item } from './ItemRow';
+import type { Deferred, Item, ItemRowProps } from './ItemRow';
 import { COLUMNS, tableFields } from './ItemTable';
 import { itemKey } from './format';
 
-/** `DataViewsList`'s props, `render` optional, and the list's undo window. */
+/** A further field of an item list, its render taking the row's props. */
+export type ItemField = ListField< Item, ItemRowProps >;
+
+/** `DataViewsList`'s props, but its row, and the list's undo window. */
 type ItemListProps = Omit<
 	DataViewsListProps< Item >,
-	'render' | 'getItemId'
-> &
-	Partial< Pick< DataViewsListProps< Item >, 'render' > > & {
-		deferred?: Deferred;
-	};
+	'render' | 'rowProps' | 'fields' | 'getItemId'
+> & {
+	/** What each row and each column's cell take beside the item. */
+	rowProps: ItemRowProps;
+	/** Further fields, as filters or columns. */
+	fields?: ItemField[];
+	/** The undo window the rows' writes join. */
+	deferred?: Deferred;
+};
 
 /**
  * `<ItemList … />`: `DataViewsList` over the items inside `ItemRows`, each
- * drawn as `render`, ItemRow unless named, and keyed by its `item_key`.
- * Drawn as ItemRow, a table lays each item out in `ItemTable`'s columns,
- * which take `rowProps` as the row does; a list naming its own row draws it
- * in every layout. `deferred` is the undo window a list taking `z` holds,
- * which its rows' writes join. Every other prop is `DataViewsList`'s, and
- * passes through.
+ * drawn as ItemRow and keyed by its `item_key`, a table laying each item
+ * out in `ItemTable`'s columns, which take `rowProps` as the row does.
+ * `deferred` is the undo window a list taking `z` holds, which its rows'
+ * writes join. Every other prop is `DataViewsList`'s, and passes through.
  *
- * @param props `DataViewsList`'s props, `render` optional.
+ * @param props `DataViewsList`'s props, but its row.
  * @return The list.
  */
 export default function ItemList( {
-	render = ItemRow,
 	deferred,
 	fields = [],
 	...rest
 }: ItemListProps & Record< string, unknown > ): ReactElement {
 	const table = useMemo( tableFields, [] );
-	const columned = ItemRow === render;
 	return (
 		<ItemRows items={ rest.items } deferred={ deferred }>
 			<DataViewsList
-				render={ render }
+				render={ ItemRow }
 				getItemId={ itemKey }
-				fields={ columned ? [ ...table, ...fields ] : fields }
-				columns={ columned ? COLUMNS : undefined }
+				fields={ [ ...table, ...fields ] }
+				columns={ COLUMNS }
 				{ ...rest }
 			/>
 		</ItemRows>

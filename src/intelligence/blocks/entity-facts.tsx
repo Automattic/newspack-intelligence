@@ -16,15 +16,23 @@ import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { itemsPhrase, roleText, shownDay, utcDay } from '../components/format';
 import { word } from '../components/words';
 import { useIntelRead } from '../hooks/useIntelCommand';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { useIntelActions } from '../layout/PageContext';
 import { useEntityRecord } from './record';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
 import type { CountText } from '../components/format';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { EntityAnswer, EntityRole } from './record';
 
 /** The parts the block may show, in the order it shows them. */
@@ -57,6 +65,23 @@ type Claim = {
 };
 
 type ClaimsAnswer = { claims: Claim[]; available: boolean };
+
+const isClaimsAnswer = shaped< ClaimsAnswer >( {
+	claims: arrayOf(
+		shaped< Claim >( {
+			subject: isString,
+			subject_name: isString,
+			predicate: isString,
+			object: isString,
+			object_name: nullable( isString ),
+			confidence: isNumber,
+			item_key: isString,
+			url: isString,
+			title: isString,
+		} )
+	),
+	available: isBoolean,
+} );
 
 type FactsAttributes = {
 	/** The parts shown. */
@@ -179,9 +204,12 @@ function Claims( {
 	limit: number;
 } ): ReactElement {
 	const { onOpenEntity } = useIntelActions();
-	const read = useIntelRead( `block:claims:${ useId() }`, 'claims', [
-		entity.entity_key,
-	] ) as AnswerRead< ClaimsAnswer >;
+	const read = useIntelRead(
+		`block:claims:${ useId() }`,
+		'claims',
+		[ entity.entity_key ],
+		isClaimsAnswer
+	);
 	const chip = ( key: string, name: string ) =>
 		key === entity.entity_key ? null : (
 			<EntityChip
@@ -308,9 +336,9 @@ function Details( {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes }: ViewProps ): ReactElement {
+function View( { attributes }: ViewProps< FactsAttributes > ): ReactElement {
 	const record = useEntityRecord();
-	const { show, limit } = attributes as FactsAttributes;
+	const { show, limit } = attributes;
 	return (
 		<AnswerBody
 			read={ record }
@@ -338,10 +366,9 @@ function View( { attributes }: ViewProps ): ReactElement {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as FactsAttributes;
+}: ControlsProps< Partial< FactsAttributes > > ): ReactElement {
 	const words: Record< string, string > = {
 		counts: __( 'Counts', 'newspack-intelligence' ),
 		claims: __( 'Facts', 'newspack-intelligence' ),
@@ -354,13 +381,13 @@ function Controls( {
 					key={ part }
 					__nextHasNoMarginBottom
 					label={ words[ part ] }
-					checked={ attributes.show.includes( part ) }
+					checked={ attributes.show?.includes( part ) }
 					onChange={ ( on ) =>
 						setAttributes( {
 							show: PARTS.filter( ( one ) =>
 								one === part
 									? on
-									: attributes.show.includes( one )
+									: attributes.show?.includes( one )
 							),
 						} )
 					}
@@ -379,4 +406,11 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< FactsAttributes >( {
+		show: arrayOf( isString ),
+		limit: isNumber,
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< FactsAttributes >;

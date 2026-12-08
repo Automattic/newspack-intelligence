@@ -233,6 +233,38 @@ describe( 'AnswerBody', () => {
 		expect( onAct ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'stands the skeleton in for a read that asked nothing', () => {
+		render(
+			<AnswerBody
+				read={ { answer: null, error: null, loading: false } }
+				skeleton={ <Skeleton shape="line" count={ 4 } /> }
+				{ ...props }
+			>
+				{ () => 'rows' }
+			</AnswerBody>
+		);
+		expect(
+			screen
+				.getByRole( 'status', { name: 'Loading' } )
+				.querySelectorAll( '.newspack-nodes-skeleton' )
+		).toHaveLength( 4 );
+	} );
+
+	it( 'never calls an answer missing a row list it names empty', () => {
+		render(
+			<AnswerBody
+				read={ answered( {
+					name: 'Brackwater Ledger',
+					available: true,
+				} ) }
+				{ ...props }
+			>
+				{ ( a ) => a.name }
+			</AnswerBody>
+		);
+		expect( screen.getByText( 'Brackwater Ledger' ) ).toBeInTheDocument();
+	} );
+
 	it( 'never calls an answer without rows empty', () => {
 		render(
 			<AnswerBody read={ answered( { name: 'Acme', available: true } ) }>

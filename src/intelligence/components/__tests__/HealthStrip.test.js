@@ -17,7 +17,12 @@ import {
 import { renderOnPage } from '../../__tests__/pageReads';
 import { Core } from '@newspack-nodes/runtime';
 import { intelWire } from '../../__tests__/intelWire';
-import { HEALTHY, LAST_OK, okSource } from '../../__tests__/healthFixture';
+import {
+	HEALTHY,
+	LAST_OK,
+	okSource,
+	unreported,
+} from '../../__tests__/healthFixture';
 import { formatLocalDateTime } from '@newspack-nodes/shared/utils/formatUtils';
 import { installViewport } from '@newspack-nodes/shared/test-utils/viewportWidth';
 import {
@@ -584,6 +589,49 @@ describe( 'HealthStrip', () => {
 		).toEqual( [] );
 	} );
 
+	it.each( [ 'collection', 'sources', 'backlog' ] )(
+		'reads a %s slice that answered nothing as not fully known',
+		async ( what ) => {
+			health[ what ] = null;
+			renderStrip( true );
+			await waitFor( () =>
+				expect( line().textContent ).toBe(
+					'The pipeline’s health is not fully known.'
+				)
+			);
+		}
+	);
+
+	it( 'refuses a source row that names no state', async () => {
+		health.sources.sources = [ { ...okSource( 'github' ), state: null } ];
+		renderStrip( true );
+		await waitFor( () =>
+			expect( line().textContent ).toBe(
+				'The pipeline’s health could not be read in full.'
+			)
+		);
+	} );
+
+	it( 'refuses an inactive slice that offers no compositions', async () => {
+		health.collection = { state: 'inactive' };
+		renderStrip( true );
+		await waitFor( () =>
+			expect( line().textContent ).toBe(
+				'The pipeline’s health could not be read in full.'
+			)
+		);
+	} );
+
+	it( 'refuses a running slice that names no topology', async () => {
+		health.collection = { state: 'stale' };
+		renderStrip( true );
+		await waitFor( () =>
+			expect( line().textContent ).toBe(
+				'The pipeline’s health could not be read in full.'
+			)
+		);
+	} );
+
 	it( 'names where the lists file belongs, and that empty will do', async () => {
 		health.collection = {
 			state: 'unconfigured',
@@ -968,7 +1016,7 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'names a source that has not reported yet, and stays neutral', async () => {
-		health.sources.sources[ 2 ] = { name: 'news', state: 'unknown' };
+		health.sources.sources[ 2 ] = unreported( 'news' );
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe(
@@ -981,8 +1029,8 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'names every source that has not reported yet, as a list', async () => {
-		health.sources.sources[ 0 ] = { name: 'github', state: 'unknown' };
-		health.sources.sources[ 2 ] = { name: 'news', state: 'unknown' };
+		health.sources.sources[ 0 ] = unreported( 'github' );
+		health.sources.sources[ 2 ] = unreported( 'news' );
 		health.sources.sources.push( okSource( 'slack' ) );
 		renderStrip();
 		await waitFor( () =>
@@ -993,7 +1041,7 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'counts a total of one source in the singular', async () => {
-		health.sources.sources = [ { name: 'github', state: 'unknown' } ];
+		health.sources.sources = [ unreported( 'github' ) ];
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe(
@@ -1003,8 +1051,11 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'claims no health for a source in a state it does not recognise', async () => {
-		health.sources.sources[ 0 ] = { name: 'github', state: 'unknown' };
-		health.sources.sources[ 2 ] = { name: 'news', state: 'paused' };
+		health.sources.sources[ 0 ] = unreported( 'github' );
+		health.sources.sources[ 2 ] = {
+			...unreported( 'news' ),
+			state: 'paused',
+		};
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe(
@@ -1015,8 +1066,8 @@ describe( 'HealthStrip', () => {
 
 	it( 'joins the unreported names in the page’s own language', async () => {
 		document.documentElement.lang = 'de-DE';
-		health.sources.sources[ 0 ] = { name: 'github', state: 'unknown' };
-		health.sources.sources[ 2 ] = { name: 'news', state: 'unknown' };
+		health.sources.sources[ 0 ] = unreported( 'github' );
+		health.sources.sources[ 2 ] = unreported( 'news' );
 		try {
 			renderStrip();
 			await waitFor( () =>
@@ -1031,8 +1082,8 @@ describe( 'HealthStrip', () => {
 
 	it( 'joins the unreported names in the default language when the page’s is malformed', async () => {
 		document.documentElement.lang = 'en_US!';
-		health.sources.sources[ 0 ] = { name: 'github', state: 'unknown' };
-		health.sources.sources[ 2 ] = { name: 'news', state: 'unknown' };
+		health.sources.sources[ 0 ] = unreported( 'github' );
+		health.sources.sources[ 2 ] = unreported( 'news' );
 		try {
 			renderStrip();
 			await waitFor( () =>
@@ -1046,8 +1097,8 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'claims no health while another row is unknown beside an unreported source', async () => {
-		health.sources.sources[ 2 ] = { name: 'news', state: 'unknown' };
-		health.extraction = { mode: 'unknown' };
+		health.sources.sources[ 2 ] = unreported( 'news' );
+		health.extraction = { mode: 'unknown', queue: null };
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe(
@@ -1229,7 +1280,7 @@ describe( 'HealthStrip', () => {
 			state: 'inactive',
 			topologies: [ 'intel-staging' ],
 		};
-		health.sources.sources[ 1 ] = { name: 'feed', state: 'unknown' };
+		health.sources.sources[ 1 ] = unreported( 'feed' );
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe( 'Collecting is off.' )
@@ -1275,6 +1326,7 @@ describe( 'HealthStrip', () => {
 			last_ok_at: null,
 			last_error: null,
 			failing_since: null,
+			queue: null,
 		};
 		renderStrip( true );
 		await waitFor( () =>
@@ -1302,6 +1354,7 @@ describe( 'HealthStrip', () => {
 			last_ok_at: null,
 			last_error: null,
 			failing_since: null,
+			queue: null,
 		};
 		renderStrip( true );
 		await waitFor( () =>
@@ -1327,7 +1380,7 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'gives a redacted heuristic extractor plain copy and the text step', async () => {
-		health.extraction = { mode: 'heuristic' };
+		health.extraction = { mode: 'heuristic', queue: null };
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe(
@@ -1351,6 +1404,7 @@ describe( 'HealthStrip', () => {
 			last_ok_at: LAST_OK,
 			last_error: 'HTTP 502 https://models.example/v1/messages',
 			failing_since: SINCE,
+			queue: null,
 		};
 		renderStrip( true );
 		await waitFor( () =>
@@ -1369,7 +1423,7 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'reads a call extractor that has not answered yet', async () => {
-		health.extraction = { mode: 'call', last_ok_at: null };
+		health.extraction = { mode: 'call', last_ok_at: null, queue: null };
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe( HEALTHY_LINE )
@@ -1383,7 +1437,7 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'reads an extractor that has not reported as unknown', async () => {
-		health.extraction = { mode: 'unknown' };
+		health.extraction = { mode: 'unknown', queue: null };
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe(
@@ -1398,7 +1452,11 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'reads an unknown extractor whose newest extraction used the heuristic as unknown', async () => {
-		health.extraction = { mode: 'unknown', last_mode: 'heuristic' };
+		health.extraction = {
+			mode: 'unknown',
+			last_mode: 'heuristic',
+			queue: null,
+		};
 		renderStrip( true );
 		await waitFor( () =>
 			expect( line().textContent ).toBe(
@@ -1418,7 +1476,7 @@ describe( 'HealthStrip', () => {
 	} );
 
 	it( 'reads an unknown extractor whose newest extraction used the model as unknown', async () => {
-		health.extraction = { mode: 'unknown', last_mode: 'call' };
+		health.extraction = { mode: 'unknown', last_mode: 'call', queue: null };
 		renderStrip();
 		await waitFor( () =>
 			expect( line().textContent ).toBe(

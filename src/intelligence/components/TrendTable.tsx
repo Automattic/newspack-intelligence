@@ -2,18 +2,27 @@ import { useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { VisuallyHidden } from '@wordpress/components';
 import * as d3 from 'd3';
-import { Core } from '@newspack-nodes/runtime';
 import AreaTimeChart from '@newspack-nodes/shared/components/AreaTimeChart';
 import { chartColor } from '@newspack-nodes/shared/hooks/useTimeChart';
 import { integerTicks } from '@newspack-nodes/shared/utils/axis-ticks';
-import Cite from './Cite';
-import { SaveButton } from './ItemRow';
-import PulseLine, { spanWords } from './PulseLine';
-import { dayLabel, shownDay, usualPhrase, utcDay } from './format';
+import { isCitation, isNamedEntity } from './ItemRow';
+import { spanWords } from './PulseLine';
+import { dayLabel, shownDay, utcDay } from './format';
 import { word, words } from './words';
+import { Core } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	oneOf,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
 import type { AxisFormatter } from '@newspack-nodes/shared/utils/axis-ticks';
-import type { Citation, NamedEntity, SaveItem } from './ItemRow';
+import type { Citation, NamedEntity } from './ItemRow';
 
 /**
  * One bucket of a series `signals` answers, its UTC day, its count and
@@ -42,12 +51,22 @@ type TrendRow = {
 	items: Citation[];
 };
 
-export type TrendsAnswer = {
+/** A span a trend row counts (`Graph_Query::buckets()`). */
+type Span = 'day' | 'week' | 'month';
+
+/** What `trends` answers when it counts: its rows, axis and bucket. */
+export type CountedTrends = {
 	rows: TrendRow[];
 	by: string;
-	bucket: string;
+	bucket: Span;
 	available: boolean;
 };
+
+/**
+ * What `trends` answers: its counts, or the empty answer a graph that holds
+ * no partition or would not open gives, which names no axis or bucket.
+ */
+export type TrendsAnswer = CountedTrends | { rows: []; available: boolean };
 
 /**
  * A signal `signals` answers (`Graph_Query::signals()`): its axis and
@@ -96,6 +115,65 @@ export type SignalsAnswer = {
 	available: boolean;
 };
 
+const isTrendPoint = shaped< TrendPoint >( {
+	bucket: isString,
+	count: isNumber,
+	in_window: isBoolean,
+} );
+
+const isSoFar = shaped< SoFar >( { bucket: isString, count: isNumber } );
+
+const isCounted = shaped< CountedTrends >( {
+	rows: arrayOf(
+		shaped< TrendRow >( {
+			bucket: isString,
+			value: isString,
+			count: isNumber,
+			clients: optional( arrayOf( isNamedEntity ) ),
+			items: arrayOf( isCitation ),
+		} )
+	),
+	by: isString,
+	bucket: oneOf( 'day', 'week', 'month' ),
+	available: isBoolean,
+} );
+
+const isUncounted = shaped< { rows: []; available: boolean } >( {
+	rows: ( value ): value is [] =>
+		Array.isArray( value ) && 0 === value.length,
+	available: isBoolean,
+} );
+
+export const isTrendsAnswer = ( value: unknown ): value is TrendsAnswer =>
+	isCounted( value ) || isUncounted( value );
+
+export const isSignal = shaped< Signal >( {
+	axis: oneOf( 'about', 'publisher' ),
+	signal: oneOf( 'spike', 'burst', 'drop', 'silent' ),
+	bucket: isString,
+	by: nullable( isString ),
+	value: nullable( isString ),
+	count: isNumber,
+	usual: shaped< Signal[ 'usual' ] >( {
+		mean: isNumber,
+		low: isNumber,
+		high: isNumber,
+	} ),
+	trend: arrayOf( isTrendPoint ),
+	partial: isSoFar,
+	items: arrayOf( isCitation ),
+} );
+
+export const isSignalsAnswer = shaped< SignalsAnswer >( {
+	signals: arrayOf( isSignal ),
+	trend: arrayOf( isTrendPoint ),
+	partial: nullable( isSoFar ),
+	judged: isBoolean,
+	bucket: nullable( isString ),
+	baseline_buckets: isNumber,
+	available: isBoolean,
+} );
+
 /** The newest buckets a trend chart draws, as many as a signal's history. */
 const CHART_BUCKETS = 8;
 
@@ -135,22 +213,6 @@ export const rankColor =
 	( count: number ): ( ( value: string, index: number ) => string ) =>
 	( _value, index ) =>
 		chartColor( count <= FEW_SERIES && 2 === index ? 3 : index );
-
-/**
- * A signal's count beside what is usual (`usualPhrase()`).
- *
- * @testonly Only `Signals` reads it, and only tests render `Signals`.
- *
- * @param    signal A signal as `signals` answers it.
- * @return The count.
- */
-export const againstBaseline = ( signal: Signal ): string =>
-	sprintf(
-		/* translators: 1: the bucket's count, 2: what is usual, as "usually under 1". */
-		__( '%1$d, %2$s', 'newspack-intelligence' ),
-		signal.count,
-		usualPhrase( signal.usual.mean )
-	);
 
 /**
  * A trend or signal value as shown: a kind by its word, any other value, a
@@ -201,145 +263,16 @@ export const signalValue = ( signal: Signal ): string => {
 };
 
 /**
- * A table's column headings: the span its rows count, the axis its values
- * fall on, the count and the examples; a span or an axis it is not given
- * reads generically.
- *
- * @param span The span, `day`, `week` or `month`.
- * @param axis The axis, `kind`, `topic` or `theme`.
- * @return The headings.
- */
-const headings = ( span: string | null, axis: string | null ): string[] => [
-	span ? word( 'spanWords', span ) : __( 'When', 'newspack-intelligence' ),
-	axis ? word( 'axisWords', axis ) : __( 'What', 'newspack-intelligence' ),
-	__( 'Items', 'newspack-intelligence' ),
-	__( 'Examples', 'newspack-intelligence' ),
-];
-
-/**
- * Trend rows, or signals: each bucket, a date that does not wrap, and value
- * with its count, citing the newest items the row counts, each with the
- * control saving it to a folder for a curator. A row answering no `items`
- * shows none. The headings name the span and the axis when given.
- *
- * @testonly Only `Signals` renders it, and only tests render `Signals`.
- *
- * @param    props The rows, their span and axis, and how each shows.
- * @return The table.
- */
-export default function TrendTable< R extends TrendRow | Signal >( {
-	rows,
-	span = null,
-	axis = null,
-	value = ( row ) => valueText( row.value ),
-	count = ( row ) => row.count,
-	onSave,
-}: {
-	/** The rows `trends` or `signals` answers. */
-	rows: R[];
-	/** The span the rows count. */
-	span?: string | null;
-	/** The axis the values fall on. */
-	axis?: string | null;
-	/** A row's value as shown. */
-	value?: ( row: R ) => string;
-	/** A row's count as shown. */
-	count?: ( row: R ) => string | number;
-	/** Saves a cited item; absent for a reader. */
-	onSave?: SaveItem;
-} ): ReactElement {
-	return (
-		<table className="newspack-nodes-table">
-			<thead>
-				<tr>
-					{ headings( span, axis ).map( ( heading ) => (
-						<th key={ heading } scope="col">
-							{ heading }
-						</th>
-					) ) }
-				</tr>
-			</thead>
-			<tbody>
-				{ rows.map( ( row ) => (
-					<tr key={ rowKey( row ) }>
-						<td className="newspack-intelligence__date">
-							{ row.bucket }
-						</td>
-						<td className="newspack-intelligence__value">
-							{ value( row ) }
-						</td>
-						<td>{ count( row ) }</td>
-						<td>
-							<ul className="newspack-intelligence__facts">
-								{ ( row.items ?? [] ).map( ( item ) => (
-									<li key={ item.item_key }>
-										<Cite
-											url={ item.url }
-											title={ item.title }
-										/>{ ' ' }
-										<SaveButton
-											item={ item }
-											onSave={ onSave }
-										/>
-									</li>
-								) ) }
-							</ul>
-						</td>
-					</tr>
-				) ) }
-			</tbody>
-		</table>
-	);
-}
-
-/**
- * A signals answer as its pulse line (`PulseLine`, its props read by
- * `pulseOf()`), then, when anything signals, the signals as a table, each
- * counted against its usual mean.
- *
- * @testonly No view or block renders it; only its tests do.
- *
- * @param    props The answer and how its rows show.
- * @return The signals.
- */
-export function Signals( {
-	answer,
-	value,
-	onSave,
-}: {
-	/** The answer `signals` gave. */
-	answer: SignalsAnswer;
-	/** A signal's value as its row shows it. */
-	value?: ( row: Signal ) => string;
-	/** Saves a cited item; absent for a reader. */
-	onSave?: SaveItem;
-} ): ReactElement {
-	return (
-		<>
-			<PulseLine { ...pulseOf( answer ) } />
-			{ 0 < answer.signals.length && (
-				<TrendTable
-					rows={ answer.signals }
-					span={ answer.bucket }
-					value={ value }
-					count={ againstBaseline }
-					onSave={ onSave }
-				/>
-			) }
-		</>
-	);
-}
-
-/**
  * A signals answer as a pulse line's props: its first signal, named by the
  * value it counts (`valueText()`), capitalized, else by the signal itself (`signalValue()`),
  * with that signal's own series, its own bucket so far and usual range; with
  * none, its totals and no range, since the rules judge only a signal's own
- * series.
+ * series. An answer naming no span, as a graph no partition has written
+ * gives, draws nothing.
  *
  * @param answer The answer `signals` gave: `signals`, `trend`, `partial`,
  *               `judged`, `bucket` and `baseline_buckets`.
- * @return The props.
+ * @return The props, or null for none.
  */
 export function pulseOf( answer: Omit< SignalsAnswer, 'available' > ): {
 	signal: Signal | null;
@@ -349,7 +282,10 @@ export function pulseOf( answer: Omit< SignalsAnswer, 'available' > ): {
 	judged: boolean;
 	several: boolean;
 	words: ReturnType< typeof spanWords >;
-} {
+} | null {
+	if ( null === answer.bucket ) {
+		return null;
+	}
 	const [ shown = null ] = answer.signals;
 	let subject = '';
 	if ( shown ) {
@@ -386,19 +322,6 @@ const counted = (
 	trend.some( ( point ) => point.in_window && 0 < point.count );
 
 /**
- * A row's key: its axis and kind when a signal, its bucket and its value.
- *
- * @param row A trend row or a signal.
- * @return The key.
- */
-const rowKey = ( row: {
-	axis?: string;
-	signal?: string;
-	bucket: string;
-	value: string | null;
-} ): string => [ row.axis, row.signal, row.bucket, row.value ].join( ' ' );
-
-/**
  * The first UTC day of the bucket holding `now`, Y-m-d, as the server's
  * BUCKETS spell it: the day, the Monday of the week, or the month's first.
  *
@@ -424,7 +347,7 @@ function runningBucket( span: string, now: number ): string {
  * @param span The span, `day`, `week` or `month`.
  * @return The label.
  */
-const runningLabel = ( span: string ): string =>
+const runningLabel = ( span: Span ): string =>
 	( {
 		day: __( 'today', 'newspack-intelligence' ),
 		week: __( 'this week', 'newspack-intelligence' ),
@@ -474,7 +397,7 @@ const slotWords = ( span: string, running: string ) => ( at: Date ) => {
  * @return The series.
  */
 function trendSeries(
-	{ rows, by, bucket: span }: Omit< TrendsAnswer, 'available' >,
+	{ rows, by, bucket: span }: Omit< CountedTrends, 'available' >,
 	now: number
 ): {
 	series: Array< {
@@ -583,7 +506,7 @@ export function TrendChart( {
 	style,
 }: {
 	/** The answer `trends` gave. */
-	answer: Omit< TrendsAnswer, 'available' >;
+	answer: Omit< CountedTrends, 'available' >;
 	/** The title, `%s` the axis. */
 	heading: string;
 	/** How the series draw at first. */
@@ -627,18 +550,20 @@ export function TrendChart( {
 					</caption>
 					<thead>
 						<tr>
-							{ headings( null, null )
-								.slice( 0, 3 )
-								.map( ( one ) => (
-									<th key={ one } scope="col">
-										{ one }
-									</th>
-								) ) }
+							{ [
+								__( 'When', 'newspack-intelligence' ),
+								__( 'What', 'newspack-intelligence' ),
+								__( 'Items', 'newspack-intelligence' ),
+							].map( ( one ) => (
+								<th key={ one } scope="col">
+									{ one }
+								</th>
+							) ) }
 						</tr>
 					</thead>
 					<tbody>
 						{ answer.rows.map( ( row ) => (
-							<tr key={ rowKey( row ) }>
+							<tr key={ `${ row.bucket } ${ row.value }` }>
 								<td>{ row.bucket }</td>
 								<td>
 									{ seriesText(

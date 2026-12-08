@@ -3,7 +3,8 @@ import { useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { moreHorizontal } from '@wordpress/icons';
 import { useIntelRead } from '../hooks/useIntelCommand';
-import { ChangesRead, changesArgs } from '../blocks/changes';
+import { ChangesRead, changesArgs, isChangesAnswer } from '../blocks/changes';
+import { isWeekAttributes } from '../blocks/week';
 import { SectionHeader } from '@newspack-nodes/shared/components/Section';
 import { editLayoutControl } from '@newspack-nodes/shared/composition/page';
 import { PAGES } from '../layout/editMode';
@@ -12,8 +13,6 @@ import type { ReactElement } from 'react';
 import type { PageLayout } from '@newspack-nodes/shared/composition/page/ComposedLayout';
 import type { CompositionAnswer } from '@newspack-nodes/shared/composition/useComposition';
 import type { CompositionNode } from '@newspack-nodes/shared/composition/CompositionView';
-import type { ChangesReadValue } from '../blocks/changes';
-import type { WeekAttributes } from '../blocks/week';
 import type { IntelActions } from '../layout/PageContext';
 
 /** The blocks that read the week. */
@@ -24,7 +23,7 @@ const READS_WEEK = [
 
 /**
  * The category lenses the layout's `week` blocks file the week under, each
- * once, in order.
+ * once, in order; a block whose attributes do not read names none.
  *
  * @param blocks The layout's top-level blocks.
  * @return The lens keys.
@@ -33,8 +32,8 @@ const categoriesOf = ( blocks: CompositionNode[] ): string[] => [
 	...new Set(
 		blocks
 			.filter( ( node ) => 'newspack-intelligence/week' === node.name )
-			.flatMap(
-				( node ) => ( node.attributes as WeekAttributes ).categories
+			.flatMap( ( { attributes } ) =>
+				isWeekAttributes( attributes ) ? attributes.categories : []
 			)
 	),
 ];
@@ -79,14 +78,15 @@ export default function Briefing( {
 		noteVisible( true );
 		return () => noteVisible( false );
 	}, [ noteVisible ] );
-	const blocks = ( layout as Partial< CompositionAnswer > ).blocks ?? [];
+	const blocks = 'blocks' in layout ? layout.blocks : [];
 	const changes = useIntelRead(
 		'briefing:changes',
 		'briefing',
 		blocks.some( ( node ) => READS_WEEK.includes( node.name ) )
 			? changesArgs( since, categoriesOf( blocks ) )
-			: null
-	) as ChangesReadValue;
+			: null,
+		isChangesAnswer
+	);
 	return (
 		<div className="newspack-intelligence__view">
 			<SectionHeader

@@ -7,6 +7,14 @@
 import { circleSize, nameTheMost } from '@newspack-nodes/shared/forceGraph';
 import { entityName, itemsPhrase, metaLine, pageFormat } from './format';
 import { word, words } from './words';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type {
 	GraphLink,
 	GraphNode,
@@ -18,13 +26,16 @@ export type GraphEntity = {
 	key: string;
 	/** Its name, null for none. */
 	name: string | null;
-	/** Its type. */
-	type: string;
+	/** Its type, null where the entities table holds no row for it. */
+	type: string | null;
 	/** Its open roles, in the order the server ranks them. */
 	roles: string[];
 	/** How many items are about it. */
 	items: number;
 };
+
+/** An entity whose type is known, as a type's box shows it. */
+export type TypedEntity = GraphEntity & { type: string };
 
 export type GraphAnswer = {
 	/** The entities, those the most items are about first. */
@@ -38,13 +49,38 @@ export type GraphAnswer = {
 	available: boolean;
 };
 
-export type GraphPart = Pick< GraphAnswer, 'entities' | 'pairs' >;
+/**
+ * @param value A value.
+ * @return Whether it is a pair: two places and the items they share.
+ */
+const isPair = ( value: unknown ): value is [ number, number, number ] =>
+	Array.isArray( value ) && 3 === value.length && value.every( isNumber );
+
+export const isGraphAnswer = shaped< GraphAnswer >( {
+	entities: arrayOf(
+		shaped< GraphEntity >( {
+			key: isString,
+			name: nullable( isString ),
+			type: nullable( isString ),
+			roles: arrayOf( isString ),
+			items: isNumber,
+		} )
+	),
+	pairs: arrayOf( isPair ),
+	available: isBoolean,
+} );
+
+/** The entities of the types shown, and the pairs among them. */
+export type GraphPart = {
+	entities: TypedEntity[];
+	pairs: GraphAnswer[ 'pairs' ];
+};
 
 export type EntityGraph = {
 	/** One for each entity. */
 	nodes: GraphNode[];
-	/** One for each pair drawn. */
-	links: GraphLink[];
+	/** One for each pair drawn, weighted by the items the two share. */
+	links: Array< GraphLink & { weight: number } >;
 };
 
 /**
@@ -62,7 +98,7 @@ export const labelOf = ( { name, key }: GraphEntity ): string =>
  * @param entity The entity.
  * @return The line.
  */
-export const aboutLine = ( entity: GraphEntity ): string =>
+export const aboutLine = ( entity: TypedEntity ): string =>
 	metaLine(
 		word( 'typeWords', entity.type ),
 		...entity.roles.map( ( role ) => word( 'roleWords', role ) )
@@ -74,7 +110,7 @@ export const aboutLine = ( entity: GraphEntity ): string =>
  * @param entity The entity.
  * @return The tooltip.
  */
-const titleOf = ( entity: GraphEntity ): string =>
+const titleOf = ( entity: TypedEntity ): string =>
 	`${ labelOf( entity ) }\n${ metaLine(
 		aboutLine( entity ),
 		itemsPhrase( entity.items )
@@ -82,19 +118,19 @@ const titleOf = ( entity: GraphEntity ): string =>
 
 /**
  * The part of the answer naming entities of some types, and the pairs among
- * them.
+ * them; an entity whose type is unknown is of none.
  *
  * @param answer What `graph` answered.
  * @param types  The types.
  * @return That part, its places its own.
  */
 export function ofTypes(
-	{ entities, pairs }: GraphPart,
+	{ entities, pairs }: Pick< GraphAnswer, 'entities' | 'pairs' >,
 	types: string[]
 ): GraphPart {
 	const places = new Map< number, number >();
-	const kept = entities.filter( ( { type }, place ) => {
-		const holds = types.includes( type );
+	const kept = entities.filter( ( entity, place ): entity is TypedEntity => {
+		const holds = null !== entity.type && types.includes( entity.type );
 		if ( holds ) {
 			places.set( place, places.size );
 		}
@@ -103,10 +139,13 @@ export function ofTypes(
 	return {
 		entities: kept,
 		pairs: pairs.flatMap< [ number, number, number ] >(
-			( [ a, b, shared ] ) =>
-				places.has( a ) && places.has( b )
-					? [ [ places.get( a ), places.get( b ), shared ] ]
-					: []
+			( [ a, b, shared ] ) => {
+				const from = places.get( a );
+				const to = places.get( b );
+				return undefined === from || undefined === to
+					? []
+					: [ [ from, to, shared ] ];
+			}
 		),
 	};
 }

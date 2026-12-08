@@ -68,6 +68,7 @@ module.exports = {
 	settings: {
 		'import/core-modules': [
 			'@newspack-nodes/runtime',
+			'@newspack-nodes/runtime/guards',
 			'@newspack-nodes/debug-overlay',
 		],
 	},

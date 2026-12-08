@@ -17,13 +17,14 @@ import {
 import { renderOnPage } from '../../__tests__/pageReads';
 import { Core } from '@newspack-nodes/runtime';
 import { intelWire } from '../../__tests__/intelWire';
-import { ITEM, pageData } from '../../views/__tests__/fixtures';
+import { ITEM, pageData, savedLens } from '../../views/__tests__/fixtures';
 import { ComposedPage } from '@newspack-nodes/shared/composition/page';
 import ask from '../ask';
 import since from '../since';
 import needsAttention from '../needs-attention';
 import watches from '../watches';
 import week from '../week';
+import { isChangesAnswer } from '../changes';
 
 /** A last look the page holds. */
 const LAST_LOOK = 1791999000;
@@ -85,6 +86,7 @@ const signal = ( bucket, count ) => ( {
 		{ bucket, count, in_window: true },
 		{ bucket: '2026-09-28', count: 1, in_window: true },
 	],
+	partial: { bucket: '2026-11-09', count: 2 },
 	items: [],
 } );
 
@@ -259,6 +261,13 @@ describe( 'since', () => {
 				'[role=status] .newspack-nodes-skeleton'
 			)
 		).toHaveLength( 2 );
+	} );
+
+	it( 'refuses a page whose last look is not a time', () => {
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		expect( () =>
+			renderBlock( since, { kinds: ALL }, '2026-11-27' )
+		).toThrow( 'usePage(): the page is not one its guard reads' );
 	} );
 } );
 
@@ -812,8 +821,8 @@ describe( 'week', () => {
 describe( 'Controls', () => {
 	const LENSES = {
 		lenses: [
-			{ lens_key: 'desk-awards', name: 'Desk awards' },
-			{ lens_key: 'partner-desk', name: 'Partner desk' },
+			savedLens( 'desk-awards', 'Desk awards' ),
+			savedLens( 'partner-desk', 'Partner desk' ),
 		],
 		available: true,
 	};
@@ -944,5 +953,41 @@ describe( 'Controls', () => {
 		expect( set ).toHaveBeenLastCalledWith( {
 			lenses: [ 'partner-desk' ],
 		} );
+	} );
+} );
+
+describe( 'isChangesAnswer', () => {
+	it( 'reads a client group by its key and name, and otherwise by neither', () => {
+		expect(
+			isChangesAnswer(
+				changes( {
+					groups: [
+						{
+							role: 'client',
+							key: 'organization:harbor-ledger',
+							name: 'Harbor Ledger',
+							items: [],
+						},
+						{ role: 'otherwise', key: null, name: null, items: [] },
+					],
+				} )
+			)
+		).toBe( true );
+	} );
+
+	it( 'refuses a client group naming no client, and otherwise naming a key', () => {
+		const grouped = ( group ) =>
+			isChangesAnswer( changes( { groups: [ group ] } ) );
+		expect(
+			grouped( { role: 'client', key: null, name: null, items: [] } )
+		).toBe( false );
+		expect(
+			grouped( {
+				role: 'otherwise',
+				key: 'organization:harbor-ledger',
+				name: 'Harbor Ledger',
+				items: [],
+			} )
+		).toBe( false );
 	} );
 } );

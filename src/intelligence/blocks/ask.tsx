@@ -7,8 +7,10 @@ import { __ } from '@wordpress/i18n';
 import { FormTokenField, TextControl } from '@wordpress/components';
 import AskBox from '../components/AskBox';
 import { useIntelActions } from '../layout/PageContext';
+import { arrayOf, isString, shaped } from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
@@ -29,13 +31,12 @@ type AskAttributes = {
  * @param props The block's attributes.
  * @return The box.
  */
-function View( { attributes }: ViewProps ): ReactElement {
+function View( { attributes }: ViewProps< AskAttributes > ): ReactElement {
 	const { asked, onAsked, onSearchFor, onOpenEntity, onSave, canTune } =
 		useIntelActions();
-	const box = attributes as AskAttributes;
 	return (
 		<AskBox
-			{ ...box }
+			{ ...attributes }
 			asked={ asked }
 			onAsked={ onAsked }
 			onSearchFor={ onSearchFor }
@@ -51,24 +52,23 @@ function View( { attributes }: ViewProps ): ReactElement {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as AskAttributes;
+}: ControlsProps< Partial< AskAttributes > > ): ReactElement {
 	return (
 		<>
 			<TextControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Label', 'newspack-intelligence' ) }
-				value={ attributes.label }
+				value={ attributes.label ?? '' }
 				onChange={ ( label ) => setAttributes( { label } ) }
 			/>
 			<TextControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Placeholder', 'newspack-intelligence' ) }
-				value={ attributes.placeholder }
+				value={ attributes.placeholder ?? '' }
 				onChange={ ( placeholder ) => setAttributes( { placeholder } ) }
 			/>
 			<FormTokenField
@@ -89,4 +89,12 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< AskAttributes >( {
+		label: isString,
+		placeholder: isString,
+		examples: arrayOf( isString ),
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< AskAttributes >;

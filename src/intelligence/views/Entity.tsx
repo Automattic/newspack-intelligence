@@ -22,14 +22,14 @@ import { SectionHeader } from '@newspack-nodes/shared/components/Section';
 import UndoSnackbar from '../components/UndoSnackbar';
 import { entityName, itemKey, shownDay, utcDay } from '../components/format';
 import { word } from '../components/words';
-import { EntityRecord } from '../blocks/record';
+import { EntityRecord, isEntityAnswer } from '../blocks/record';
 import { editLayoutControl } from '@newspack-nodes/shared/composition/page';
 import { PAGES } from '../layout/editMode';
 import IntelligenceLayout from '../layout/IntelligenceLayout';
 import type { ReactElement } from 'react';
 import type { PageLayout } from '@newspack-nodes/shared/composition/page/ComposedLayout';
 import type { CompositionAnswer } from '@newspack-nodes/shared/composition/useComposition';
-import type { EntityAnswer, RecordRead } from '../blocks/record';
+import type { EntityAnswer } from '../blocks/record';
 import type { ChurnNoteRecord } from '../components/ChurnNote';
 import type { Vocabulary } from '../components/words';
 import type { WatchTarget } from '../hooks/usePageRead';
@@ -48,12 +48,13 @@ const yearOf = ( ts: number ): string => utcDay( ts ).slice( 0, 4 );
 
 /**
  * What an entity is, in words: a client since the year it became one, a
- * former client over the years it was one, else its type's word.
+ * former client over the years it was one, else its type's word, and null
+ * for an entity the graph holds no record of, which names no type.
  *
  * @param entity The record.
  * @return The type line.
  */
-function typeLine( entity: EntityAnswer ): string {
+function typeLine( entity: EntityAnswer ): string | null {
 	if ( entity.status ) {
 		return sprintf(
 			/* translators: 1: the client role's word, 2: the year it began. */
@@ -66,7 +67,7 @@ function typeLine( entity: EntityAnswer ): string {
 		( role ) => 'former_client' === role.role && 0 === role.to_ts
 	);
 	if ( ! former ) {
-		return word( 'typeWords', entity.type );
+		return entity.type && word( 'typeWords', entity.type );
 	}
 	const held = entity.roles.filter(
 		( role ) =>
@@ -238,9 +239,12 @@ export default function Entity( {
 	/** Takes the default a curator restored. */
 	onRestored: ( layout: CompositionAnswer ) => void;
 } ): ReactElement {
-	const record = useIntelRead( 'entity:record', 'entity', [
-		entityKey,
-	] ) as RecordRead;
+	const record = useIntelRead(
+		'entity:record',
+		'entity',
+		[ entityKey ],
+		isEntityAnswer
+	);
 	const recorded = record.answer;
 	// The record lists its entity as a client while its status answers.
 	const clients = useMemo(
@@ -255,6 +259,7 @@ export default function Entity( {
 		{ ...record, answer: clients },
 		'clients'
 	);
+	const { asking } = churn;
 	// The record lists its churn reports while its status answers.
 	const listed = useMemo(
 		() =>
@@ -359,6 +364,7 @@ export default function Entity( {
 							const domains = entity.identifiers.filter(
 								( id ) => 'domain' === id.kind
 							);
+							const typed = typeLine( entity );
 							return (
 								<>
 									<SectionHeader
@@ -442,9 +448,11 @@ export default function Entity( {
 										}
 									/>
 									<p className="newspack-intelligence__type-line">
-										<span className="newspack-nodes-status-badge is-pill">
-											{ typeLine( entity ) }
-										</span>
+										{ typed && (
+											<span className="newspack-nodes-status-badge is-pill">
+												{ typed }
+											</span>
+										) }
 										{ domains.map( ( id ) => (
 											<span key={ id.value }>
 												{ `${ word(
@@ -478,9 +486,9 @@ export default function Entity( {
 					</AnswerBody>
 				</header>
 
-				{ churn.asking && (
+				{ asking && (
 					<EndClientDialog
-						name={ churn.asking.name }
+						name={ asking.name }
 						evidence={ evidence.map( ( item ) => ( {
 							...item,
 							source: word( 'sourceWords', item.source ),
@@ -495,7 +503,7 @@ export default function Entity( {
 										notAbout(
 											entityKey,
 											evidence,
-											churn.asking.name
+											asking.name
 										);
 								  }
 								: undefined

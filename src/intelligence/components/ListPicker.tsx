@@ -51,7 +51,14 @@ export default function ListPicker( {
 				tokenizeOnBlur
 				// A token typed with a comma skips the field's own validation.
 				onChange={ ( picked ) =>
-					onChange( picked.filter( allowed ).join( ', ' ) )
+					onChange(
+						picked
+							.filter(
+								( one ): one is string =>
+									'string' === typeof one && allowed( one )
+							)
+							.join( ', ' )
+					)
 				}
 				__next40pxDefaultSize
 			/>

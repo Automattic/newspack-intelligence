@@ -12,19 +12,23 @@ import { useId } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { AnswerBody } from '../components/Answer';
 import Section from '@newspack-nodes/shared/components/Section';
-import { TrendChart, chartTitle } from '../components/TrendTable';
+import {
+	TrendChart,
+	chartTitle,
+	isTrendsAnswer,
+} from '../components/TrendTable';
 import { words } from '../components/words';
 import { commandArgs, useIntelRead } from '../hooks/useIntelCommand';
 import { useIntelPage } from '../layout/PageContext';
 import { useSavedLens } from './lens';
+import { isString, oneOf, shaped } from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
-import type { TrendsAnswer } from '../components/TrendTable';
 import type { WordMap } from '../components/words';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { IntelPage } from '../layout/PageContext';
 
 /** The chart's skeleton height in pixels, the chart's own. */
@@ -78,29 +82,32 @@ const emptySentence = ( days: number | null ): string =>
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes }: ViewProps ): ReactElement {
-	const { heading, by, bucket, style } = attributes as TrendChartAttributes;
+function View( {
+	attributes,
+}: ViewProps< TrendChartAttributes > ): ReactElement {
+	const { heading, by, bucket, style } = attributes;
 	const page = useIntelPage();
 	const lens = useSavedLens( 'lens' === page.page ? page.lens_key : null );
 	const subject = subjectOf( page );
 	const read = useIntelRead(
 		`trend-chart:${ useId() }`,
 		'trends',
-		subject && commandArgs( { ...subject, by, bucket } )
-	) as AnswerRead< TrendsAnswer >;
-	const { answer } = read;
-	if ( ! read.error && 0 < ( answer?.rows?.length ?? 0 ) ) {
+		subject && commandArgs( { ...subject, by, bucket } ),
+		isTrendsAnswer
+	);
+	const counted = read.answer && 'by' in read.answer ? read.answer : null;
+	if ( ! read.error && counted && 0 < counted.rows.length ) {
 		return (
 			<div className="newspack-intelligence__section">
 				<TrendChart
-					answer={ answer }
+					answer={ counted }
 					heading={ heading }
 					style={ style }
 				/>
 			</div>
 		);
 	}
-	const axis = answer?.by || by || lens?.filters.by;
+	const axis = counted?.by || by || lens?.filters.by;
 	const skeleton = (
 		<div
 			role="status"
@@ -159,10 +166,9 @@ const choicesOf = (
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as TrendChartAttributes;
+}: ControlsProps< Partial< TrendChartAttributes > > ): ReactElement {
 	const shared = {
 		__next40pxDefaultSize: true,
 		__nextHasNoMarginBottom: true,
@@ -172,7 +178,7 @@ function Controls( {
 			<TextControl
 				{ ...shared }
 				label={ __( 'Heading', 'newspack-intelligence' ) }
-				value={ attributes.heading }
+				value={ attributes.heading ?? '' }
 				onChange={ ( heading ) => setAttributes( { heading } ) }
 			/>
 			<SelectControl
@@ -209,4 +215,13 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< TrendChartAttributes >( {
+		heading: isString,
+		by: isString,
+		bucket: isString,
+		style: oneOf( 'stack', 'lines' ),
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< TrendChartAttributes >;

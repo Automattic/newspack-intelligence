@@ -5,7 +5,7 @@ import {
 	useState,
 } from '@wordpress/element';
 import { speak } from '@wordpress/a11y';
-import { raise, sendQueuedWrites } from '@newspack-nodes/runtime';
+import { attemptEach, raise, sendQueuedWrites } from '@newspack-nodes/runtime';
 
 /**
  * How long a deferred write waits for an Undo, in milliseconds.
@@ -13,6 +13,11 @@ import { raise, sendQueuedWrites } from '@newspack-nodes/runtime';
  * @testonly Tests time the window by it; the hook reads it itself.
  */
 export const UNDO_MS = 5000;
+
+/**
+ * @param step A held send, or a step of leaving the page.
+ */
+const call = ( step: () => void ) => step();
 
 /** A write held for the undo window, with the timer that sends it. */
 type HeldWrite = {
@@ -35,24 +40,6 @@ export type DeferredWrite = {
 	undo: () => string[] | null;
 	flush: () => void;
 };
-
-/**
- * Sends each of a held write's sends, every one though another throws.
- *
- * @param write The write.
- * @return What the sends threw.
- */
-function sendEach( write: { sends: Array< () => void > } ): Error[] {
-	const failures: Error[] = [];
-	for ( const send of write.sends ) {
-		try {
-			send();
-		} catch ( error ) {
-			failures.push( error );
-		}
-	}
-	return failures;
-}
 
 /**
  * Writes held for the undo window, each its own timer. `defer()` hides its
@@ -100,7 +87,7 @@ export function useDeferredWrite(): DeferredWrite {
 			};
 			write.timer = setTimeout( () => {
 				publish( pending.current.filter( ( one ) => one !== write ) );
-				raise( sendEach( write ) );
+				raise( attemptEach( write.sends, call ) );
 			}, UNDO_MS );
 			publish( [ ...pending.current, write ] );
 			speak( message, 'polite' );
@@ -133,26 +120,14 @@ export function useDeferredWrite(): DeferredWrite {
 		raise(
 			writes.flatMap( ( write ) => {
 				clearTimeout( write.timer );
-				return sendEach( write );
+				return attemptEach( write.sends, call );
 			} )
 		);
 	}, [ publish ] );
 
 	useLayoutEffect( () => {
-		const leave = () => {
-			const failures: Error[] = [];
-			try {
-				flush();
-			} catch ( error ) {
-				failures.push( error );
-			}
-			try {
-				sendQueuedWrites();
-			} catch ( error ) {
-				failures.push( error );
-			}
-			raise( failures );
-		};
+		const leave = () =>
+			raise( attemptEach( [ flush, sendQueuedWrites ], call ) );
 		window.addEventListener( 'pagehide', leave );
 		return () => {
 			window.removeEventListener( 'pagehide', leave );

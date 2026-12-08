@@ -30,7 +30,7 @@ export default function IntelligenceLayout( {
 	/** What the page data or a save answered for the page's context. */
 	layout: PageLayout;
 	/** The page the blocks stand on. */
-	page: Omit< IntelPage, 'group' | 'canTune' | 'onRestored' | 'operator' >;
+	page: IntelPage;
 	/** Takes the default a curator's restore answers. */
 	onRestored: ( layout: CompositionAnswer ) => void;
 } ): ReactElement | null {

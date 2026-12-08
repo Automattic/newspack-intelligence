@@ -11,7 +11,11 @@ import { Popover, ToggleControl } from '@wordpress/components';
 import useNarrow from '@newspack-nodes/shared/hooks/useNarrow';
 import { usePersistedFlag } from '@newspack-nodes/shared/hooks/usePersistedState';
 import { isTypingTarget } from '@newspack-nodes/shared/utils/isTypingTarget';
-import type { ReactElement, ReactNode } from 'react';
+import type {
+	KeyboardEvent as ReactKeyboardEvent,
+	ReactElement,
+	ReactNode,
+} from 'react';
 
 /** Where this browser keeps whether the single-key shortcuts are off. */
 const KEYS_OFF_KEY = 'newspack-intelligence:single-keys-off';
@@ -90,20 +94,26 @@ export default function ListKeys( {
 		}
 		const at = judged.current;
 		judged.current = null;
+		if ( ! list.current ) {
+			throw new Error( 'ListKeys: list missing' );
+		}
 		const left = list.current.querySelectorAll< HTMLElement >( rows );
 		( left[ at ] ?? left[ left.length - 1 ] ?? heading?.() )?.focus();
 	} );
 
-	const onKeyDown = ( event ) => {
+	const onKeyDown = ( event: KeyboardEvent | ReactKeyboardEvent ) => {
 		const { key, target } = event;
+		const root = list.current;
 		if (
-			null !== list.current.closest( '[hidden]' ) ||
+			null === root ||
+			null !== root.closest( '[hidden]' ) ||
 			event.altKey ||
 			event.ctrlKey ||
 			event.metaKey ||
 			isTypingTarget( target ) ||
 			inDialog( target ) ||
-			inDialog( target.ownerDocument?.activeElement )
+			( target instanceof Node &&
+				inDialog( target.ownerDocument?.activeElement ?? null ) )
 		) {
 			return;
 		}
@@ -117,10 +127,10 @@ export default function ListKeys( {
 			onUndo();
 			return;
 		}
-		const found = [
-			...list.current.querySelectorAll< HTMLElement >( rows ),
-		];
-		const at = found.findIndex( ( row ) => row.contains( target ) );
+		const found = [ ...root.querySelectorAll< HTMLElement >( rows ) ];
+		const at = found.findIndex(
+			( row ) => target instanceof Node && row.contains( target )
+		);
 		const next =
 			( 'j' === key || 'k' === key ) &&
 			found[
@@ -160,6 +170,9 @@ export default function ListKeys( {
 			target instanceof Element &&
 			target.closest( `[${ LEAVES_ATTRIBUTE }]` )
 		) {
+			if ( ! list.current ) {
+				throw new Error( 'ListKeys: list missing' );
+			}
 			judged.current = [
 				...list.current.querySelectorAll( rows ),
 			].findIndex( ( row ) => row.contains( target ) );

@@ -143,7 +143,9 @@ export default function EndClientDialog( {
 					<button
 						type="button"
 						className="button"
-						onClick={ () => handle.current.closeWith( onNotAbout ) }
+						onClick={ () =>
+							handle.current?.closeWith( onNotAbout )
+						}
 					>
 						{ __(
 							'Not about this client',
@@ -154,7 +156,7 @@ export default function EndClientDialog( {
 				<button
 					type="button"
 					className={ primaryButtonClass( false, 'is-danger' ) }
-					onClick={ () => handle.current.closeWith( onEnd ) }
+					onClick={ () => handle.current?.closeWith( onEnd ) }
 				>
 					{ __( 'End client', 'newspack-intelligence' ) }
 				</button>

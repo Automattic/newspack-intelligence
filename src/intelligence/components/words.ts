@@ -32,7 +32,7 @@ export type WordMap =
  * the option `search` takes, and its closed values, null when free.
  */
 export type LensList = {
-	field: string;
+	field: 'kinds' | 'topics' | 'roles' | 'sources';
 	option: string;
 	values: string[] | null;
 };
@@ -70,7 +70,21 @@ export type IntelData = {
 		| { error: string };
 };
 
-export type IntelWindow = Window & { NewspackNodesData?: IntelData };
+type IntelWindow = Window & { NewspackNodesData?: IntelData };
+
+/**
+ * What the page's PHP localized.
+ *
+ * @return The page data.
+ * @throws {Error} On a page that localized none.
+ */
+export function pageData(): IntelData {
+	const data = ( window as IntelWindow ).NewspackNodesData;
+	if ( ! data ) {
+		throw new Error( 'pageData: NewspackNodesData missing' );
+	}
+	return data;
+}
 
 /**
  * One of the vocabulary's word maps or lists, as the server sends it.
@@ -79,9 +93,9 @@ export type IntelWindow = Window & { NewspackNodesData?: IntelData };
  * @return Each key's word, or the list.
  */
 export function words< K extends keyof Vocabulary >( map: K ): Vocabulary[ K ] {
-	const shown = ( window as IntelWindow ).NewspackNodesData.vocabulary[ map ];
+	const shown = pageData().vocabulary[ map ];
 	if ( ! shown ) {
-		throw new Error( `no ${ map } in the vocabulary` );
+		throw new Error( `words: vocabulary ${ map } missing` );
 	}
 	return shown;
 }
@@ -97,7 +111,7 @@ export function words< K extends keyof Vocabulary >( map: K ): Vocabulary[ K ] {
 export function word( map: WordMap, key: string ): string {
 	const shown = words( map );
 	if ( ! Object.prototype.hasOwnProperty.call( shown, key ) ) {
-		throw new Error( `no ${ map } word for "${ key }"` );
+		throw new Error( `word: ${ map } word for "${ key }" missing` );
 	}
 	return shown[ key ];
 }

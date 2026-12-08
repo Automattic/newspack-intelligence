@@ -55,7 +55,12 @@ beforeEach( () => {
 	wire.replies.search = ( args ) =>
 		args.includes( '--group=theme' )
 			? GROUPS
-			: { items: [ ITEM ], total: 1, available: true };
+			: {
+					items: [ ITEM ],
+					total: 1,
+					sort: 'importance',
+					available: true,
+			  };
 	wire.replies.entity = ENTITY;
 	wire.replies.timeline = { items: [], total: 0, available: true };
 	wire.replies.related = { entities: [], available: true };
@@ -63,6 +68,7 @@ beforeEach( () => {
 	wire.replies.review = ( [ what ] ) => ( {
 		[ what ]: [],
 		total: 0,
+		next: null,
 		available: true,
 	} );
 	wire.replies.collections = { collections: [], available: true };
@@ -210,6 +216,7 @@ const attentionOn = ( [ what ] ) =>
 										in_window: true,
 									},
 								],
+								partial: { bucket: '2026-11-09', count: 2 },
 								items: [],
 							},
 						],
@@ -301,7 +308,7 @@ describe( 'IntelligencePage', () => {
 	it( 'opens a watch the Briefing lists, on its matches', async () => {
 		wire.replies.watches = LINKED;
 		wire.replies.watch_matches = {
-			items: [ ITEM ],
+			items: [ { ...ITEM, matched_ts: 1792411200 } ],
 			total: 1,
 			available: true,
 		};
@@ -360,6 +367,10 @@ describe( 'IntelligencePage', () => {
 										count: 7,
 										usual: { mean: 1.5, low: 0, high: 3.9 },
 										trend: [],
+										partial: {
+											bucket: '2026-10-19',
+											count: 3,
+										},
 										items: [],
 									},
 								],
@@ -587,6 +598,7 @@ describe( 'IntelligencePage', () => {
 		wire.replies.review = ( [ what ] ) => ( {
 			[ what ]: [],
 			total: 'links' === what ? 41 : 7,
+			next: null,
 			available: true,
 		} );
 		const curator = renderPage( true );
@@ -605,6 +617,7 @@ describe( 'IntelligencePage', () => {
 		wire.replies.review = ( [ what ] ) => ( {
 			[ what ]: [],
 			total: 0,
+			next: null,
 			available: true,
 		} );
 		renderPage();
@@ -629,6 +642,7 @@ describe( 'IntelligencePage', () => {
 		wire.replies.review = ( [ what, size ] ) => ( {
 			[ what ]: [],
 			total: '--limit=1' === size ? total : 39,
+			next: null,
 			available: true,
 		} );
 		const oneRow = () =>
@@ -705,6 +719,10 @@ describe( 'IntelligencePage', () => {
 												in_window: true,
 											},
 										],
+										partial: {
+											bucket: '2026-11-09',
+											count: 2,
+										},
 										items: [],
 									},
 								],
@@ -891,6 +909,7 @@ describe( 'IntelligencePage', () => {
 				},
 			],
 			total: 40,
+			sort: 'time',
 			available: true,
 		} );
 		renderPage();
@@ -1069,7 +1088,7 @@ describe( 'IntelligencePage', () => {
 		);
 		wire.replies.watches = LINKED;
 		wire.replies.watch_matches = {
-			items: [ ITEM ],
+			items: [ { ...ITEM, matched_ts: 1792411200 } ],
 			total: 1,
 			available: true,
 		};

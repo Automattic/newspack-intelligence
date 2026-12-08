@@ -62,7 +62,8 @@ jest.mock( '@newspack-nodes/shared/composition/page', () => {
  * @return {import('react').ReactElement} Its state.
  */
 function Probe( { scope, command, args } ) {
-	const { loading, stale } = useIntelRead( scope, command, args );
+	// The probe reads the cache's state, so it takes any answer's shape.
+	const { loading, stale } = useIntelRead( scope, command, args, () => true );
 	if ( loading ) {
 		return <p>{ `${ command } owed` }</p>;
 	}
@@ -343,6 +344,24 @@ describe( 'Entity — header', () => {
 		expect(
 			within( await header() ).getByText( 'Human' )
 		).toBeInTheDocument();
+	} );
+
+	it( 'shows no type for an entity the graph holds no record of', async () => {
+		wire.replies.entity = {
+			...RECORD,
+			type: null,
+			roles: [],
+			status: null,
+		};
+		renderEntity();
+		await header();
+		const line = document.querySelector(
+			'.newspack-intelligence__type-line'
+		);
+		expect(
+			line.querySelector( '.newspack-nodes-status-badge' )
+		).toBeNull();
+		expect( line ).toHaveTextContent( RECORD.identifiers[ 0 ].value );
 	} );
 
 	it( 'returns to the view that opened it', async () => {

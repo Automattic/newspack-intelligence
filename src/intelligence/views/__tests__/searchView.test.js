@@ -2,12 +2,13 @@
 /**
  * `viewToArgs` reads the DataViews view Search holds as the `search`
  * command's own tokens: each list filter's values repeated, the words as
- * `q`, the page as an offset, and the sort by its name. `newView` is the
+ * `q`, the page as an offset, and the sort by its name. `searchViewOf` reads
+ * a view DataViews hands back as Search holds it. `newView` is the
  * search before anything is asked, and `namedView` the view a Briefing line
  * or an ask opens Search on, from the filters it names.
  */
 
-import { namedView, newView, viewToArgs } from '../searchView';
+import { namedView, newView, searchViewOf, viewToArgs } from '../searchView';
 
 /**
  * A view as DataViews hands it back, every value distinct from its default.
@@ -173,7 +174,44 @@ describe( 'viewToArgs', () => {
 					filters: [ { field: 'tier', operator: 'is', value: 'x' } ],
 				} )
 			)
-		).toThrow( 'no search filter: tier' );
+		).toThrow( 'searchView: search filter tier missing' );
+	} );
+
+	it( 'refuses a day filter by an operator the command has no bound for', () => {
+		expect( () =>
+			viewToArgs(
+				view( {
+					filters: [
+						{ field: 'day', operator: 'on', value: '2026-11-04' },
+					],
+				} )
+			)
+		).toThrow( 'searchView: day bound for operator on missing' );
+	} );
+} );
+
+describe( 'searchViewOf', () => {
+	it( 'keeps every field a view DataViews hands back holds', () => {
+		const held = view( {
+			search: 'renewal',
+			filters: [ { field: 'kind', operator: 'isAny', value: [ 'bug' ] } ],
+			page: 4,
+			perPage: 35,
+		} );
+		expect( searchViewOf( held ) ).toEqual( held );
+	} );
+
+	it( 'reads a field the view leaves out at its first-search value', () => {
+		expect(
+			searchViewOf( { type: 'table', fields: [ 'title' ] } )
+		).toEqual( {
+			type: 'table',
+			fields: [ 'title' ],
+			search: '',
+			filters: [],
+			page: 1,
+			perPage: 20,
+		} );
 	} );
 } );
 
@@ -250,7 +288,7 @@ describe( 'namedView', () => {
 
 	it( 'refuses a filter Search does not take', () => {
 		expect( () => namedView( { tier: 'internal' } ) ).toThrow(
-			'no search filter: tier'
+			'searchView: search filter tier missing'
 		);
 	} );
 } );

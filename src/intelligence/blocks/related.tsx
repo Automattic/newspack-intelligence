@@ -13,16 +13,25 @@ import { EntityChip } from '../components/Cite';
 import Section from '@newspack-nodes/shared/components/Section';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { useIntelRead } from '../hooks/useIntelCommand';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
+import { isCitation } from '../components/ItemRow';
 import { useIntelActions, useIntelPage } from '../layout/PageContext';
 import { entityName } from '../components/format';
 import { aboutEntity, useEntityRecord } from './record';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
 import type { Citation } from '../components/ItemRow';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 
 type RelatedAttributes = {
 	/** The heading. */
@@ -49,6 +58,19 @@ type RelatedEntity = {
 };
 
 type RelatedAnswer = { entities: RelatedEntity[]; available: boolean };
+
+const isRelatedAnswer = shaped< RelatedAnswer >( {
+	entities: arrayOf(
+		shaped< RelatedEntity >( {
+			entity_key: isString,
+			name: nullable( isString ),
+			type: nullable( isString ),
+			shared_items: isNumber,
+			items: arrayOf( isCitation ),
+		} )
+	),
+	available: isBoolean,
+} );
 
 /**
  * @param props The related entities and how many to show.
@@ -93,8 +115,7 @@ function Rows( {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes: given }: ViewProps ): ReactElement {
-	const attributes = given as RelatedAttributes;
+function View( { attributes }: ViewProps< RelatedAttributes > ): ReactElement {
 	const { entity_key: key } = useIntelPage();
 	const record = useEntityRecord();
 	const read = aboutEntity(
@@ -102,8 +123,9 @@ function View( { attributes: given }: ViewProps ): ReactElement {
 		useIntelRead(
 			`block:related:${ useId() }`,
 			'related',
-			key ? [ key ] : null
-		) as AnswerRead< RelatedAnswer >
+			key ? [ key ] : null,
+			isRelatedAnswer
+		)
 	);
 	const entity = record.answer;
 	const name = entity && ! record.error ? entityName( entity ) : key;
@@ -113,14 +135,17 @@ function View( { attributes: given }: ViewProps ): ReactElement {
 				read={ read }
 				rows="entities"
 				skeleton={ <Skeleton shape="line" count={ 3 } /> }
-				empty={ sprintf(
-					/* translators: %s: the entity's name. */
-					__(
-						'No other client or company shares items with %s yet.',
-						'newspack-intelligence'
-					),
-					name
-				) }
+				empty={
+					name &&
+					sprintf(
+						/* translators: %s: the entity's name. */
+						__(
+							'No other client or company shares items with %s yet.',
+							'newspack-intelligence'
+						),
+						name
+					)
+				}
 			>
 				{ ( answer ) => (
 					<Rows
@@ -138,17 +163,16 @@ function View( { attributes: given }: ViewProps ): ReactElement {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as RelatedAttributes;
+}: ControlsProps< Partial< RelatedAttributes > > ): ReactElement {
 	return (
 		<>
 			<TextControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Heading', 'newspack-intelligence' ) }
-				value={ attributes.heading }
+				value={ attributes.heading ?? '' }
 				onChange={ ( heading ) => setAttributes( { heading } ) }
 			/>
 			<RangeControl
@@ -164,4 +188,11 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< RelatedAttributes >( {
+		heading: isString,
+		limit: isNumber,
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< RelatedAttributes >;

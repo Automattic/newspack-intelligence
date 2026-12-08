@@ -1,8 +1,8 @@
 /* eslint-env jest */
 /**
  * ItemList is the substrate's DataViewsList with an item's defaults: each
- * item draws as ItemRow unless the caller names its own row, and rows are
- * keyed by `item_key` unless the caller names another key.
+ * item draws as ItemRow, and rows are keyed by `item_key` unless the caller
+ * names another key.
  */
 
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -22,15 +22,6 @@ const view = ( over = {} ) => ( {
 	...over,
 } );
 
-/**
- * A row naming its item, so a test reads which row component drew it.
- *
- * @param {Object} props
- * @param {Object} props.item The item.
- * @return {import('react').ReactElement} The row.
- */
-const Plain = ( { item } ) => <span>{ item.title }</span>;
-
 describe( 'ItemList', () => {
 	// jsdom lays nothing out, so it has no scrollIntoView for a checked row.
 	const { scrollIntoView } = window.Element.prototype;
@@ -44,7 +35,7 @@ describe( 'ItemList', () => {
 		window.Element.prototype.scrollIntoView = scrollIntoView;
 	} );
 
-	it( 'draws ItemRow when the caller names no row', async () => {
+	it( 'draws each item as ItemRow', async () => {
 		render(
 			<ItemList
 				items={ [ ITEM ] }
@@ -104,10 +95,12 @@ describe( 'ItemList', () => {
 				onChangeView={ () => {} }
 				empty="Nothing filed here."
 				paginationInfo={ { totalItems: 1, totalPages: 1 } }
-				render={ Plain }
+				rowProps={ { onOpenEntity: () => {} } }
 			/>
 		);
-		await screen.findByText( ITEM.title );
+		await screen.findByRole( 'link', {
+			name: /Acme Quillsheet wins regional prize/,
+		} );
 		expect(
 			container.querySelector( '.newspack-nodes-dataviews' )
 		).not.toBeNull();
@@ -122,7 +115,7 @@ describe( 'ItemList', () => {
 				onChangeView={ () => {} }
 				empty="Nothing filed here."
 				paginationInfo={ { totalItems: 2, totalPages: 1 } }
-				render={ Plain }
+				rowProps={ { onOpenEntity: () => {} } }
 				selection={ [ ITEM.item_key ] }
 				onChangeSelection={ onChangeSelection }
 				selectLabel={ ( item ) => `Pick ${ item.title }` }

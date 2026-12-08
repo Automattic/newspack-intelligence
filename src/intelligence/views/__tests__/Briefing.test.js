@@ -10,7 +10,7 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderOnPage } from '../../__tests__/pageReads';
 import { Core } from '@newspack-nodes/runtime';
 import { installViewport } from '@newspack-nodes/shared/test-utils/viewportWidth';
@@ -159,6 +159,36 @@ describe( 'Briefing', () => {
 				'--lenses=desk-awards,partner-desk',
 			],
 		] );
+	} );
+
+	it( 'files the week under no category a week block’s refused attributes name', async () => {
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		props.layout = defaultLayout( {
+			'newspack-intelligence/week': { categories: 'desk-awards' },
+		} );
+		renderBriefing();
+		await waitFor( () =>
+			expect(
+				wire
+					.sent( 'briefing' )
+					.filter( ( [ what ] ) => 'changes' === what )
+			).toEqual( [ [ 'changes', `--since=${ LAST_LOOK }` ] ] )
+		);
+	} );
+
+	it( 'shows a block whose attributes do not read as unread in its place while the rest render', async () => {
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		props.layout = defaultLayout( {
+			'newspack-intelligence/watches': { max: 'seven' },
+		} );
+		renderBriefing();
+		await screen.findByRole( 'region', { name: 'Needs attention' } );
+		expect(
+			screen.getByText( /This could not be read just now/ )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'region', { name: 'Your watches' } )
+		).toBeNull();
 	} );
 
 	it( 'stands under the shared header, its blocks on the page with no card around them', async () => {

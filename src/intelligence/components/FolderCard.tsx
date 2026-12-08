@@ -18,7 +18,7 @@ import { dayLabel, safeHref, utcDay } from './format';
 import { words } from './words';
 import type { DragEventHandler, ReactElement } from 'react';
 import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
-import type { Folder, HeldFolder, SavedItem } from '../hooks/usePageRead';
+import type { KeyedFolder, SavedItem } from '../hooks/usePageRead';
 
 /**
  * The reader's own day, Y-m-d, which a mark is made on unless another is
@@ -81,7 +81,7 @@ function MarkDialog( {
 			onClose={ onClose }
 			handleRef={ handle }
 			onSubmit={ () =>
-				dated && handle.current.closeWith( () => onMark( where, day ) )
+				dated && handle.current?.closeWith( () => onMark( where, day ) )
 			}
 		>
 			<ModalHeader
@@ -108,7 +108,7 @@ function MarkDialog( {
 				<button
 					type="button"
 					className="button"
-					onClick={ () => handle.current.close() }
+					onClick={ () => handle.current?.close() }
 				>
 					{ __( 'Cancel', 'newspack-intelligence' ) }
 				</button>
@@ -142,7 +142,7 @@ function CardMenu( {
 	/** The saved item. */
 	item: SavedItem;
 	/** The folders it can move into. */
-	others: Array< Folder | HeldFolder >;
+	others: KeyedFolder[];
 	/** Opens the dialog on a place. */
 	onUse: ( mark: string ) => void;
 	/** Moves it. */
@@ -259,7 +259,7 @@ export default function FolderCard( {
 	/** The saved item, its marks as shown. */
 	item: SavedItem;
 	/** The folders it can move into. */
-	others: Array< Folder | HeldFolder >;
+	others: KeyedFolder[];
 	/** Whether it drags and offers its menu. */
 	canTune: boolean;
 	/** Whether a move just landed it here. */

@@ -8,22 +8,20 @@
 
 import { createContext, useContext } from '@wordpress/element';
 import { useIntelRead } from './useIntelCommand';
+import {
+	isBoolean,
+	isNumber,
+	isString,
+	arrayOf,
+	nullable,
+	oneOf,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
+import { isLinksAnswer } from '../views/Review';
 import type { AnswerRead } from './useIntelCommand';
+import type { Guard } from '@newspack-nodes/runtime/guards';
 import type { LinksAnswer } from '../views/Review';
-
-/** Each shared read by name: its verb and its argument tokens. */
-const READS: Record< string, { command: string; args: string[] } > = {
-	lenses: { command: 'lenses', args: [] },
-	watches: { command: 'watches', args: [] },
-	folders: { command: 'collections', args: [] },
-	review: { command: 'review', args: [ 'links', '--limit=1' ] },
-	collection: { command: 'health', args: [ 'collection' ] },
-	sources: { command: 'health', args: [ 'sources' ] },
-	backlog: { command: 'health', args: [ 'backlog' ] },
-	extraction: { command: 'health', args: [ 'extraction' ] },
-};
-
-type Read = ReturnType< typeof useIntelRead >;
 
 /**
  * One lens as `lenses` answers it (`Graph_Query::lenses()`), its filters the
@@ -52,7 +50,7 @@ export type Lens = {
 	week_items: number;
 };
 
-export type LensesAnswer = { lenses: Lens[]; available: boolean };
+type LensesAnswer = { lenses: Lens[]; available: boolean };
 
 /** One folder as `collections` lists it (`Graph_Query::collections()`). */
 export type Folder = {
@@ -68,7 +66,7 @@ export type Folder = {
 	recent_ts: number | null;
 };
 
-export type FoldersAnswer = { collections: Folder[]; available: boolean };
+type FoldersAnswer = { collections: Folder[]; available: boolean };
 
 /**
  * A folder held from its create until a read lists it: its key null while
@@ -78,6 +76,18 @@ export type HeldFolder = Omit< Folder, 'collection_key' | 'created_ts' > & {
 	collection_key: string | null;
 	created_ts: null;
 };
+
+/** A folder with its key: listed, or held once its create answered. */
+export type KeyedFolder = ( Folder | HeldFolder ) & { collection_key: string };
+
+/**
+ * Whether a folder has its key yet.
+ *
+ * @param folder The folder.
+ * @return Whether it is keyed.
+ */
+export const isKeyed = ( folder: Folder | HeldFolder ): folder is KeyedFolder =>
+	Boolean( folder.collection_key );
 
 /** The folders shown: each one `collections` lists, and each one held. */
 export type ShownFolders = {
@@ -150,16 +160,23 @@ type WatchesAnswer = { watches: Watch[]; available: boolean };
  * file's path for a manager alone, else `inactive` with the topologies
  * offered.
  */
-export type CollectionSlice = {
-	/** The state. */
-	state: string;
-	/** The topology running Intelligence. */
-	topology?: string;
-	/** Where the lists file belongs. */
-	file?: string;
-	/** The compositions offered to activate. */
-	topologies?: string[];
-};
+export type CollectionSlice =
+	| {
+			/** The worker's state. */
+			state: string;
+			/** The topology running Intelligence. */
+			topology: string;
+	  }
+	| {
+			state: 'unconfigured';
+			/** Where the lists file belongs, for a manager alone. */
+			file?: string;
+	  }
+	| {
+			state: 'inactive';
+			/** The compositions offered to activate. */
+			topologies: string[];
+	  };
 
 /**
  * A source's row in the `health sources` slice: its snapshot's
@@ -175,7 +192,7 @@ export type SourceRow = {
 	/** Its tier. */
 	tier: string;
 	/** Its state. */
-	state: string | null;
+	state: string;
 	/** Its last good fetch, UTC seconds. */
 	last_ok_at?: number | null;
 	/** Its last error. */
@@ -268,16 +285,185 @@ export type SharedReads = {
 
 export const PageReads = createContext< SharedReads | null >( null );
 
+const isLens = shaped< Lens >( {
+	lens_key: isString,
+	name: isString,
+	description: isString,
+	filters: shaped< Lens[ 'filters' ] >( {
+		kinds: arrayOf( isString ),
+		topics: arrayOf( isString ),
+		roles: arrayOf( isString ),
+		sources: arrayOf( isString ),
+		entity: nullable( isString ),
+		days: nullable( isNumber ),
+		tiers: arrayOf( isString ),
+		by: nullable( isString ),
+		bucket: nullable( isString ),
+	} ),
+	week_items: isNumber,
+} );
+
+const isLensesAnswer = shaped< LensesAnswer >( {
+	lenses: arrayOf( isLens ),
+	available: isBoolean,
+} );
+
+const isFolder = shaped< Folder >( {
+	collection_key: isString,
+	name: isString,
+	created_ts: isNumber,
+	items: isNumber,
+	recent_ts: nullable( isNumber ),
+} );
+
+const isFoldersAnswer = shaped< FoldersAnswer >( {
+	collections: arrayOf( isFolder ),
+	available: isBoolean,
+} );
+
+const isSavedItem = shaped< SavedItem >( {
+	item_key: isString,
+	url: isString,
+	title: isString,
+	actor: isString,
+	saved_ts: isNumber,
+	marks: arrayOf(
+		shaped< SavedItem[ 'marks' ][ number ] >( {
+			mark: isString,
+			day: isString,
+		} )
+	),
+} );
+
+export const isFolderAnswer = shaped< FolderAnswer >( {
+	collection_key: isString,
+	name: nullable( isString ),
+	created_ts: nullable( isNumber ),
+	items: arrayOf( isSavedItem ),
+	available: isBoolean,
+} );
+
+const isWatch = shaped< Watch >( {
+	watch_key: isString,
+	name: isString,
+	target: shaped< WatchTarget >( {
+		kind: oneOf( 'lens', 'entity', 'collection' ),
+		key: isString,
+	} ),
+	digest: isBoolean,
+	instant: isBoolean,
+	inbox: isBoolean,
+	unseen: isNumber,
+} );
+
+const isWatchesAnswer = shaped< WatchesAnswer >( {
+	watches: arrayOf( isWatch ),
+	available: isBoolean,
+} );
+
+const isRunning = shaped< { state: string; topology: string } >( {
+	state: isString,
+	topology: isString,
+} );
+
+const isUnconfigured = shaped< { state: 'unconfigured'; file?: string } >( {
+	state: oneOf( 'unconfigured' ),
+	file: optional( isString ),
+} );
+
+const isInactive = shaped< { state: 'inactive'; topologies: string[] } >( {
+	state: oneOf( 'inactive' ),
+	topologies: arrayOf( isString ),
+} );
+
+const isCollectionSlice = ( value: unknown ): value is CollectionSlice =>
+	isRunning( value ) || isUnconfigured( value ) || isInactive( value );
+
+const isSourceRow = shaped< SourceRow >( {
+	name: isString,
+	class: isString,
+	tier: isString,
+	state: isString,
+	last_ok_at: optional( nullable( isNumber ) ),
+	last_error: optional( nullable( isString ) ),
+	failing_since: optional( nullable( isNumber ) ),
+	failed: optional( nullable( isNumber ) ),
+	requests: optional( nullable( isNumber ) ),
+	reason: optional( nullable( isString ) ),
+	credential: optional(
+		nullable(
+			shaped< { url: string; group: string } >( {
+				url: isString,
+				group: isString,
+			} )
+		)
+	),
+} );
+
+const isSourcesSlice = shaped< SourcesSlice >( {
+	sources: arrayOf( isSourceRow ),
+	dead_clients: arrayOf(
+		shaped< DeadClient >( {
+			entity_key: isString,
+			name: isString,
+			domain: isString,
+			since: isNumber,
+		} )
+	),
+} );
+
+const isBacklogSlice = shaped< BacklogSlice >( {
+	reason: isString,
+	held: nullable( isNumber ),
+	since: nullable( isNumber ),
+	dropped: nullable(
+		shaped< { first_day: string; last_day: string } >( {
+			first_day: isString,
+			last_day: isString,
+		} )
+	),
+} );
+
+const isExtractionSlice = shaped< ExtractionSlice >( {
+	mode: isString,
+	last_mode: optional( isString ),
+	vault_group: optional( nullable( isString ) ),
+	unset: optional( nullable( arrayOf( isString ) ) ),
+	last_ok_at: optional( nullable( isNumber ) ),
+	last_error: optional( nullable( isString ) ),
+	failing_since: optional( nullable( isNumber ) ),
+	queue: nullable(
+		shaped< { new: number; backlog: number; in_flight: number } >( {
+			new: isNumber,
+			backlog: isNumber,
+			in_flight: isNumber,
+		} )
+	),
+} );
+
 /**
  * One shared read, under the page's scope for it.
  *
- * @param name  The read.
- * @param asked Whether the page asks it now.
+ * @param name     The read.
+ * @param command  Its command.
+ * @param args     Its args.
+ * @param isAnswer Whether a value is its answer.
+ * @param asked    Whether the page asks it now.
  * @return The read.
  */
-function useShared( name: string, asked = true ): Read {
-	const { command, args } = READS[ name ];
-	return useIntelRead( `page:${ name }`, command, asked ? args : null );
+function useShared< A >(
+	name: string,
+	command: string,
+	args: string[],
+	isAnswer: Guard< A >,
+	asked = true
+): AnswerRead< A > {
+	return useIntelRead(
+		`page:${ name }`,
+		command,
+		asked ? args : null,
+		isAnswer
+	);
 }
 
 /**
@@ -295,15 +481,41 @@ export function usePageReads( {
 	review: boolean;
 } ): SharedReads {
 	return {
-		lenses: useShared( 'lenses' ),
-		watches: useShared( 'watches' ),
-		folders: useShared( 'folders' ),
-		review: useShared( 'review', review ),
-		collection: useShared( 'collection' ),
-		sources: useShared( 'sources' ),
-		backlog: useShared( 'backlog' ),
-		extraction: useShared( 'extraction' ),
-	} as SharedReads;
+		lenses: useShared( 'lenses', 'lenses', [], isLensesAnswer ),
+		watches: useShared( 'watches', 'watches', [], isWatchesAnswer ),
+		folders: useShared( 'folders', 'collections', [], isFoldersAnswer ),
+		review: useShared(
+			'review',
+			'review',
+			[ 'links', '--limit=1' ],
+			isLinksAnswer,
+			review
+		),
+		collection: useShared(
+			'collection',
+			'health',
+			[ 'collection' ],
+			isCollectionSlice
+		),
+		sources: useShared(
+			'sources',
+			'health',
+			[ 'sources' ],
+			isSourcesSlice
+		),
+		backlog: useShared(
+			'backlog',
+			'health',
+			[ 'backlog' ],
+			isBacklogSlice
+		),
+		extraction: useShared(
+			'extraction',
+			'health',
+			[ 'extraction' ],
+			isExtractionSlice
+		),
+	};
 }
 
 /**
@@ -318,9 +530,7 @@ export function usePageRead< K extends keyof SharedReads >(
 ): SharedReads[ K ] {
 	const reads = useContext( PageReads );
 	if ( ! reads ) {
-		throw new Error(
-			`usePageRead( ${ name } ): no page provides its reads`
-		);
+		throw new Error( `usePageRead: page reads for ${ name } missing` );
 	}
 	return reads[ name ];
 }

@@ -61,7 +61,7 @@ export function AnswerBody< A extends Record< string, unknown > >( {
 			<Unread operator={ operator } error={ error } refresh={ refresh } />
 		);
 	}
-	if ( loading ) {
+	if ( loading || null === answer ) {
 		return skeleton ?? <Skeleton />;
 	}
 	return (
@@ -69,7 +69,7 @@ export function AnswerBody< A extends Record< string, unknown > >( {
 			<Rows answer={ answer } rows={ rows } empty={ empty }>
 				{ children }
 			</Rows>
-			{ stale && (
+			{ stale && 'number' === typeof updatedAt && (
 				<p className="newspack-nodes-status is-muted">
 					{ sprintf(
 						/* translators: %s: the time the answer shown was read. */
@@ -113,13 +113,20 @@ function Rows< A extends Record< string, unknown > >( {
 			</p>
 		);
 	}
-	if (
-		rows &&
-		[]
-			.concat( rows )
-			.every( ( key ) => 0 === ( answer[ key ] as unknown[] ).length )
-	) {
+	if ( rows && emptyAt( answer, rows ) ) {
 		return <p className="newspack-nodes-empty-state is-quiet">{ empty }</p>;
 	}
 	return children( answer );
+}
+
+/**
+ * @param answer An answer.
+ * @param rows   Its row lists.
+ * @return Whether every one is an empty list; one the answer lacks is not.
+ */
+function emptyAt( answer: Record< string, unknown >, rows: string | string[] ) {
+	return ( Array.isArray( rows ) ? rows : [ rows ] ).every( ( key ) => {
+		const list = answer[ key ];
+		return Array.isArray( list ) && 0 === list.length;
+	} );
 }

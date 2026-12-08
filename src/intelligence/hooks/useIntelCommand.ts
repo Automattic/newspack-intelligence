@@ -15,6 +15,8 @@ import {
 	useCommandRead,
 	useCommandWrite,
 } from '@newspack-nodes/shared/hooks/useCommandRead';
+import { anyValue } from '@newspack-nodes/runtime/guards';
+import type { Guard } from '@newspack-nodes/runtime/guards';
 
 export {
 	commandArgs,
@@ -22,12 +24,7 @@ export {
 } from '@newspack-nodes/shared/hooks/useCommandRead';
 
 /** A read whose answer is typed as its command's PHP producer sends it. */
-export type AnswerRead< A > = Omit<
-	ReturnType< typeof useCommandRead >,
-	'answer'
-> & {
-	answer: A | null;
-};
+export type AnswerRead< A > = ReturnType< typeof useCommandRead< A > >;
 
 /** The surface every command here is sent under. */
 export const GROUP = 'intelligence';
@@ -96,34 +93,62 @@ export const THEME_READS = [
 
 /**
  * Ask one read command of the `intelligence` CI, again whenever `args`
- * changes; see `useCommandRead`.
+ * changes; see `useCommandRead`, which refuses an answer `guard` does
+ * not read.
  *
  * @param scope   Names this read's nodes, a subject naming what the slice
  *                shows, so two reads on a page never share a Fetcher.
  * @param command The read verb.
  * @param args    Its argument tokens, or null to ask nothing.
+ * @param guard   Whether a value is the answer the command's producer sends.
  * @return The read.
  */
-export const useIntelRead = (
+export const useIntelRead = < A >(
 	scope: string,
 	command: string,
-	args: string[] | null
-): ReturnType< typeof useCommandRead > =>
-	useCommandRead( { group: GROUP, ci: CI, scope, command, args } );
+	args: string[] | null,
+	guard: Guard< A >
+): AnswerRead< A > =>
+	useCommandRead( {
+		group: GROUP,
+		ci: CI,
+		scope,
+		command,
+		args,
+		guard,
+	} );
+
+/** A write's options, but the group. */
+type WriteOptions< A > = Omit<
+	Parameters< typeof useCommandWrite< A > >[ 1 ],
+	'group'
+>;
 
 /**
  * One curation command, sent once per `run( args )`, to the `intelligence`
- * CI unless `ci` names another; see `useCommandWrite`.
+ * CI unless `ci` names another; see `useCommandWrite`, which refuses a
+ * landed answer `guard` does not read. A write naming no guard hands on its
+ * answer as it landed.
  *
  * @param command The write verb.
  * @param opts    Its options, but the group.
  * @return The write.
  */
-export const useIntelWrite = (
+export function useIntelWrite< A >(
+	command: string,
+	opts: WriteOptions< A >
+): ReturnType< typeof useCommandWrite< A > >;
+export function useIntelWrite(
+	command: string,
+	opts?: Partial< WriteOptions< unknown > >
+): ReturnType< typeof useCommandWrite< unknown > >;
+export function useIntelWrite(
 	command: string,
 	{
 		ci = CI,
+		guard = anyValue,
 		...opts
-	}: Omit< Parameters< typeof useCommandWrite >[ 1 ], 'group' > = {}
-): ReturnType< typeof useCommandWrite > =>
-	useCommandWrite( command, { ci, ...opts, group: GROUP } );
+	}: Partial< WriteOptions< unknown > > = {}
+) {
+	return useCommandWrite( command, { ci, guard, ...opts, group: GROUP } );
+}

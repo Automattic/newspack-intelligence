@@ -15,7 +15,7 @@ import {
 import { Core } from '@newspack-nodes/runtime';
 import { intelWire } from '../../__tests__/intelWire';
 import { renderOnPage } from '../../__tests__/pageReads';
-import { pageData } from '../../views/__tests__/fixtures';
+import { pageData, savedLens } from '../../views/__tests__/fixtures';
 import { useIntelWrite } from '../useIntelCommand';
 import { usePageRead } from '../usePageRead';
 
@@ -41,7 +41,8 @@ function held() {
  * @return {Object} The `lenses` answer.
  */
 const named = ( ...names ) => ( {
-	lenses: names.map( ( name ) => ( { lens_key: name, name } ) ),
+	lenses: names.map( ( name ) => savedLens( name, name ) ),
+	available: true,
 } );
 
 /**
@@ -225,7 +226,7 @@ describe( 'usePageRead', () => {
 	it( 'refuses a read no page provides', () => {
 		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
 		expect( () => render( <LensNames label="view" /> ) ).toThrow(
-			'usePageRead( lenses ): no page provides its reads'
+			'usePageRead: page reads for lenses missing'
 		);
 		console.error.mockRestore();
 	} );

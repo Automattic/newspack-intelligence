@@ -31,13 +31,20 @@ beforeEach( () => {
 const keysOf = ( answer ) => answer.links.map( ( one ) => one.key );
 
 /**
+ * @param {*} value A value.
+ * @return {boolean} Whether it is a page the probe reads.
+ */
+const isPage = ( value ) =>
+	Array.isArray( value?.links ) && 'number' === typeof value.total;
+
+/**
  * The queue page a test turns: its page, total, whether it is paging, its
  * freshness and the keys its reachable pages list.
  *
  * @return {import('react').ReactElement} The page.
  */
 function Queue() {
-	const read = useQueuePage( 'probe:links', 'links', keysOf );
+	const read = useQueuePage( 'probe:links', 'links', keysOf, isPage );
 	const [ skipped, setSkipped ] = useState( null );
 	return (
 		<section aria-label="queue">

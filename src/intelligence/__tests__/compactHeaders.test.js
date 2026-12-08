@@ -183,8 +183,8 @@ beforeEach( () => {
 	wire.replies.names = { entities: [], available: true };
 	wire.replies.review = ( [ what ] ) =>
 		'links' === what
-			? { links: [], total: 0, available: true }
-			: { entities: [ PROPOSED ], total: 1, available: true };
+			? { links: [], total: 0, next: null, available: true }
+			: { entities: [ PROPOSED ], total: 1, next: null, available: true };
 	wire.replies.theme_suggestions = {
 		suggestions: [],
 		total: 0,

@@ -166,7 +166,7 @@ function LensForm( {
 	/** Takes the dialog's animated close. */
 	handleRef: MutableRefObject< DialogHandle | null >;
 } ): ReactElement {
-	const close = () => handleRef.current.close();
+	const close = () => handleRef.current?.close();
 	const [ draft, setDraft ] = useState( initial );
 	const field = ( name: string ) => ( {
 		value: draft[ name ],
@@ -319,14 +319,14 @@ function RemoveDialog( {
 				<button
 					type="button"
 					className="button"
-					onClick={ () => handle.current.close() }
+					onClick={ () => handle.current?.close() }
 				>
 					{ __( 'Cancel', 'newspack-intelligence' ) }
 				</button>
 				<button
 					type="button"
 					className={ primaryButtonClass( false, 'is-danger' ) }
-					onClick={ () => handle.current.closeWith( onRemove ) }
+					onClick={ () => handle.current?.closeWith( onRemove ) }
 				>
 					{ __( 'Remove view', 'newspack-intelligence' ) }
 				</button>

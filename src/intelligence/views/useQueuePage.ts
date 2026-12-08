@@ -6,6 +6,7 @@
 import { useCallback, useState } from '@wordpress/element';
 import { commandArgs, useIntelRead } from '../hooks/useIntelCommand';
 import type { AnswerRead } from '../hooks/useIntelCommand';
+import type { Guard } from '@newspack-nodes/runtime/guards';
 
 /** The rows one page of a review queue holds. */
 export const REVIEW_PAGE = 50;
@@ -56,29 +57,40 @@ const UNSEEN: Seen< never > = { held: null, pages: new Map(), reached: null };
  * from each page it has read, the one after the `next` that page last
  * answered; null until a page answers.
  *
- * @param scope  Names the read's nodes.
- * @param what   The queue: links or entities.
- * @param keysOf The keys a page's answer lists.
+ * @param scope    Names the read's nodes.
+ * @param what     The queue: links or entities.
+ * @param keysOf   The keys a page's answer lists.
+ * @param isAnswer Whether a value is a page of the queue.
  * @return The page's read.
  */
 export function useQueuePage< A extends { next: string | null } >(
 	scope: string,
 	what: string,
-	keysOf: ( answer: A ) => string[]
+	keysOf: ( answer: A ) => string[],
+	isAnswer: Guard< A >
 ): QueuePage< A > {
 	const [ cursors, setCursors ] = useState< Array< string | null > >( [
 		null,
 	] );
-	const at = cursors.at( -1 );
-	const read = useIntelRead( scope, 'review', [
-		what,
-		...commandArgs( { limit: REVIEW_PAGE, after: at } ),
-	] ) as AnswerRead< A >;
+	const at = cursors.at( -1 ) ?? null;
+	const read = useIntelRead(
+		scope,
+		'review',
+		[ what, ...commandArgs( { limit: REVIEW_PAGE, after: at } ) ],
+		isAnswer
+	);
 	const [ seen, setSeen ] = useState< Seen< A > >( UNSEEN );
-	if ( read.answer && read.answer !== seen.held?.answer ) {
-		setSeen( see( seen.pages, read, cursors.length, at, keysOf ) );
+	const { answer, stale, updatedAt } = read;
+	if ( answer && answer !== seen.held?.answer ) {
+		setSeen(
+			see(
+				seen.pages,
+				{ answer, stale, updatedAt, page: cursors.length, at },
+				keysOf
+			)
+		);
 	}
-	const paging = read.loading && null !== seen.held;
+	const shown = read.loading ? seen.held : null;
 	const next = read.answer?.next;
 	const turn = useCallback(
 		( to: number ) => {
@@ -95,9 +107,16 @@ export function useQueuePage< A extends { next: string | null } >(
 		[ cursors, next ]
 	);
 	const { reached } = seen;
-	return paging
-		? { ...read, ...seen.held, loading: false, paging, reached, turn }
-		: { ...read, paging, page: cursors.length, at, reached, turn };
+	return shown
+		? { ...read, ...shown, loading: false, paging: true, reached, turn }
+		: {
+				...read,
+				paging: false,
+				page: cursors.length,
+				at,
+				reached,
+				turn,
+		  };
 }
 
 /**
@@ -105,34 +124,32 @@ export function useQueuePage< A extends { next: string | null } >(
  * and the pages its cursors still reach from the first, with their keys.
  *
  * @param pages  Each page read, by cursor.
- * @param read   The page's read.
- * @param page   Its number.
- * @param at     Its cursor.
+ * @param held   The page's answer as it read, its number and its cursor.
  * @param keysOf The keys an answer lists.
  * @return The seen.
  */
 function see< A extends { next: string | null } >(
 	pages: Map< string | null, PageSeen >,
-	read: AnswerRead< A >,
-	page: number,
-	at: string | null,
+	held: NonNullable< Seen< A >[ 'held' ] >,
 	keysOf: ( answer: A ) => string[]
 ): Seen< A > {
-	const { answer, stale, updatedAt } = read;
+	const { answer, at } = held;
 	const every = new Map( pages ).set( at, {
 		listed: keysOf( answer ),
 		next: answer.next ?? null,
 	} );
 	const reach = new Map< string | null, PageSeen >();
+	let cursor: string | null = null;
 	for (
-		let cursor = null;
-		every.has( cursor ) && ! reach.has( cursor );
-		cursor = reach.get( cursor ).next
+		let one = every.get( cursor );
+		one && ! reach.has( cursor );
+		one = every.get( cursor )
 	) {
-		reach.set( cursor, every.get( cursor ) );
+		reach.set( cursor, one );
+		cursor = one.next;
 	}
 	return {
-		held: { answer, stale, updatedAt, page, at },
+		held,
 		pages: reach,
 		reached: new Set(
 			[ ...reach.values() ].flatMap( ( one ) => one.listed )

@@ -8,6 +8,7 @@ import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import type { ReactElement } from 'react';
 import { shownDay } from './format';
+import { isString, optional, shaped } from '@newspack-nodes/runtime/guards';
 
 export type ChurnNoteRecord = {
 	/** What puts the client at risk. */
@@ -21,6 +22,14 @@ export type ChurnNoteRecord = {
 	/** The actor who set it, as a read answers it. */
 	by?: string;
 };
+
+export const isChurnNoteRecord = shaped< ChurnNoteRecord >( {
+	text: isString,
+	owner: isString,
+	next_step: isString,
+	day: isString,
+	by: optional( isString ),
+} );
 
 /**
  * Words without the full stops they end in, so a sentence ends in one.

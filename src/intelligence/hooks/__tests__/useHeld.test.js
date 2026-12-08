@@ -87,4 +87,27 @@ describe( 'useHeld', () => {
 		act( () => held.refused( [] ) );
 		expect( screen.getByText( 'Alpha|Bravo' ) ).toBeInTheDocument();
 	} );
+
+	it( 'refuses, naming why, a row held in by a caller that gave no matches', () => {
+		let bare;
+		function Unmatched( { read } ) {
+			bare = useHeld( read, 'rows', keyOf );
+			return null;
+		}
+		const quiet = jest.spyOn( console, 'error' ).mockImplementation();
+		try {
+			render( <Unmatched read={ answered( ALPHA ) } /> );
+			expect( () =>
+				act( () =>
+					bare.hold(
+						'charlie',
+						{ key: 'charlie', label: 'C' },
+						() => [ '--key=charlie' ]
+					)
+				)
+			).toThrow( 'useHeld: matches missing' );
+		} finally {
+			quiet.mockRestore();
+		}
+	} );
 } );

@@ -4,20 +4,20 @@
  */
 
 import { formatCommandArgs } from '@newspack-nodes/runtime';
+import { isString, shaped } from '@newspack-nodes/runtime/guards';
 import { useId } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { AnswerBody } from '../components/Answer';
 import LensTokens from '../components/LensTokens';
 import PulseLine from '../components/PulseLine';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
-import { pulseOf } from '../components/TrendTable';
+import { isSignalsAnswer, pulseOf } from '../components/TrendTable';
 import { useIntelRead } from '../hooks/useIntelCommand';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import { useIntelPage } from '../layout/PageContext';
 import type { IntelPage } from '../layout/PageContext';
-import type { SignalsAnswer } from '../components/TrendTable';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
@@ -48,14 +48,16 @@ function signalsArgs( page: IntelPage, lens: string ): string[] | null {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes }: ViewProps ): ReactElement | null {
-	const { lens } = attributes as PulseAttributes;
+function View( {
+	attributes: { lens },
+}: ViewProps< PulseAttributes > ): ReactElement | null {
 	const args = signalsArgs( useIntelPage(), lens );
 	const read = useIntelRead(
 		`block:pulse:${ useId() }`,
 		'signals',
-		args
-	) as AnswerRead< SignalsAnswer >;
+		args,
+		isSignalsAnswer
+	);
 	if ( null === args ) {
 		return null;
 	}
@@ -64,7 +66,10 @@ function View( { attributes }: ViewProps ): ReactElement | null {
 			read={ read }
 			skeleton={ <Skeleton shape="line" count={ 1 } /> }
 		>
-			{ ( answer ) => <PulseLine { ...pulseOf( answer ) } /> }
+			{ ( answer ) => {
+				const props = pulseOf( answer );
+				return props && <PulseLine { ...props } />;
+			} }
 		</AnswerBody>
 	);
 }
@@ -76,8 +81,8 @@ function View( { attributes }: ViewProps ): ReactElement | null {
 function Controls( {
 	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const { lens: picked } = attributes as PulseAttributes;
+}: ControlsProps< Partial< PulseAttributes > > ): ReactElement {
+	const { lens: picked } = attributes;
 	return (
 		<LensTokens
 			label={ __(
@@ -91,4 +96,8 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< PulseAttributes >( { lens: isString } ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< PulseAttributes >;

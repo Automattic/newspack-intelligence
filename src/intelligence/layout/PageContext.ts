@@ -6,11 +6,20 @@
  */
 
 import { usePage } from '@newspack-nodes/shared/composition/page';
-import type { CompositionAnswer } from '@newspack-nodes/shared/composition/useComposition';
+import {
+	isBoolean,
+	isNumber,
+	isRecord,
+	isString,
+	nullable,
+	oneOf,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { HeldAsk } from '../components/AskBox';
 import type { SaveItem } from '../components/ItemRow';
 
-/** The page a block stands on, as the substrate's frame carries it. */
+/** The page a block stands on, beside the substrate frame's own fields. */
 export type IntelPage = {
 	/** The page. */
 	page: 'briefing' | 'lens' | 'entity' | 'graph' | null;
@@ -24,14 +33,6 @@ export type IntelPage = {
 	kept?: boolean;
 	/** The page's actions; the editor's preview offers none. */
 	actions?: Partial< IntelActions >;
-	/** The surface the page's commands are sent for. */
-	group: string;
-	/** Whether the reader may curate the layout. */
-	canTune: boolean;
-	/** Takes the default a curator's restore answers. */
-	onRestored: ( layout: CompositionAnswer ) => void;
-	/** Whether the reader may read why a layout was refused. */
-	operator?: boolean;
 };
 
 /** What a block's rows open, and the ask the page holds. */
@@ -74,12 +75,25 @@ const NO_ACTIONS: IntelActions = {
 	onAsked: nothing,
 };
 
+/** Whether a page is one the Intelligence page frame built. */
+const isIntelPage = shaped< IntelPage >( {
+	page: nullable( oneOf( 'briefing', 'lens', 'entity', 'graph' ) ),
+	lens_key: nullable( isString ),
+	entity_key: nullable( isString ),
+	since: nullable( isNumber ),
+	kept: optional( isBoolean ),
+	// The page builds its actions itself, so a record is the whole check.
+	actions: optional( ( value ): value is Partial< IntelActions > =>
+		isRecord( value )
+	),
+} );
+
 /**
  * The page a block stands on.
  *
  * @return The page.
  */
-export const useIntelPage = (): IntelPage => usePage() as IntelPage;
+export const useIntelPage = () => usePage( isIntelPage );
 
 /**
  * The page's actions, each doing nothing where the page offers none.

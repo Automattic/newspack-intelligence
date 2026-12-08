@@ -19,10 +19,28 @@ beforeEach( () => {
 	wire = intelWire();
 } );
 
+const isNamed = ( value ) => 'string' === typeof value?.name;
+
 function Reader() {
-	const { answer } = useIntelRead( 'probe:entity', 'entity', [
-		'organization:acme-quillsheet',
-	] );
+	const { answer } = useIntelRead(
+		'probe:entity',
+		'entity',
+		[ 'organization:acme-quillsheet' ],
+		isNamed
+	);
+	return <p>{ answer ? `answer: ${ answer.name }` : 'loading' }</p>;
+}
+
+function Guarded() {
+	const { answer, error } = useIntelRead(
+		'probe:guarded',
+		'entity',
+		[ 'organization:kestrel-ledger' ],
+		isNamed
+	);
+	if ( error ) {
+		return <p>{ error }</p>;
+	}
 	return <p>{ answer ? `answer: ${ answer.name }` : 'loading' }</p>;
 }
 
@@ -50,9 +68,40 @@ describe( 'useIntelRead', () => {
 			'intelligence:shell/_http/intelligence'
 		);
 	} );
+
+	it( 'hands on an answer its guard reads', async () => {
+		wire.replies.entity = { name: 'Kestrel Ledger', available: true };
+		render( <Guarded /> );
+		expect(
+			await screen.findByText( 'answer: Kestrel Ledger' )
+		).toBeInTheDocument();
+	} );
+
+	it( 'refuses an answer its guard does not read, naming the command', async () => {
+		wire.replies.entity = { name: 4417, available: true };
+		render( <Guarded /> );
+		expect(
+			await screen.findByText(
+				'entity answered in a shape the page cannot read'
+			)
+		).toBeInTheDocument();
+	} );
 } );
 
 describe( 'useIntelWrite', () => {
+	it( 'hands an unguarded write its answer as it landed', async () => {
+		const answer = { ok: true, event_id: 'ev-kea-7962' };
+		wire.replies.accept_entity = answer;
+		const refresh = jest.fn();
+		render( <Writer refresh={ refresh } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'accept' } ) );
+		await waitFor( () =>
+			expect( refresh ).toHaveBeenCalledWith( answer, [
+				'--key=organization:acme-quillsheet',
+			] )
+		);
+	} );
+
 	it( 'writes through the intelligence group to the intelligence CI', async () => {
 		wire.replies.accept_entity = { ok: true };
 		render( <Writer /> );
@@ -96,5 +145,61 @@ describe( 'useIntelWrite', () => {
 		expect( () => render( <Writer dirtys={ [ 'entity:' ] } /> ) ).toThrow(
 			/dirtys/
 		);
+	} );
+} );
+
+describe( 'a guarded write', () => {
+	const isCreated = ( value ) => 'string' === typeof value?.collection_key;
+
+	function Creator( { refresh, onRefused } ) {
+		const { run, refusal } = useIntelWrite( 'create_collection', {
+			guard: isCreated,
+			refresh,
+			onRefused,
+		} );
+		return (
+			<>
+				<button
+					type="button"
+					className="button"
+					onClick={ () => run( { name: 'Tern ledger' } ) }
+				>
+					create
+				</button>
+				<p>{ refusal ?? 'no refusal' }</p>
+			</>
+		);
+	}
+
+	it( 'hands refresh a landed answer its guard reads', async () => {
+		const answer = { ok: true, collection_key: 'tern-ledger' };
+		wire.replies.create_collection = answer;
+		const refresh = jest.fn();
+		const onRefused = jest.fn();
+		render( <Creator refresh={ refresh } onRefused={ onRefused } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'create' } ) );
+		await waitFor( () =>
+			expect( refresh ).toHaveBeenCalledWith( answer, [
+				'--name=Tern ledger',
+			] )
+		);
+		expect( onRefused ).not.toHaveBeenCalled();
+		expect( screen.getByText( 'no refusal' ) ).toBeInTheDocument();
+	} );
+
+	it( 'refuses a landed answer its guard does not read, naming the command', async () => {
+		wire.replies.create_collection = { ok: true, event_id: 'ev-u' };
+		const refresh = jest.fn();
+		const onRefused = jest.fn();
+		render( <Creator refresh={ refresh } onRefused={ onRefused } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'create' } ) );
+		const said =
+			'create_collection answered in a shape the page cannot read';
+		expect( await screen.findByText( said ) ).toBeInTheDocument();
+		expect( onRefused ).toHaveBeenCalledWith(
+			[ '--name=Tern ledger' ],
+			said
+		);
+		expect( refresh ).not.toHaveBeenCalled();
 	} );
 } );

@@ -34,18 +34,21 @@ const LIST = {
 		{
 			collection_key: 'q4-client-wins',
 			name: 'Q4 client wins',
+			created_ts: 1790035200,
 			items: 2,
 			recent_ts: 1792497600,
 		},
 		{
 			collection_key: 'paywall-complaints',
 			name: 'Paywall complaints',
+			created_ts: 1790121600,
 			items: 0,
 			recent_ts: null,
 		},
 		{
 			collection_key: 'awards-shortlist',
 			name: 'Awards shortlist',
+			created_ts: 1790208000,
 			items: 1,
 			recent_ts: null,
 		},
@@ -228,6 +231,48 @@ describe( 'SaveToCollection', () => {
 		expect( wire.sent( 'collect' ) ).toEqual( [] );
 	} );
 
+	it( 'says a create whose answer names no folder is unreadable, back on the folders', async () => {
+		wire.replies.create_collection = { ok: true, event_id: 'ev-u' };
+		renderOnPage(
+			<SaveToCollection item={ ITEM } onClose={ jest.fn() } />
+		);
+		await screen.findByLabelText( 'Folder' );
+		fireEvent.click( screen.getByRole( 'button', { name: 'New folder' } ) );
+		fireEvent.change( screen.getByLabelText( 'Folder name' ), {
+			target: { value: 'Tern ledger' },
+		} );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Create and save' } )
+		);
+		expect(
+			await screen.findByText(
+				'create_collection answered in a shape the page cannot read'
+			)
+		).toBeInTheDocument();
+		expect( screen.queryByLabelText( 'Folder name' ) ).toBeNull();
+		fireEvent.click( screen.getByRole( 'button', { name: 'New folder' } ) );
+		expect( screen.getByLabelText( 'Folder name' ) ).toHaveValue( '' );
+	} );
+
+	it( 'clears the name of a first folder whose answer is unreadable', async () => {
+		wire.replies.collections = { collections: [], available: true };
+		wire.replies.create_collection = null;
+		renderOnPage(
+			<SaveToCollection item={ ITEM } onClose={ jest.fn() } />
+		);
+		const field = await screen.findByLabelText( 'Folder name' );
+		fireEvent.change( field, { target: { value: 'Tern ledger' } } );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Create and save' } )
+		);
+		expect(
+			await screen.findByText(
+				'create_collection answered in a shape the page cannot read'
+			)
+		).toBeInTheDocument();
+		expect( screen.getByLabelText( 'Folder name' ) ).toHaveValue( '' );
+	} );
+
 	it( 'says the folder a create saved into, after an earlier save', async () => {
 		wire.replies.collect = { ok: true, event_id: 'ev-s' };
 		wire.replies.create_collection = {
@@ -287,6 +332,7 @@ describe( 'SaveToCollection', () => {
 				{
 					collection_key: 'quarry-notes',
 					name: 'Quarry notes',
+					created_ts: 1792501200,
 					items: 1,
 					recent_ts: 1792501200,
 				},
@@ -361,6 +407,9 @@ describe( 'SaveToCollection', () => {
 		expect(
 			await screen.findByText( 'collection quarry-notes is taken' )
 		).toBeInTheDocument();
+		expect( screen.getByLabelText( 'Folder name' ) ).toHaveValue(
+			'Quarry notes'
+		);
 		expect( wire.sent( 'collect' ) ).toEqual( [] );
 	} );
 

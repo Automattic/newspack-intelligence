@@ -93,6 +93,7 @@ const SIGNAL = {
 	count: 35,
 	usual: { mean: 0.4, low: 0, high: 3 },
 	trend: [ { bucket: '2026-10-12', count: 35, in_window: true } ],
+	partial: { bucket: '2026-10-19', count: 1 },
 	items: [ { item_key: ITEM.item_key, url: ITEM.url, title: ITEM.title } ],
 };
 
@@ -197,7 +198,7 @@ beforeEach( () => {
 	wire.replies.search = ( args ) =>
 		args.includes( '--group=theme' )
 			? GROUPS
-			: { items: [ ITEM ], total: 1, available: true };
+			: { items: [ ITEM ], total: 1, sort: 'time', available: true };
 	wire.replies.entity = ENTITY;
 	wire.replies.timeline = { items: [ ITEM ], total: 1, available: true };
 	wire.replies.related = { entities: [], available: true };
@@ -220,9 +221,14 @@ beforeEach( () => {
 	wire.replies.review = ( [ what ] ) => ( {
 		[ what ]: REVIEW[ what ],
 		total: REVIEW[ what ].length,
+		next: null,
 		available: true,
 	} );
-	wire.replies.theme_suggestions = { suggestions: [], available: true };
+	wire.replies.theme_suggestions = {
+		suggestions: [],
+		total: 0,
+		available: true,
+	};
 	wire.replies.collections = ( args ) =>
 		0 === args.length
 			? FOLDERS
@@ -255,7 +261,11 @@ beforeEach( () => {
 	};
 	wire.replies.graph = GRAPH;
 	wire.replies.watches = WATCHES;
-	wire.replies.watch_matches = { items: [ ITEM ], total: 1, available: true };
+	wire.replies.watch_matches = {
+		items: [ { ...ITEM, matched_ts: 1792411200 } ],
+		total: 1,
+		available: true,
+	};
 	wire.replies.health = ( [ what ] ) => HEALTHY[ what ];
 	wire.replies.briefing = ( [ what ] ) =>
 		'changes' === what
@@ -266,6 +276,7 @@ beforeEach( () => {
 							entity_key: ENTITY.entity_key,
 							name: ENTITY.name,
 							signals: [ SIGNAL ],
+							churn_note: null,
 						},
 					],
 					lenses: [],

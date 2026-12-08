@@ -6,6 +6,16 @@
  */
 
 import { createContext, useContext } from '@wordpress/element';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
+import { isDatedCitation } from '../components/ItemRow';
+import { isChurnNoteRecord } from '../components/ChurnNote';
 import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { DatedCitation } from '../components/ItemRow';
 import type { ChurnNoteRecord } from '../components/ChurnNote';
@@ -70,6 +80,55 @@ export type EntityAnswer = {
 	available: boolean;
 };
 
+const isPair = shaped< { kind: string; value: string } >( {
+	kind: isString,
+	value: isString,
+} );
+
+export const isEntityAnswer = shaped< EntityAnswer >( {
+	entity_key: isString,
+	type: nullable( isString ),
+	name: nullable( isString ),
+	state: nullable( isString ),
+	merged_from: arrayOf( isString ),
+	names: arrayOf( isPair ),
+	identifiers: arrayOf( isPair ),
+	roles: arrayOf(
+		shaped< EntityRole >( {
+			role: isString,
+			from_ts: isNumber,
+			to_ts: isNumber,
+		} )
+	),
+	topics: arrayOf(
+		shaped< EntityAnswer[ 'topics' ][ number ] >( {
+			topic_key: isString,
+			name: nullable( isString ),
+		} )
+	),
+	counts: shaped< EntityAnswer[ 'counts' ] >( {
+		items: isNumber,
+		proposed_links: isNumber,
+	} ),
+	published: shaped< EntityAnswer[ 'published' ] >( { count: isNumber } ),
+	status: nullable(
+		shaped< EntityStatus >( {
+			client_since: isNumber,
+			kinds: shaped< EntityStatus[ 'kinds' ] >( {
+				churned: isNumber,
+				churn_signal: isNumber,
+				feature_request: isNumber,
+				complaint: isNumber,
+			} ),
+			last_item_ts: nullable( isNumber ),
+			churn_open: isBoolean,
+			churn_items: arrayOf( isDatedCitation ),
+			churn_note: nullable( isChurnNoteRecord ),
+		} )
+	),
+	available: isBoolean,
+} );
+
 export type RecordRead = AnswerRead< EntityAnswer >;
 
 export const EntityRecord = createContext< RecordRead | null >( null );
@@ -97,7 +156,7 @@ export const aboutEntity = < Read extends { loading: boolean } >(
 export function useEntityRecord(): RecordRead {
 	const record = useContext( EntityRecord );
 	if ( ! record ) {
-		throw new Error( 'useEntityRecord(): no profile provides its record' );
+		throw new Error( 'useEntityRecord: profile record missing' );
 	}
 	return record;
 }

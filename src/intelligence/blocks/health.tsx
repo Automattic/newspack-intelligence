@@ -9,11 +9,16 @@ import { __ } from '@wordpress/i18n';
 import { SelectControl } from '@wordpress/components';
 import { CanManage } from '../components/Answer';
 import { HealthBlock } from '../components/HealthStrip';
+import { oneOf, shaped } from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
+
+/** Whether a value is a detail the block shows. */
+const isDetail = oneOf( 'summary', 'sources' );
 
 type HealthAttributes = {
 	/** Its summary rows, or every source too. */
@@ -24,8 +29,9 @@ type HealthAttributes = {
  * @param props The block's attributes.
  * @return The panel.
  */
-function View( { attributes }: ViewProps ): ReactElement {
-	const { detail } = attributes as HealthAttributes;
+function View( {
+	attributes: { detail },
+}: ViewProps< HealthAttributes > ): ReactElement {
 	return (
 		<HealthBlock operator={ useContext( CanManage ) } detail={ detail } />
 	);
@@ -38,14 +44,13 @@ function View( { attributes }: ViewProps ): ReactElement {
 function Controls( {
 	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const { detail } = attributes as HealthAttributes;
+}: ControlsProps< Partial< HealthAttributes > > ): ReactElement {
 	return (
 		<SelectControl
 			__next40pxDefaultSize
 			__nextHasNoMarginBottom
 			label={ __( 'Show', 'newspack-intelligence' ) }
-			value={ detail }
+			value={ attributes.detail }
 			options={ [
 				{
 					label: __( 'A summary', 'newspack-intelligence' ),
@@ -57,12 +62,14 @@ function Controls( {
 				},
 			] }
 			onChange={ ( value ) =>
-				setAttributes( {
-					detail: value as HealthAttributes[ 'detail' ],
-				} )
+				isDetail( value ) && setAttributes( { detail: value } )
 			}
 		/>
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< HealthAttributes >( { detail: isDetail } ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< HealthAttributes >;

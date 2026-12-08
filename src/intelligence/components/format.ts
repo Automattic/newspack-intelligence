@@ -80,10 +80,13 @@ function dateFormat(
 	options: Intl.DateTimeFormatOptions
 ): Intl.DateTimeFormat {
 	const key = JSON.stringify( options );
-	if ( ! dateFormats.has( key ) ) {
-		dateFormats.set( key, pageFormat( Intl.DateTimeFormat, options ) );
+	const built = dateFormats.get( key );
+	if ( built ) {
+		return built;
 	}
-	return dateFormats.get( key );
+	const format = pageFormat( Intl.DateTimeFormat, options );
+	dateFormats.set( key, format );
+	return format;
 }
 
 /**
@@ -206,7 +209,9 @@ export function actorNoun( actor: string ): string {
 	const kind = actor.split( ':', 1 )[ 0 ];
 	const nouns = actorNouns();
 	if ( ! Object.prototype.hasOwnProperty.call( nouns, kind ) ) {
-		throw new Error( `no words for the actor "${ actor }"` );
+		throw new Error(
+			`actorNoun: words for the actor "${ actor }" missing`
+		);
 	}
 	return nouns[ kind ];
 }
@@ -281,6 +286,16 @@ export const argsOf = ( tokens: string[] | null ): Record< string, string > =>
 			return [ token.slice( 2, at ), token.slice( at + 1 ) ];
 		} )
 	);
+
+/**
+ * Whether a list entry built as `condition && value` holds its value.
+ *
+ * @param entry The entry.
+ * @return Whether it is present.
+ */
+export const present = < T >(
+	entry: T
+): entry is Exclude< T, false | '' | 0 | null | undefined > => Boolean( entry );
 
 /**
  * Whether a landed write's echoed tokens are the send `sent` names, so a
@@ -406,16 +421,16 @@ export function evidenceText(
 	]
 		.map( ( one ) => one.segment )
 		.find( ( one ) => spelled.test( one ) );
-	if ( ! sentence ) {
+	const hit = sentence ? spelled.exec( sentence ) : null;
+	if ( ! hit ) {
 		return { before: oneLine( plain ), name: '', after: '' };
 	}
-	const at = sentence.search( spelled );
-	const [ found ] = sentence.match( spelled );
+	const [ found ] = hit;
 	const spaced = ( part: string ) => part.replace( /\s+/g, ' ' );
 	return {
-		before: spaced( sentence.slice( 0, at ) ).trimStart(),
+		before: spaced( hit.input.slice( 0, hit.index ) ).trimStart(),
 		name: found,
-		after: spaced( sentence.slice( at + found.length ) ).trimEnd(),
+		after: spaced( hit.input.slice( hit.index + found.length ) ).trimEnd(),
 	};
 }
 

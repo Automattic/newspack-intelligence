@@ -14,8 +14,15 @@ import { useId, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown } from '@wordpress/icons';
 import { formatCommandArgs } from '@newspack-nodes/runtime';
+import {
+	isNumber,
+	isString,
+	oneOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { AnswerBody } from '../components/Answer';
 import ItemList from '../components/ItemList';
+import { isItemsAnswer } from '../components/ItemRow';
 import Section from '@newspack-nodes/shared/components/Section';
 import { useIntelRead } from '../hooks/useIntelCommand';
 import { useIntelActions, useIntelPage } from '../layout/PageContext';
@@ -23,11 +30,10 @@ import { entityName } from '../components/format';
 import { aboutEntity, useEntityRecord } from './record';
 import type { ReactElement, ReactNode } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
-import type { ItemsAnswer } from '../components/ItemRow';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 
 type TimelineAttributes = {
 	/** The heading. */
@@ -53,8 +59,8 @@ function Items( {
 	limit,
 	empty,
 }: {
-	/** The entity. */
-	entityKey: string;
+	/** The entity, null while the page names none. */
+	entityKey: string | null;
 	/** Whether it lists what the entity published. */
 	published: boolean;
 	/** The list's layout. */
@@ -78,8 +84,9 @@ function Items( {
 						...( 0 < offset ? { offset } : {} ),
 						...( published ? { published: true } : {} ),
 				  } )
-				: null
-		) as AnswerRead< ItemsAnswer >
+				: null,
+			isItemsAnswer
+		)
 	);
 	return (
 		<AnswerBody read={ read } rows="items" empty={ empty }>
@@ -115,8 +122,8 @@ function Published( {
 	layout,
 	limit,
 }: {
-	/** The entity. */
-	entityKey: string;
+	/** The entity, null while the page names none. */
+	entityKey: string | null;
 	/** Its name. */
 	name: string;
 	/** How many items it published. */
@@ -169,11 +176,10 @@ function Published( {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes }: ViewProps ): ReactElement {
+function View( { attributes }: ViewProps< TimelineAttributes > ): ReactElement {
 	const { entity_key: key } = useIntelPage();
 	const record = useEntityRecord().answer;
-	const { heading, published, layout, limit } =
-		attributes as TimelineAttributes;
+	const { heading, published, layout, limit } = attributes;
 	const name = record?.available ? entityName( record ) : key;
 	return (
 		<Section heading={ heading }>
@@ -183,18 +189,21 @@ function View( { attributes }: ViewProps ): ReactElement {
 				published={ 'only' === published }
 				layout={ layout }
 				limit={ limit }
-				empty={ sprintf(
-					/* translators: %s: the entity's name. */
-					__( 'Nothing about %s yet.', 'newspack-intelligence' ),
-					name
-				) }
+				empty={
+					name &&
+					sprintf(
+						/* translators: %s: the entity's name. */
+						__( 'Nothing about %s yet.', 'newspack-intelligence' ),
+						name
+					)
+				}
 			/>
 			{ 'disclosure' === published &&
 				record?.available &&
 				0 < record.published.count && (
 					<Published
 						entityKey={ key }
-						name={ name }
+						name={ entityName( record ) }
 						count={ record.published.count }
 						layout={ layout }
 						limit={ limit }
@@ -209,17 +218,16 @@ function View( { attributes }: ViewProps ): ReactElement {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as TimelineAttributes;
+}: ControlsProps< Partial< TimelineAttributes > > ): ReactElement {
 	return (
 		<>
 			<TextControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Heading', 'newspack-intelligence' ) }
-				value={ attributes.heading }
+				value={ attributes.heading ?? '' }
 				onChange={ ( heading ) => setAttributes( { heading } ) }
 			/>
 			<SelectControl
@@ -276,4 +284,13 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< TimelineAttributes >( {
+		heading: isString,
+		published: oneOf( 'disclosure', 'none', 'only' ),
+		layout: oneOf( 'activity', 'list' ),
+		limit: isNumber,
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< TimelineAttributes >;

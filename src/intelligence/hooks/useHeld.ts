@@ -22,18 +22,28 @@ type Row<
  * @param matches Whether a listed row reflects a held one.
  * @return The holds still owed, as entries.
  */
-function unreflected< R >(
-	held: Map< string, Hold< R > >,
+function unreflected< R, H extends R >(
+	held: Map< string, Hold< H > >,
 	listed: R[],
-	keyOf: ( row: R ) => string,
-	matches: ( listed: R, held: R ) => boolean
-): Array< [ string, Hold< R > ] > {
+	keyOf: ( row: R ) => string | null,
+	matches: ( listed: R, held: H ) => boolean
+): Array< [ string, Hold< H > ] > {
 	return [ ...held ].filter( ( [ key, { row } ] ) =>
 		row
 			? ! listed.some( ( one ) => matches( one, row ) )
 			: listed.some( ( one ) => keyOf( one ) === key )
 	);
 }
+
+/**
+ * Stands in for `matches` where a caller gave none, which only holds a row
+ * out; a row held in would need it, so that throws.
+ *
+ * @throws {Error} Always, naming the missing `matches`.
+ */
+const unmatched = (): never => {
+	throw new Error( 'useHeld: matches missing' );
+};
 
 /**
  * One read's rows with each write a curator has sent shown from the moment
@@ -59,39 +69,44 @@ function unreflected< R >(
 export function useHeld<
 	K extends string,
 	Read extends { answer: Record< K, unknown[] > | null },
+	Held extends Row< K, Read > = Row< K, Read >,
 >(
 	read: Read,
 	rows: K,
-	keyOf: ( row: Row< K, Read > ) => string,
-	matches?: ( listed: Row< K, Read >, held: Row< K, Read > ) => boolean
+	keyOf: ( row: Row< K, Read > ) => string | null,
+	matches?: ( listed: Row< K, Read >, held: Held ) => boolean
 ): {
 	read: Read;
-	hold: (
-		key: string,
-		row: Row< K, Read > | null,
-		run: () => string[]
-	) => void;
+	hold: ( key: string, row: Held | null, run: () => string[] ) => void;
 	refused: ( tokens: string[] ) => void;
 } {
 	const [ held, setHeld ] = useState(
-		() => new Map< string, Hold< Row< K, Read > > >()
+		() => new Map< string, Hold< Held > >()
 	);
-	const listed: Array< Row< K, Read > > | null = read.answer?.[ rows ];
+	const answer: NonNullable< Read[ 'answer' ] > | null = read.answer;
+	const listed: Array< Row< K, Read > > | null = answer?.[ rows ] ?? null;
 	useEffect( () => {
 		if ( ! listed ) {
 			return;
 		}
 		setHeld( ( was ) => {
-			const kept = unreflected( was, listed, keyOf, matches );
+			const kept = unreflected(
+				was,
+				listed,
+				keyOf,
+				matches ?? unmatched
+			);
 			return kept.length === was.size ? was : new Map( kept );
 		} );
 	}, [ listed, keyOf, matches ] );
 
-	const shown = () => {
-		const live = new Map( unreflected( held, listed, keyOf, matches ) );
-		const keys = new Set( listed.map( keyOf ) );
+	const shown = ( rowsRead: Array< Row< K, Read > > ) => {
+		const live = new Map< string | null, Hold< Held > >(
+			unreflected( held, rowsRead, keyOf, matches ?? unmatched )
+		);
+		const keys = new Set( rowsRead.map( keyOf ) );
 		return [
-			...listed.flatMap( ( one ) => {
+			...rowsRead.flatMap( ( one ) => {
 				const hold = live.get( keyOf( one ) );
 				if ( ! hold ) {
 					return [ one ];
@@ -106,7 +121,7 @@ export function useHeld<
 
 	return {
 		read: listed
-			? { ...read, answer: { ...read.answer, [ rows ]: shown() } }
+			? { ...read, answer: { ...answer, [ rows ]: shown( listed ) } }
 			: read,
 		hold: ( key, row, run ) => {
 			const tokens = JSON.stringify( run() );

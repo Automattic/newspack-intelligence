@@ -24,67 +24,26 @@ jest.mock( '@newspack-nodes/shared/hooks/useTimeChart', () => {
 	};
 } );
 
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { resetLocaleData, setLocaleData } from '@wordpress/i18n';
 import { Core } from '@newspack-nodes/runtime';
 import {
 	chartColor,
 	setupTooltip,
 } from '@newspack-nodes/shared/hooks/useTimeChart';
-import TrendTable, {
-	Signals,
+import {
 	TrendChart,
+	isTrendsAnswer,
+	pulseOf,
 	rankColor,
 	signalValue,
 } from '../TrendTable';
+import PulseLine from '../PulseLine';
 import { pageData } from '../../views/__tests__/fixtures';
 
 beforeEach( () => {
 	window.NewspackNodesData = pageData();
 } );
-
-const THEMES = [
-	{
-		bucket: '2026-09-21',
-		value: 'site blocked from sending email',
-		count: 12,
-		clients: [
-			{
-				entity_key: 'organization:harbor-ledger',
-				name: 'Harbor Ledger',
-			},
-			{
-				entity_key: 'organization:acme-quillsheet',
-				name: 'Acme Quillsheet',
-			},
-		],
-		items: [
-			{
-				item_key: 'linear:SUP-120',
-				url: 'https://linear.example/SUP-120',
-				title: 'Acme mail bounces at the sender',
-			},
-		],
-	},
-	{
-		bucket: '2026-09-14',
-		value: 'client offboarding',
-		count: 1,
-		clients: [
-			{
-				entity_key: 'organization:kestrel-bayou',
-				name: 'Kestrel Bayou',
-			},
-		],
-		items: [
-			{
-				item_key: 'linear:SUP-64',
-				url: 'https://linear.example/SUP-64',
-				title: 'Kestrel Bayou asks to export its archive',
-			},
-		],
-	},
-];
 
 afterEach( () => resetLocaleData( undefined, 'newspack-intelligence' ) );
 
@@ -132,103 +91,7 @@ describe( 'signalValue', () => {
 	it( 'refuses a signal the vocabulary does not word', () => {
 		expect( () =>
 			signalValue( { axis: 'harbor', signal: 'swell', value: null } )
-		).toThrow( 'no signalWords word for "swell"' );
-	} );
-} );
-
-describe( 'TrendTable', () => {
-	const rowOf = ( bucket ) =>
-		screen.getByRole( 'row', { name: new RegExp( bucket ) } );
-
-	it( 'marks the Value cell of a trend row and a signal row', () => {
-		const valueCell = ( bucket ) =>
-			within( rowOf( bucket ) ).getAllByRole( 'cell' )[ 1 ];
-		const { unmount } = render(
-			<TrendTable
-				rows={ [
-					{
-						bucket: '2026-10-05',
-						value: 'incident',
-						count: 4,
-						items: [],
-					},
-				] }
-			/>
-		);
-		expect( valueCell( '2026-10-05' ) ).toHaveClass(
-			'newspack-intelligence__value'
-		);
-		unmount();
-
-		render(
-			<TrendTable
-				rows={ [
-					{
-						axis: 'about',
-						signal: 'spike',
-						bucket: '2026-10-12',
-						value: 'release',
-						count: 7,
-						usual: { mean: 1.5, low: 0, high: 3.9 },
-						items: [],
-					},
-				] }
-				value={ signalValue }
-			/>
-		);
-		expect( valueCell( '2026-10-12' ) ).toHaveTextContent(
-			'Version out climbed'
-		);
-		expect( valueCell( '2026-10-12' ) ).toHaveClass(
-			'newspack-intelligence__value'
-		);
-		expect(
-			within( rowOf( '2026-10-12' ) ).getAllByRole( 'cell' )[ 0 ]
-		).not.toHaveClass( 'newspack-intelligence__value' );
-	} );
-
-	it( 'shows a row’s items under Items and none of its clients', () => {
-		render( <TrendTable rows={ THEMES } /> );
-		expect(
-			screen
-				.getAllByRole( 'columnheader' )
-				.map( ( header ) => header.textContent )
-		).toEqual( [ 'When', 'What', 'Items', 'Examples' ] );
-		expect( screen.queryByRole( 'button' ) ).toBeNull();
-		const cells = within( rowOf( '2026-09-14' ) ).getAllByRole( 'cell' );
-		expect( cells[ 1 ] ).toHaveTextContent( 'client offboarding' );
-		expect(
-			within( cells[ 3 ] ).getByRole( 'link', {
-				name: 'Kestrel Bayou asks to export its archive',
-			} )
-		).toBeInTheDocument();
-	} );
-
-	it( 'saves each cited item to a folder when given a save handler', () => {
-		const onSave = jest.fn();
-		render( <TrendTable rows={ THEMES } onSave={ onSave } /> );
-		const cells = within( rowOf( '2026-09-14' ) ).getAllByRole( 'cell' );
-		fireEvent.click(
-			within( cells[ 3 ] ).getAllByRole( 'button', {
-				name: 'Save to folder',
-			} )[ 0 ]
-		);
-		expect( onSave ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				title: 'Kestrel Bayou asks to export its archive',
-			} )
-		);
-	} );
-} );
-
-describe( 'TrendTable dates', () => {
-	it( 'marks every bucket cell as a date that does not wrap', () => {
-		render( <TrendTable rows={ THEMES } /> );
-		for ( const bucket of [ '2026-09-21', '2026-09-14' ] ) {
-			expect( screen.getByText( bucket ) ).toHaveClass(
-				'newspack-intelligence__date'
-			);
-		}
+		).toThrow( 'word: signalWords word for "swell" missing' );
 	} );
 } );
 
@@ -656,6 +519,47 @@ describe( 'TrendChart', () => {
 	} );
 } );
 
+describe( 'isTrendsAnswer', () => {
+	const row = {
+		bucket: '2026-10-12',
+		value: 'launch',
+		count: 4,
+		items: [],
+	};
+
+	it( 'reads counted rows with the axis and bucket they were counted by', () => {
+		expect(
+			isTrendsAnswer( {
+				rows: [ row ],
+				by: 'theme',
+				bucket: 'month',
+				available: true,
+			} )
+		).toBe( true );
+	} );
+
+	it( 'reads the empty answer, which names no axis or bucket', () => {
+		expect( isTrendsAnswer( { rows: [], available: false } ) ).toBe( true );
+	} );
+
+	it( 'refuses a bucket that is not a day, a week or a month', () => {
+		expect(
+			isTrendsAnswer( {
+				rows: [ row ],
+				by: 'theme',
+				bucket: 'fortnight',
+				available: true,
+			} )
+		).toBe( false );
+	} );
+
+	it( 'refuses counted rows that name no axis or bucket', () => {
+		expect( isTrendsAnswer( { rows: [ row ], available: true } ) ).toBe(
+			false
+		);
+	} );
+} );
+
 describe( 'rankColor', () => {
 	const colors = ( count ) =>
 		Array.from( { length: count }, ( _, n ) =>
@@ -676,7 +580,8 @@ describe( 'rankColor', () => {
 	} );
 } );
 
-describe( 'Signals', () => {
+describe( 'pulseOf', () => {
+	const Pulse = ( { answer } ) => <PulseLine { ...pulseOf( answer ) } />;
 	const trend = [
 		{ bucket: '2026-10-12', count: 9, in_window: true },
 		{ bucket: '2026-10-05', count: 2, in_window: true },
@@ -710,7 +615,7 @@ describe( 'Signals', () => {
 
 	it( 'draws no sparkline of zeros for a view that counted nothing', () => {
 		const { container } = render(
-			<Signals
+			<Pulse
 				answer={ {
 					...tooNew,
 					signals: [],
@@ -728,45 +633,9 @@ describe( 'Signals', () => {
 		expect( band( container ) ).toBeNull();
 	} );
 
-	it( "hands its table the save handler, so each signal's items save to a folder", () => {
-		const onSave = jest.fn();
-		const cited = {
-			...spike,
-			items: [
-				{
-					item_key: 'linear:SUP-311',
-					url: 'https://tracker.example/SUP-311',
-					title: 'Heron Ledger asks for a refund',
-				},
-			],
-		};
-		render(
-			<Signals
-				answer={ { ...judged, signals: [ cited ] } }
-				onSave={ onSave }
-			/>
-		);
-		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Save to folder' } )
-		);
-		expect( onSave ).toHaveBeenCalledWith( cited.items[ 0 ] );
-	} );
-
-	it( 'shows each row’s value as the caller names it, counted against its usual mean', () => {
-		render(
-			<Signals
-				answer={ { ...judged, signals: [ spike ] } }
-				value={ signalValue }
-			/>
-		);
-		expect(
-			screen.getByRole( 'row', { name: /2026-10-12/ } )
-		).toHaveTextContent( 'Grumble climbed7, usually about 2' );
-	} );
-
-	it( 'reads a judged answer with no spike as no unusual change over its totals, with no band and no table', () => {
+	it( 'reads a judged answer with no spike as no unusual change over its totals, with no band', () => {
 		const { container } = render(
-			<Signals answer={ { ...judged, signals: [] } } />
+			<Pulse answer={ { ...judged, signals: [] } } />
 		);
 		const line = screen
 			.getByText( 'No unusual change last week.' )
@@ -775,7 +644,6 @@ describe( 'Signals', () => {
 			/oldest first: 2, 9; the latest, from 2026-10-12, counts 9/
 		);
 		expect( band( container ) ).toBeNull();
-		expect( screen.queryByRole( 'table' ) ).toBeNull();
 		expect( screen.queryByText( /Steady|Too little history/ ) ).toBeNull();
 	} );
 
@@ -784,7 +652,7 @@ describe( 'Signals', () => {
 		[ 'week', 'No unusual change last week.' ],
 		[ 'month', 'No unusual change last month.' ],
 	] )( 'names a quiet %s by its bucket', ( bucket, words ) => {
-		render( <Signals answer={ { ...judged, bucket, signals: [] } } /> );
+		render( <Pulse answer={ { ...judged, bucket, signals: [] } } /> );
 		expect( screen.getByText( words ) ).toBeInTheDocument();
 	} );
 
@@ -808,7 +676,7 @@ describe( 'Signals', () => {
 		'reads a %s answer too new to judge against its %d buckets, never as steady',
 		( bucket, count, words ) => {
 			render(
-				<Signals
+				<Pulse
 					answer={ {
 						...tooNew,
 						bucket,
@@ -826,7 +694,7 @@ describe( 'Signals', () => {
 
 	it( 'draws a signal’s own series with its usual range, not the totals', () => {
 		const { container } = render(
-			<Signals answer={ { ...judged, signals: [ spike ] } } />
+			<Pulse answer={ { ...judged, signals: [ spike ] } } />
 		);
 		expect( screen.getByRole( 'img' ) ).toHaveAccessibleName(
 			/oldest first: 1, 7; the latest, from 2026-10-12, counts 7/
@@ -844,7 +712,7 @@ describe( 'Signals', () => {
 			usual: { mean: 6.25, low: 3.5, high: 9 },
 		};
 		const { container } = render(
-			<Signals answer={ { ...judged, signals: [ drop ] } } />
+			<Pulse answer={ { ...judged, signals: [ drop ] } } />
 		);
 		expect( screen.getByRole( 'img' ) ).toHaveAccessibleName(
 			/oldest first: 1, 7;/
@@ -866,7 +734,7 @@ describe( 'Signals', () => {
 			],
 		};
 		const { rerender } = render(
-			<Signals answer={ { ...judged, signals: [ spike, second ] } } />
+			<Pulse answer={ { ...judged, signals: [ spike, second ] } } />
 		);
 		expect( screen.getByRole( 'img' ) ).toHaveAccessibleName(
 			'The line draws Grumble. Items in each of the last 2 periods, oldest first: 1, 7; the latest, from 2026-10-12, counts 7'
@@ -875,7 +743,7 @@ describe( 'Signals', () => {
 			screen.getByText( 'Grumble: 7 last week, usually about 2.' )
 		).toBeInTheDocument();
 		expect( screen.queryByText( /^Praise:/ ) ).toBeNull();
-		rerender( <Signals answer={ { ...judged, signals: [ second ] } } /> );
+		rerender( <Pulse answer={ { ...judged, signals: [ second ] } } /> );
 		expect( screen.getByRole( 'img' ) ).toHaveAccessibleName(
 			'Items in each of the last 2 periods, oldest first: 0, 4; the latest, from 2026-10-12, counts 4'
 		);
@@ -883,7 +751,7 @@ describe( 'Signals', () => {
 
 	it( 'breaks the line at a bucket the read never reached', () => {
 		const { container } = render(
-			<Signals
+			<Pulse
 				answer={ {
 					...tooNew,
 					signals: [],
@@ -905,7 +773,7 @@ describe( 'Signals', () => {
 
 	it( 'reads a latest bucket the read never reached as not read, never as 0', () => {
 		render(
-			<Signals
+			<Pulse
 				answer={ {
 					...tooNew,
 					signals: [],
@@ -924,7 +792,7 @@ describe( 'Signals', () => {
 	} );
 
 	it( 'says the signal in words on its pulse line, its own value so far apart', () => {
-		render( <Signals answer={ { ...judged, signals: [ spike ] } } /> );
+		render( <Pulse answer={ { ...judged, signals: [ spike ] } } /> );
 		const line = screen
 			.getByText( 'Grumble: 7 last week, usually about 2.' )
 			.closest( 'p' );
@@ -945,7 +813,7 @@ describe( 'Signals', () => {
 			trend: [ point ],
 		} );
 		const { container, rerender } = render(
-			<Signals
+			<Pulse
 				answer={ one( {
 					bucket: '2026-10-19',
 					count: 7,
@@ -957,7 +825,7 @@ describe( 'Signals', () => {
 			'Items in the last period, from 2026-10-19: 7'
 		);
 		rerender(
-			<Signals
+			<Pulse
 				answer={ one( {
 					bucket: '2026-10-19',
 					count: 0,
@@ -966,9 +834,7 @@ describe( 'Signals', () => {
 			/>
 		);
 		expect( container.querySelector( 'svg' ) ).toBeNull();
-		rerender(
-			<Signals answer={ { ...tooNew, signals: [], trend: [] } } />
-		);
+		rerender( <Pulse answer={ { ...tooNew, signals: [], trend: [] } } /> );
 		expect( container.querySelector( 'svg' ) ).toBeNull();
 		expect( screen.getByText( /Too little history/ ) ).toBeInTheDocument();
 	} );

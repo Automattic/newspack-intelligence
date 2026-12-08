@@ -24,6 +24,7 @@ import SaveToCollection from './components/SaveToCollection';
 import { CanManage } from './components/Answer';
 import HealthStrip from './components/HealthStrip';
 import { useLastLook } from './hooks/useLastLook';
+import { oneOf } from '@newspack-nodes/runtime/guards';
 import { PageReads, usePageReads } from './hooks/usePageRead';
 import UndoSnackbar from './components/UndoSnackbar';
 import { editTarget, leaveEdit } from '@newspack-nodes/shared/composition/page';
@@ -31,11 +32,13 @@ import { layoutContext, PAGES } from './layout/editMode';
 import { Confirm } from '@newspack-nodes/shared/components/Modal';
 import './styles/intelligence.scss';
 import type { ReactElement } from 'react';
-import type { View } from '@wordpress/dataviews';
+import type { SearchView } from './views/searchView';
 import type { HeldAsk } from './components/AskBox';
 import type { Citation } from './components/ItemRow';
 import type { IntelData, Vocabulary } from './components/words';
 import type { WatchDraft } from './views/Watches';
+import type { WatchTarget } from './hooks/usePageRead';
+import type { CompositionAnswer } from '@newspack-nodes/shared/composition/useComposition';
 
 /** The edit slot, which hands every prop past `context` to the editor. */
 const EditSlot = CompositionEditSlot;
@@ -48,8 +51,18 @@ const EditSlot = CompositionEditSlot;
  */
 const linkedWatch = (): string | null => getQueryParam( 'watch' ) || null;
 
+/** A view's tab id. */
+type ViewId =
+	| 'briefing'
+	| 'search'
+	| 'lenses'
+	| 'graph'
+	| 'review'
+	| 'collections'
+	| 'watches';
+
 /** Every view the bar offers, by its tab id, in order. */
-const VIEWS = [
+const VIEWS: ViewId[] = [
 	'briefing',
 	'search',
 	'lenses',
@@ -59,13 +72,33 @@ const VIEWS = [
 	'watches',
 ];
 
+/** Whether a value is one of VIEWS. */
+const isView = oneOf( ...VIEWS );
+
+/** A view the page leaves an unsaved layout edit for, and whether by Back. */
+type Leaving = { view: ViewId; popped: boolean };
+
+/** What focus returns to as a profile closes, null for none. */
+type Opener = HTMLElement | SVGElement | null;
+
+/**
+ * An element focus can return to, or null.
+ *
+ * @param element The element focused.
+ * @return It, when it takes focus.
+ */
+const focusable = ( element: Element | null ): Opener =>
+	element instanceof HTMLElement || element instanceof SVGElement
+		? element
+		: null;
+
 /**
  * The view a bar without `?view=` opens: Watches for a linked watch, else
  * the Briefing.
  *
  * @return The view's tab id.
  */
-const defaultView = (): string => ( linkedWatch() ? 'watches' : 'briefing' );
+const defaultView = (): ViewId => ( linkedWatch() ? 'watches' : 'briefing' );
 
 /**
  * The Intelligence page: Briefing, the view it opens on, then Search,
@@ -143,13 +176,16 @@ export default function IntelligencePage( {
 	const [ dirty, setDirty ] = useState( false );
 	const [ layouts, setLayouts ] = useState( compositions );
 	const [ laidOut, setLaidOut ] = useState< {
-		id: number | null;
+		id: string;
 		message: string;
 	} | null >( null );
-	const [ profile, setProfile ] = useState( () =>
+	const [ profile, setProfile ] = useState< {
+		key: string;
+		opener: Opener;
+	} | null >( () =>
 		editing?.entity_key ? { key: editing.entity_key, opener: null } : null
 	);
-	const refocus = useRef< HTMLElement | SVGElement | null >( null );
+	const refocus = useRef< Opener >( null );
 	const root = useRef< HTMLDivElement >( null );
 	useLayoutEffect( () => {
 		if ( ! profile && refocus.current?.isConnected ) {
@@ -158,7 +194,7 @@ export default function IntelligencePage( {
 		refocus.current = null;
 	}, [ profile ] );
 	const [ saving, setSaving ] = useState< Citation | null >( null );
-	const [ search, setSearch ] = useState< View >( newView );
+	const [ search, setSearch ] = useState< SearchView >( newView );
 	const [ lens, setLens ] = useState( () =>
 		editing?.lens_key
 			? { ...CLOSED_LENS, key: editing.lens_key }
@@ -171,14 +207,13 @@ export default function IntelligencePage( {
 	const [ watchDraft, setWatchDraft ] = useState< WatchDraft | null >( null );
 	const [ asked, setAsked ] = useState< HeldAsk | null >( null );
 	const lastLook = useLastLook( userId );
-	const [ restored, setView ] = useQueryParamState(
+	const [ view, setView ] = useQueryParamState(
 		'view',
-		( raw ) => ( VIEWS.includes( raw ) ? raw : defaultView() ),
-		( id ) => ( defaultView() === id ? null : ( id as string ) ),
+		isView,
+		( raw ) => ( isView( raw ) ? raw : defaultView() ),
+		( id ) => ( defaultView() !== id ? id : null ),
 		{ push: true }
 	);
-	// Restore answers one of VIEWS, else the default view.
-	const view = restored as string;
 	const reads = usePageReads( { review: canTune && 'review' !== view } );
 	const matches = canTune ? reads.review.answer?.total : undefined;
 	const watched = reads.watches.answer;
@@ -187,7 +222,7 @@ export default function IntelligencePage( {
 		0
 	);
 
-	const labels = {
+	const labels: Record< ViewId, string > = {
 		briefing: __( 'Briefing', 'newspack-intelligence' ),
 		search: __( 'Search', 'newspack-intelligence' ),
 		lenses: __( 'Team views', 'newspack-intelligence' ),
@@ -211,21 +246,19 @@ export default function IntelligencePage( {
 	};
 	const tabs = VIEWS.map( ( id ) => ( { id, label: labels[ id ] } ) );
 	const [ editView ] = useState( view );
-	const [ leaving, setLeaving ] = useState< {
-		view: string;
-		popped: boolean;
-	} | null >( null );
+	const [ leaving, setLeaving ] = useState< Leaving | null >( null );
 	// The view the page last went to itself; any other is a Back or Forward.
 	const went = useRef( view );
 	const panelProps = useTabPanelProps( 'intelligence', view, true );
-	const viewName =
-		{
-			review: __( 'Review', 'newspack-intelligence' ),
-			watches: __( 'Watches', 'newspack-intelligence' ),
-		}[ view ] ?? labels[ view ];
+	const names: Record< ViewId, string > = {
+		...labels,
+		review: __( 'Review', 'newspack-intelligence' ),
+		watches: __( 'Watches', 'newspack-intelligence' ),
+	};
+	const viewName = names[ view ];
 
 	// A profile replaces the panel of the view that opened it.
-	const show = ( id ) => {
+	const show = ( id: ViewId ) => {
 		went.current = id;
 		setProfile( null );
 		setView( id );
@@ -234,7 +267,7 @@ export default function IntelligencePage( {
 		setEditing( null );
 		leaveEdit( PAGES );
 	}, [] );
-	const go = ( id ) => {
+	const go = ( id: ViewId ) => {
 		if ( editing && dirty ) {
 			setLeaving( { view: id, popped: false } );
 			return;
@@ -258,10 +291,9 @@ export default function IntelligencePage( {
 		went.current = view;
 		setProfile( null );
 	}, [ view, editing, dirty, endEdit ] );
-	const relaid = ( answer ) =>
+	const relaid = ( answer: CompositionAnswer ) =>
 		setLayouts( ( was ) => ( { ...was, [ answer.context ]: answer } ) );
-	const discard = () => {
-		const { view: to, popped } = leaving;
+	const discard = ( { view: to, popped }: Leaving ) => {
 		setLeaving( null );
 		endEdit();
 		if ( popped ) {
@@ -271,36 +303,38 @@ export default function IntelligencePage( {
 			show( to );
 		}
 	};
-	const keepEditing = () => {
-		const { popped } = leaving;
+	const keepEditing = ( { popped }: Leaving ) => {
 		setLeaving( null );
 		if ( popped ) {
 			went.current = editView;
 			setView( editView );
 		}
 	};
-	const openEntity = ( key ) =>
+	const openEntity = ( key: string ) => {
+		if ( ! root.current ) {
+			throw new Error( 'IntelligencePage: page root missing' );
+		}
+		const focused = focusable( root.current.ownerDocument.activeElement );
 		setProfile( ( open ) => ( {
 			key,
-			opener: open
-				? open.opener
-				: root.current.ownerDocument.activeElement,
+			opener: open ? open.opener : focused,
 		} ) );
-	const closeProfile = () => {
-		refocus.current = profile.opener;
+	};
+	const closeProfile = ( opener: Opener ) => {
+		refocus.current = opener;
 		setProfile( null );
 	};
 	const onSave = canTune ? setSaving : undefined;
-	const openWatchForm = ( target, name ) => {
+	const openWatchForm = ( target: WatchTarget, name: string ) => {
 		setWatchDraft( newWatch( target, name ) );
 		go( 'watches' );
 	};
 
-	const openLens = ( key ) => {
+	const openLens = ( key: string | null ) => {
 		setLens( { ...CLOSED_LENS, key } );
 		go( 'lenses' );
 	};
-	const openWatch = ( key ) => {
+	const openWatch = ( key: string ) => {
 		setWatch( { ...CLOSED_WATCH, key } );
 		go( 'watches' );
 	};
@@ -314,18 +348,21 @@ export default function IntelligencePage( {
 			onDone={ ( answer, verb ) => {
 				if ( answer ) {
 					relaid( answer );
-				}
-				if ( 'save' === verb ) {
-					setLaidOut( {
-						id: answer.saved_ts,
-						message: __( 'Layout saved.', 'newspack-intelligence' ),
-					} );
+					if ( 'save' === verb ) {
+						setLaidOut( {
+							id: String( answer.saved_ts ),
+							message: __(
+								'Layout saved.',
+								'newspack-intelligence'
+							),
+						} );
+					}
 				}
 				endEdit();
 			} }
 		/>
 	);
-	const searchFor = ( filters ) => {
+	const searchFor = ( filters: Record< string, string > ) => {
 		setSearch( { ...namedView( filters ), type: search.type } );
 		go( 'search' );
 	};
@@ -377,7 +414,10 @@ export default function IntelligencePage( {
 											}
 											back={ {
 												label: viewName,
-												onBack: closeProfile,
+												onBack: () =>
+													closeProfile(
+														profile.opener
+													),
 											} }
 											onWatch={ openWatchForm }
 											actions={ actions }
@@ -497,8 +537,8 @@ export default function IntelligencePage( {
 											'Keep editing',
 											'newspack-intelligence'
 										) }
-										onYes={ discard }
-										onNo={ keepEditing }
+										onYes={ () => discard( leaving ) }
+										onNo={ () => keepEditing( leaving ) }
 									/>
 								) }
 								{ saving && (

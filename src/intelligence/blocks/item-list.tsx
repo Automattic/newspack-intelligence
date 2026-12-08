@@ -14,27 +14,35 @@ import {
 	SelectControl,
 	TextControl,
 } from '@wordpress/components';
-import { useId, useState } from '@wordpress/element';
+import { useCallback, useId, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { AnswerBody } from '../components/Answer';
-import GroupPage from '../components/GroupPage';
+import GroupPage, { isGroupsAnswer } from '../components/GroupPage';
 import ItemList from '../components/ItemList';
+import { isItemsAnswer } from '../components/ItemRow';
 import Section from '@newspack-nodes/shared/components/Section';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { words } from '../components/words';
 import { commandArgs, useIntelRead } from '../hooks/useIntelCommand';
 import { useIntelActions, useIntelPage } from '../layout/PageContext';
 import { useSavedLens } from './lens';
+import {
+	arrayOf,
+	isNumber,
+	isString,
+	oneOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
 import type { View as DataView } from '@wordpress/dataviews';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
 import type { GroupsAnswer } from '../components/GroupPage';
 import type { ItemsAnswer } from '../components/ItemRow';
 import type { LensList, WordMap } from '../components/words';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { Lens } from '../hooks/usePageRead';
 import type { IntelPage } from '../layout/PageContext';
 
@@ -173,14 +181,20 @@ function Read( {
 	const [ page, setPage ] = useState( 1 );
 	const { group, layout, limit, empty } = attributes;
 	const offset = ( page - 1 ) * limit;
+	const isListed = useCallback(
+		( value: unknown ): value is ItemsAnswer | GroupsAnswer =>
+			group ? isGroupsAnswer( value ) : isItemsAnswer( value ),
+		[ group ]
+	);
 	const read = useIntelRead(
 		`item-list:${ useId() }`,
 		'search',
 		commandArgs( {
 			...options,
 			...( 0 < offset ? { offset } : {} ),
-		} )
-	) as AnswerRead< ItemsAnswer | GroupsAnswer >;
+		} ),
+		isListed
+	);
 	return (
 		<AnswerBody
 			read={ read }
@@ -198,9 +212,9 @@ function Read( {
 						totalPages: Math.ceil( answer.total / limit ),
 					},
 				};
-				return group ? (
+				return 'groups' in answer ? (
 					<GroupPage
-						answer={ answer as GroupsAnswer }
+						answer={ answer }
 						view={ { type: 'list', page, perPage: limit } }
 						{ ...paged }
 						onOpenEntity={ onOpenEntity }
@@ -209,7 +223,7 @@ function Read( {
 					/>
 				) : (
 					<ItemList
-						items={ ( answer as ItemsAnswer ).items }
+						items={ answer.items }
 						view={ { type: layout, page, perPage: limit } }
 						layout={ layout }
 						{ ...paged }
@@ -225,8 +239,7 @@ function Read( {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes: given }: ViewProps ): ReactElement {
-	const attributes = given as ItemListAttributes;
+function View( { attributes }: ViewProps< ItemListAttributes > ): ReactElement {
 	const page = useIntelPage();
 	const lens = useSavedLens( lensOf( attributes, page ) );
 	const options =
@@ -306,10 +319,9 @@ function Picker( {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as ItemListAttributes;
+}: ControlsProps< Partial< ItemListAttributes > > ): ReactElement {
 	const shared = {
 		__next40pxDefaultSize: true,
 		__nextHasNoMarginBottom: true,
@@ -321,25 +333,25 @@ function Controls( {
 			<TextControl
 				{ ...shared }
 				label={ __( 'Heading', 'newspack-intelligence' ) }
-				value={ attributes.heading }
+				value={ attributes.heading ?? '' }
 				onChange={ set( 'heading' ) }
 			/>
 			<Picker
 				label={ __( 'Kinds of news', 'newspack-intelligence' ) }
 				map="kindWords"
-				value={ attributes.kinds }
+				value={ attributes.kinds ?? [] }
 				onChange={ set( 'kinds' ) }
 			/>
 			<Picker
 				label={ __( 'About', 'newspack-intelligence' ) }
 				map="roleWords"
-				value={ attributes.roles }
+				value={ attributes.roles ?? [] }
 				onChange={ set( 'roles' ) }
 			/>
 			<Picker
 				label={ __( 'Sources', 'newspack-intelligence' ) }
 				map="sourceWords"
-				value={ attributes.sources }
+				value={ attributes.sources ?? [] }
 				onChange={ set( 'sources' ) }
 			/>
 			<Picker
@@ -348,7 +360,7 @@ function Controls( {
 					'newspack-intelligence'
 				) }
 				map="tierWords"
-				value={ attributes.tiers }
+				value={ attributes.tiers ?? [] }
 				onChange={ set( 'tiers' ) }
 			/>
 			<SelectControl
@@ -420,11 +432,28 @@ function Controls( {
 			<TextControl
 				{ ...shared }
 				label={ __( 'When empty, say', 'newspack-intelligence' ) }
-				value={ attributes.empty }
+				value={ attributes.empty ?? '' }
 				onChange={ set( 'empty' ) }
 			/>
 		</>
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< ItemListAttributes >( {
+		heading: isString,
+		kinds: arrayOf( isString ),
+		topics: arrayOf( isString ),
+		roles: arrayOf( isString ),
+		sources: arrayOf( isString ),
+		lens: isString,
+		group: oneOf( '', 'theme' ),
+		sort: oneOf( 'importance', 'time' ),
+		layout: oneOf( 'list', 'activity', 'table' ),
+		limit: isNumber,
+		tiers: arrayOf( isString ),
+		empty: isString,
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< ItemListAttributes >;

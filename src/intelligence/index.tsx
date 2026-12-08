@@ -1,6 +1,6 @@
 import { createRoot } from '@wordpress/element';
 import IntelligencePage from './IntelligencePage';
-import type { IntelWindow } from './components/words';
+import { pageData } from './components/words';
 
 const MOUNT_ID = 'newspack-intelligence-app';
 
@@ -17,7 +17,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		vocabulary,
 		compositions,
 		askDefaults,
-	} = ( window as IntelWindow ).NewspackNodesData;
+	} = pageData();
 	createRoot( el ).render(
 		<IntelligencePage
 			canTune={ '1' === canTune }

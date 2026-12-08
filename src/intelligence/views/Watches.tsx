@@ -29,8 +29,16 @@ import { AnswerBody, CanManage } from '../components/Answer';
 import Unread from '@newspack-nodes/shared/components/Unread';
 import EntityPicker from '../components/EntityPicker';
 import PickerEscape from '@newspack-nodes/shared/components/PickerEscape';
-import ItemList from '../components/ItemList';
-import ItemRow from '../components/ItemRow';
+import ItemRow, { ItemRows, isItem } from '../components/ItemRow';
+import {
+	arrayOf,
+	both,
+	isBoolean,
+	isNumber,
+	isString,
+	oneOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import ListKeys, { LEAVES } from '../components/ListKeys';
 import Refusal from '../components/Refusal';
 import Section, {
@@ -42,14 +50,14 @@ import { argsOf, isSend, itemKey } from '../components/format';
 import type { MutableRefObject, ReactElement } from 'react';
 import type { View } from '@wordpress/dataviews';
 import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
-import type { Item, ItemsAnswer, SaveItem } from '../components/ItemRow';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type {
-	FoldersAnswer,
-	LensesAnswer,
-	Watch,
-	WatchTarget,
-} from '../hooks/usePageRead';
+	Item,
+	ItemRowProps,
+	ItemsAnswer,
+	SaveItem,
+} from '../components/ItemRow';
+import type { AnswerRead } from '../hooks/useIntelCommand';
+import type { Watch, WatchTarget } from '../hooks/usePageRead';
 
 /** The watch opened, null for none, and the page of its matches shown. */
 type OpenedWatch = { key: string | null; page: number };
@@ -61,10 +69,17 @@ export const CLOSED_WATCH: OpenedWatch = { key: null, page: 1 };
 const MATCH_PAGE = 50;
 
 /** The three things a watch may follow, in the order the form offers them. */
-const KINDS = [ 'lens', 'entity', 'collection' ];
+const KINDS: Array< WatchTarget[ 'kind' ] > = [
+	'lens',
+	'entity',
+	'collection',
+];
+
+/** Whether a radio's value is one of `KINDS`. */
+const isKind = oneOf( ...KINDS );
 
 /** The three ways a watch delivers its matches, in the order rows name them. */
-const DELIVERIES = [ 'inbox', 'digest', 'instant' ];
+const DELIVERIES: Array< keyof Deliveries > = [ 'inbox', 'digest', 'instant' ];
 
 /** Each match row's focusable element inside the list layout. */
 const MATCH_ROWS = '.dataviews-view-list__item';
@@ -101,12 +116,29 @@ type Match = Item & { matched_ts: number };
  * A watch's unseen matches as `watch_matches` answers them
  * (`Graph_Watches::matches()`), each item as `search` answers it.
  */
-type MatchesAnswer = ItemsAnswer & { items: Match[] };
+type MatchesAnswer = Omit< ItemsAnswer, 'items' > & { items: Match[] };
+
+/** Whether `save_watch` answered the event its save wrote. */
+const isSaved = shaped< { event_id: string } >( { event_id: isString } );
+
+const isMatchesAnswer = shaped< MatchesAnswer >( {
+	items: arrayOf(
+		both(
+			isItem,
+			shaped< { matched_ts: number } >( { matched_ts: isNumber } )
+		)
+	),
+	total: isNumber,
+	available: isBoolean,
+} );
 
 type Deliveries = Pick< Watch, 'inbox' | 'digest' | 'instant' >;
 
 /** A listed watch, or one held while it saves, its new count unknown. */
 type ShownWatch = Omit< Watch, 'unseen' > & { unseen: number | null };
+
+/** What a column of the watches table draws a watch from. */
+type WatchCell = { item: ShownWatch };
 
 /**
  * What each target kind is called: as a watch follows it, and as the field
@@ -198,17 +230,36 @@ function watchDraft( watch: Omit< Watch, 'unseen' > ): WatchDraft {
 		key: watch.watch_key,
 		name: watch.name,
 		kind: watch.target.kind,
-		...( Object.fromEntries(
-			KINDS.map( ( kind ) => [
-				kind,
-				kind === watch.target.kind ? watch.target.key : '',
-			] )
-		) as Pick< WatchDraft, 'lens' | 'entity' | 'collection' > ),
-		...( Object.fromEntries(
-			DELIVERIES.map( ( one ) => [ one, watch[ one ] ] )
-		) as Deliveries ),
+		lens: targetKey( watch.target, 'lens' ),
+		entity: targetKey( watch.target, 'entity' ),
+		collection: targetKey( watch.target, 'collection' ),
+		...deliveriesOf( watch ),
 	};
 }
+
+/**
+ * @param target A watch's target.
+ * @param kind   A target kind.
+ * @return The target's key when it is of that kind, else ''.
+ */
+const targetKey = (
+	target: WatchTarget,
+	kind: WatchTarget[ 'kind' ]
+): string => ( kind === target.kind ? target.key : '' );
+
+/**
+ * @param watch A watch or a draft.
+ * @return Its deliveries alone.
+ */
+const deliveriesOf = ( {
+	inbox,
+	digest,
+	instant,
+}: Deliveries ): Deliveries => ( {
+	inbox,
+	digest,
+	instant,
+} );
 
 /**
  * The draft of a watch not yet saved, following `target`, delivering to the
@@ -240,9 +291,7 @@ const draftWatch = ( draft: WatchDraft ): ShownWatch => ( {
 	watch_key: draft.key,
 	name: draft.name,
 	target: { kind: draft.kind, key: draft[ draft.kind ] },
-	...( Object.fromEntries(
-		DELIVERIES.map( ( one ) => [ one, draft[ one ] ] )
-	) as Deliveries ),
+	...deliveriesOf( draft ),
 	unseen: null,
 } );
 
@@ -257,12 +306,9 @@ const watchArgs = ( draft: WatchDraft ): Record< string, string > => ( {
 	key: draft.key,
 	name: draft.name,
 	[ draft.kind ]: draft[ draft.kind ],
-	...Object.fromEntries(
-		[ 'digest', 'instant', 'inbox' ].map( ( one ) => [
-			one,
-			String( draft[ one ] ),
-		] )
-	),
+	digest: String( draft.digest ),
+	instant: String( draft.instant ),
+	inbox: String( draft.inbox ),
 } );
 
 /**
@@ -339,8 +385,9 @@ export default function Watches( {
 	const watchForm = useRef< DialogHandle >( null );
 	const save = useIntelWrite( 'save_watch', {
 		dirties: WATCH_READS,
-		refresh: ( { event_id: event }, tokens ) => {
-			setSaved( event );
+		guard: isSaved,
+		refresh: ( answer, tokens ) => {
+			setSaved( answer.event_id );
 			if ( isSend( tokens, sent ) ) {
 				watchForm.current?.close();
 			}
@@ -499,17 +546,18 @@ function WatchList( {
 				{
 					id: 'watching',
 					label: __( 'Watching', 'newspack-intelligence' ),
-					render: ( { item } ) => kinds[ item.target.kind ].field,
+					render: ( { item }: WatchCell ) =>
+						kinds[ item.target.kind ].field,
 				},
 				{
 					id: 'delivery',
 					label: __( 'Delivery', 'newspack-intelligence' ),
-					render: ( { item } ) => deliveryText( item ),
+					render: ( { item }: WatchCell ) => deliveryText( item ),
 				},
 				{
 					id: 'new',
 					label: __( 'New', 'newspack-intelligence' ),
-					render: ( { item } ) => (
+					render: ( { item }: WatchCell ) => (
 						<span className="newspack-intelligence__count">
 							{ newText( item ) }
 						</span>
@@ -669,8 +717,9 @@ function Opened( {
 			key,
 			limit: MATCH_PAGE,
 			...( 0 < offset ? { offset } : {} ),
-		} )
-	) as AnswerRead< MatchesAnswer >;
+		} ),
+		isMatchesAnswer
+	);
 	const matches = useHeld( read, 'items', itemKey );
 	const markSeen = useIntelWrite( 'mark_seen', {
 		dirties: WATCH_READS,
@@ -804,31 +853,35 @@ function Opened( {
 						onUndo={ deferred.undo }
 						heading={ () => heading.current }
 					>
-						<ItemList
-							items={ shown }
-							deferred={ deferred }
-							view={ {
-								type: 'list',
-								page,
-								perPage: MATCH_PAGE,
-							} }
-							onChangeView={ ( next ) => onPage( next.page ) }
-							empty={ __(
-								'Nothing new. Items appear here as they arrive.',
-								'newspack-intelligence'
-							) }
-							paginationInfo={ {
-								totalItems: total,
-								totalPages: Math.ceil( total / MATCH_PAGE ),
-							} }
-							render={ MatchRow }
-							rowProps={ {
-								onSeen: ( item ) => mark( [ item ] ),
-								onOpenEntity,
-								onSave,
-								canTune,
-							} }
-						/>
+						<ItemRows items={ shown } deferred={ deferred }>
+							<DataViewsList
+								items={ shown }
+								getItemId={ itemKey }
+								view={ {
+									type: 'list',
+									page,
+									perPage: MATCH_PAGE,
+								} }
+								onChangeView={ ( next ) =>
+									onPage( next.page ?? 1 )
+								}
+								empty={ __(
+									'Nothing new. Items appear here as they arrive.',
+									'newspack-intelligence'
+								) }
+								paginationInfo={ {
+									totalItems: total,
+									totalPages: Math.ceil( total / MATCH_PAGE ),
+								} }
+								render={ MatchRow }
+								rowProps={ {
+									onSeen: ( item: Match ) => mark( [ item ] ),
+									onOpenEntity,
+									onSave,
+									canTune,
+								} }
+							/>
+						</ItemRows>
 					</ListKeys>
 				) }
 			</AnswerBody>
@@ -849,17 +902,11 @@ function MatchRow( {
 	onOpenEntity,
 	onSave,
 	canTune,
-}: {
+}: ItemRowProps & {
 	/** The match. */
 	item: Match;
 	/** Marks it seen. */
 	onSeen: ( item: Match ) => void;
-	/** Opens an entity. */
-	onOpenEntity: ( key: string ) => void;
-	/** Saves it; absent for a reader. */
-	onSave?: SaveItem;
-	/** Whether the reader holds tune. */
-	canTune?: boolean;
 } ): ReactElement {
 	return (
 		<ItemRow
@@ -913,11 +960,13 @@ function WatchForm( {
 	/** Takes the dialog's animated close. */
 	handleRef: MutableRefObject< DialogHandle | null >;
 } ): ReactElement {
-	const close = () => handleRef.current.close();
+	const close = () => handleRef.current?.close();
 	const kinds = kindWords();
 	const deliveries = deliveryWords();
-	const set = ( name ) => ( value ) =>
-		onDraft( { ...draft, [ name ]: value } );
+	const set =
+		< F extends keyof WatchDraft >( name: F ) =>
+		( value: WatchDraft[ F ] ) =>
+			onDraft( { ...draft, [ name ]: value } );
 	const title = draft.key
 		? sprintf(
 				/* translators: %s: the watch's name. */
@@ -953,7 +1002,9 @@ function WatchForm( {
 						label: kinds[ kind ].watched,
 						value: kind,
 					} ) ) }
-					onChange={ set( 'kind' ) }
+					onChange={ ( value ) =>
+						isKind( value ) && set( 'kind' )( value )
+					}
 				/>
 				{ 'entity' === draft.kind ? (
 					<EntityPicker
@@ -1032,15 +1083,15 @@ function TargetField( {
 } ): ReactElement {
 	const operator = useContext( CanManage );
 	const lens = 'lens' === kind;
-	const listed = usePageRead( lens ? 'lenses' : 'folders' );
-	const lenses = ( lens ? listed.answer : null ) as LensesAnswer | null;
-	const folders = ( lens ? null : listed.answer ) as FoldersAnswer | null;
+	const lenses = usePageRead( 'lenses' );
+	const folders = usePageRead( 'folders' );
+	const listed = lens ? lenses : folders;
 	const offered = lens
-		? ( lenses?.lenses ?? [] ).map( ( one ) => ( {
+		? ( lenses.answer?.lenses ?? [] ).map( ( one ) => ( {
 				value: one.lens_key,
 				label: one.name,
 		  } ) )
-		: ( folders?.collections ?? [] ).map( ( one ) => ( {
+		: ( folders.answer?.collections ?? [] ).map( ( one ) => ( {
 				value: one.collection_key,
 				label: one.name,
 		  } ) );
@@ -1112,14 +1163,14 @@ function StopDialog( {
 				<button
 					type="button"
 					className="button"
-					onClick={ () => handle.current.close() }
+					onClick={ () => handle.current?.close() }
 				>
 					{ __( 'Cancel', 'newspack-intelligence' ) }
 				</button>
 				<button
 					type="button"
 					className={ primaryButtonClass( false, 'is-danger' ) }
-					onClick={ () => handle.current.closeWith( onStop ) }
+					onClick={ () => handle.current?.closeWith( onStop ) }
 				>
 					{ __( 'Stop watching', 'newspack-intelligence' ) }
 				</button>

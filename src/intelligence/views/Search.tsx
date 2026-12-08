@@ -10,6 +10,7 @@ import Unread from '@newspack-nodes/shared/components/Unread';
 import AskBox from '../components/AskBox';
 import EntityPicker from '../components/EntityPicker';
 import ItemList from '../components/ItemList';
+import type { ItemField } from '../components/ItemList';
 import Section, {
 	SectionHeader,
 } from '@newspack-nodes/shared/components/Section';
@@ -19,26 +20,41 @@ import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { daysSince, lensDraft, listOf } from '../components/lensDraft';
 import { pageFormat } from '../components/format';
 import { word, words } from '../components/words';
-import { namedView, viewToArgs } from './searchView';
+import { namedView, searchViewOf, viewToArgs } from './searchView';
+import { isItem } from '../components/ItemRow';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	oneOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
-import type { Field, Filter, View } from '@wordpress/dataviews';
+import type { Filter } from '@wordpress/dataviews';
 import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
 import type { HeldAsk } from '../components/AskBox';
-import type { Item, ItemsAnswer, SaveItem } from '../components/ItemRow';
+import type { ItemsAnswer, SaveItem } from '../components/ItemRow';
 import type {
 	IntelData,
 	LensList,
 	Vocabulary,
 	WordMap,
 } from '../components/words';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 import type { Lens } from '../hooks/usePageRead';
+import type { SearchView } from './searchView';
 
 /**
  * What `search` answers ungrouped (`Graph_Query::search()`): a page of
  * items, every match's count, and the order it read them in.
  */
 type SearchAnswer = ItemsAnswer & { sort: 'importance' | 'time' };
+
+const isSearchAnswer = shaped< SearchAnswer >( {
+	items: arrayOf( isItem ),
+	total: isNumber,
+	available: isBoolean,
+	sort: oneOf( 'importance', 'time' ),
+} );
 
 /** The list filters picked from a closed list, by option, each by the map wording it. */
 const PICKED: Record< string, WordMap > = {
@@ -87,7 +103,7 @@ const shownList = ( option: string, text: string ): string =>
  * @param field The filter's field.
  * @return The value.
  */
-const filterValue = ( view: View, field: string ) =>
+const filterValue = ( view: SearchView, field: string ) =>
 	view.filters.find( ( one ) => one.field === field )?.value;
 
 /**
@@ -102,7 +118,9 @@ const narrows = ( {
 	/** Its value. */
 	value?: unknown;
 } ): boolean =>
-	undefined !== value && '' !== value && 0 !== [].concat( value ).length;
+	undefined !== value &&
+	'' !== value &&
+	! ( Array.isArray( value ) && 0 === value.length );
 
 /**
  * The view on its first page with `field`'s filter an `is` of `value`, or
@@ -113,7 +131,11 @@ const narrows = ( {
  * @param value The value.
  * @return The view.
  */
-const withIs = ( view: View, field: string, value: string ): View => ( {
+const withIs = (
+	view: SearchView,
+	field: string,
+	value: string
+): SearchView => ( {
 	...view,
 	page: 1,
 	filters: [
@@ -132,7 +154,7 @@ const withIs = ( view: View, field: string, value: string ): View => ( {
  * @param lenses The team views.
  * @return The fields.
  */
-function filterFields( lists: LensList[], lenses: Lens[] ): Field< Item >[] {
+function filterFields( lists: LensList[], lenses: Lens[] ): ItemField[] {
 	const labels = listLabels();
 	const elements = ( option: string, values: string[] | null ) => {
 		const shown = words( PICKED[ option ] );
@@ -153,7 +175,7 @@ function filterFields( lists: LensList[], lenses: Lens[] ): Field< Item >[] {
 				filterBy: { operators: [ 'is' ] },
 			},
 			...lists.map(
-				( { option, values } ): Field< Item > =>
+				( { option, values } ): ItemField =>
 					PICKED[ option ]
 						? {
 								id: option,
@@ -174,9 +196,9 @@ function filterFields( lists: LensList[], lenses: Lens[] ): Field< Item >[] {
 				type: 'date',
 				filterBy: { operators: [ 'between', 'afterInc', 'beforeInc' ] },
 			},
-		] satisfies Field< Item >[]
+		] satisfies ItemField[]
 	 ).map(
-		( field ): Field< Item > => ( {
+		( field ): ItemField => ( {
 			...field,
 			filterBy: {
 				...field.filterBy,
@@ -285,9 +307,9 @@ function EntityFilter( {
 	onEscape,
 }: {
 	/** The view. */
-	view: View;
+	view: SearchView;
 	/** Moves the view. */
-	onChangeView: ( view: View ) => void;
+	onChangeView: ( view: SearchView ) => void;
 	/** Takes Escape while the list is closed. */
 	onEscape: () => void;
 } ): ReactElement {
@@ -318,9 +340,9 @@ function Count( {
 	/** The `search` answer. */
 	answer: SearchAnswer;
 	/** The view. */
-	view: View;
+	view: SearchView;
 	/** Moves the view. */
-	onChangeView: ( view: View ) => void;
+	onChangeView: ( view: SearchView ) => void;
 } ): ReactElement {
 	const total = pageFormat( Intl.NumberFormat ).format( answer.total );
 	return (
@@ -421,9 +443,9 @@ export default function Search( {
 	 */
 	ask: IntelData[ 'askDefaults' ];
 	/** The DataViews view searched. */
-	view: View;
+	view: SearchView;
 	/** Replaces the view. */
-	onChangeView: ( view: View ) => void;
+	onChangeView: ( view: SearchView ) => void;
 	/** The ontology's closed lists. */
 	vocabulary: Vocabulary;
 	/** Opens an entity. */
@@ -445,8 +467,9 @@ export default function Search( {
 	const read = useIntelRead(
 		'search:items',
 		'search',
-		viewToArgs( view )
-	) as AnswerRead< SearchAnswer >;
+		viewToArgs( view ),
+		isSearchAnswer
+	);
 	const lenses = usePageRead( 'lenses' );
 	const answer = read.error ? null : read.answer;
 	const found = true === answer?.available;
@@ -454,8 +477,8 @@ export default function Search( {
 	const lens = listed?.lenses.find(
 		( one ) => one.lens_key === filterValue( view, 'lens' )
 	);
-	const editAsOwn = () => {
-		const text = lensDraft( lens, lists );
+	const editAsOwn = ( from: Lens ) => {
+		const text = lensDraft( from, lists );
 		onChangeView( {
 			...namedView( {
 				q: view.search,
@@ -520,7 +543,9 @@ export default function Search( {
 				<ItemList
 					items={ found ? answer.items : [] }
 					view={ view }
-					onChangeView={ onChangeView }
+					onChangeView={ ( next ) =>
+						onChangeView( searchViewOf( next ) )
+					}
 					layout={ [ 'list', 'table' ] }
 					isLoading={ read.loading }
 					empty={
@@ -594,9 +619,14 @@ export default function Search( {
 									{ filters }
 									<Button
 										variant="primary"
-										onClick={ () =>
-											filterSheet.current.close()
-										}
+										onClick={ () => {
+											if ( ! filterSheet.current ) {
+												throw new Error(
+													'Search: filter sheet missing'
+												);
+											}
+											filterSheet.current.close();
+										} }
 									>
 										{ sprintf(
 											/* translators: %d: how many items match. */
@@ -616,7 +646,7 @@ export default function Search( {
 									<LensRuns lens={ lens } lists={ lists } />
 									<Button
 										variant="secondary"
-										onClick={ editAsOwn }
+										onClick={ () => editAsOwn( lens ) }
 									>
 										{ __(
 											'Edit as my own search',

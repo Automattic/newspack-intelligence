@@ -8,6 +8,17 @@
 import { createContext, useContext } from '@wordpress/element';
 import { useIntelRead } from '../hooks/useIntelCommand';
 import type { AnswerRead } from '../hooks/useIntelCommand';
+import {
+	arrayOf,
+	both,
+	isBoolean,
+	isNull,
+	isNumber,
+	isString,
+	oneOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
+import { isItem } from '../components/ItemRow';
 import { useIntelPage } from '../layout/PageContext';
 import type { Item } from '../components/ItemRow';
 
@@ -34,16 +45,45 @@ export type ChangedItem = Item & { categories: string[]; otherwise: boolean };
  * and name; a category lens, named the same way; or `otherwise`, whose key
  * and name are null.
  */
-type ChangesGroup = {
+type ChangesGroup = NamedGroup | OtherwiseGroup;
+
+/** A client's or a category lens's group, named by its key and name. */
+export type NamedGroup = {
 	/** What it files by. */
-	role: 'client' | 'category' | 'otherwise';
+	role: 'client' | 'category';
 	/** The client's or the lens's key. */
-	key: string | null;
+	key: string;
 	/** Its name. */
-	name: string | null;
+	name: string;
 	/** The keys of the items filed under it. */
 	items: string[];
 };
+
+/** The group of what no client or lens took. */
+type OtherwiseGroup = {
+	/** What it files by. */
+	role: 'otherwise';
+	/** It names no key. */
+	key: null;
+	/** It names no name. */
+	name: null;
+	/** The keys of the items filed under it. */
+	items: string[];
+};
+
+const isNamedGroup = shaped< NamedGroup >( {
+	role: oneOf( 'client', 'category' ),
+	key: isString,
+	name: isString,
+	items: arrayOf( isString ),
+} );
+
+const isOtherwiseGroup = shaped< OtherwiseGroup >( {
+	role: oneOf( 'otherwise' ),
+	key: isNull,
+	name: isNull,
+	items: arrayOf( isString ),
+} );
 
 /** What `briefing changes` answers (`Intelligence_Briefing::changes()`). */
 export type ChangesAnswer = {
@@ -64,6 +104,45 @@ export type ChangesAnswer = {
 	/** False when the graph would not open. */
 	available: boolean;
 };
+
+export const isChangesAnswer = shaped< ChangesAnswer >( {
+	order: isString,
+	items: arrayOf(
+		both(
+			isItem,
+			shaped< Omit< ChangedItem, keyof Item > >( {
+				categories: arrayOf( isString ),
+				otherwise: isBoolean,
+			} )
+		)
+	),
+	groups: arrayOf(
+		( value ): value is ChangesGroup =>
+			isNamedGroup( value ) || isOtherwiseGroup( value )
+	),
+	categories: arrayOf(
+		shaped< ChangesAnswer[ 'categories' ][ number ] >( {
+			lens_key: isString,
+			name: isString,
+			count: isNumber,
+		} )
+	),
+	otherwise: isNumber,
+	total: isNumber,
+	summary: shaped< ChangesSummary >( {
+		since: isNumber,
+		items: isNumber,
+		clients: isNumber,
+		kinds: arrayOf(
+			shaped< ChangesSummary[ 'kinds' ][ number ] >( {
+				kind: isString,
+				items: isNumber,
+				clients: isNumber,
+			} )
+		),
+	} ),
+	available: isBoolean,
+} );
 
 export type ChangesReadValue = AnswerRead< ChangesAnswer >;
 
@@ -101,7 +180,8 @@ export function useChanges(
 	const own = useIntelRead(
 		scope,
 		'briefing',
-		shared ? null : changesArgs( since, lenses )
-	) as ChangesReadValue;
+		shared ? null : changesArgs( since, lenses ),
+		isChangesAnswer
+	);
 	return shared ?? own;
 }

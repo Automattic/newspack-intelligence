@@ -123,13 +123,13 @@ final class Intelligence_Briefing {
 	 */
 	private static function signaling( array $subjects, string $field, \Closure $read, ?array $notes = null ): array {
 		$rows = [];
-		foreach ( $subjects as $key => $name ) {
+		foreach ( \array_map( 'strval', \array_keys( $subjects ) ) as $key ) {
 			$signals = $read( $key );
 			$note    = $notes[ $key ] ?? null;
 			if ( [] !== $signals || null !== $note ) {
 				$rows[] = [
 					$field    => $key,
-					'name'    => $name,
+					'name'    => $subjects[ $key ],
 					'signals' => $signals,
 				] + ( null === $notes ? [] : [ 'churn_note' => $note ] );
 			}
@@ -263,7 +263,7 @@ final class Intelligence_Briefing {
 	}
 
 	/**
-	 * Each named lens's name, in the order named.
+	 * Each named lens's name, by its key.
 	 *
 	 * @param Row_Reader   $r    The reader.
 	 * @param list<string> $keys The lens keys, each saved.
@@ -271,7 +271,7 @@ final class Intelligence_Briefing {
 	 */
 	private static function names_of( Row_Reader $r, array $keys ): array {
 		$named = [] === $keys ? [] : self::named( $r->rows( 'SELECT lens_key, name FROM ' . Intel_Graph_Row_Schema::all( $r, 'lenses' ) . ' l WHERE lens_key IN ( ' . Intel_Graph_Row_Schema::marks( $keys ) . ' )', $keys ) );
-		return \array_merge( \array_fill_keys( $keys, '' ), $named );
+		return $named + \array_fill_keys( $keys, '' );
 	}
 
 	/**

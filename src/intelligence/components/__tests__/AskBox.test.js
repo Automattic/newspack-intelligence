@@ -73,6 +73,11 @@ const item = ( key, title, url ) => ( {
 	summary: `${ title }, in brief.`,
 	excerpt: '',
 	kind: 'launch',
+	relevance: 6,
+	importance: 5,
+	rank_reason: null,
+	kind_check: null,
+	copies: 0,
 	entities: [],
 } );
 
@@ -575,6 +580,20 @@ describe( 'AskBox', () => {
 		await clock.tick( 5 );
 		await clock.tick( 5 );
 		expect( wire.sent( 'ask_result' ) ).toHaveLength( polls );
+	} );
+
+	it( 'waits on an answer read that answered nothing', async () => {
+		wire.replies.ask_result = null;
+		render( <Held /> );
+
+		ask( 'Who won the Harbor prize?' );
+
+		await waitFor( () =>
+			expect( wire.sent( 'ask_result' ) ).toHaveLength( 1 )
+		);
+		await waitFor( () =>
+			expect( stages() ).toEqual( [ 'Planning the search' ] )
+		);
 	} );
 
 	it( 'says a refused answer read was not read, its words kept from a reader', async () => {

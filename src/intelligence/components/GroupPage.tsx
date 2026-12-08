@@ -1,14 +1,22 @@
 import { useMemo, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Core } from '@newspack-nodes/runtime';
 import DataViewsList from '@newspack-nodes/shared/components/DataViewsList';
 import { EntityChip } from './Cite';
-import ItemRow, { ItemRows } from './ItemRow';
+import ItemRow, { ItemRows, isItem, isNamedEntity } from './ItemRow';
+import { Core } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { dayLabel, itemsPhrase, utcDay } from './format';
 import { word } from './words';
 import type { ReactElement } from 'react';
 import type { View } from '@wordpress/dataviews';
-import type { Item, NamedEntity } from './ItemRow';
+import type { Item, NamedEntity, SaveItem } from './ItemRow';
 
 /**
  * A theme group as `search --group=theme` answers it
@@ -35,12 +43,27 @@ export type GroupsAnswer = {
 	available: boolean;
 };
 
+export const isGroupsAnswer = shaped< GroupsAnswer >( {
+	groups: arrayOf(
+		shaped< ThemeGroup >( {
+			theme: isString,
+			kind: nullable( isString ),
+			count: isNumber,
+			clients: arrayOf( isNamedEntity ),
+			newest_ts: isNumber,
+			items: arrayOf( isItem ),
+		} )
+	),
+	total: isNumber,
+	available: isBoolean,
+} );
+
 /** What every group row takes beside its group. */
 type GroupRowProps = {
 	/** Opens an entity. */
 	onOpenEntity: ( key: string ) => void;
 	/** Saves an item; absent for a reader. */
-	onSave?: ( item: Item ) => void;
+	onSave?: SaveItem;
 	/** Whether the reader holds tune, which offers each item's exclusion. */
 	canTune?: boolean;
 };

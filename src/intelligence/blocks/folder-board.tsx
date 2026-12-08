@@ -9,8 +9,10 @@ import { __ } from '@wordpress/i18n';
 import FolderBoard, { showOptions } from '../components/FolderBoard';
 import { usePageRead } from '../hooks/usePageRead';
 import { useIntelActions } from '../layout/PageContext';
+import { arrayOf, isString, shaped } from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
@@ -26,8 +28,11 @@ type FolderBoardAttributes = {
  * @param props The block's attributes and whether its layout is edited.
  * @return The block.
  */
-function View( { attributes, editing }: ViewProps ): ReactElement {
-	const { show, folders } = attributes as FolderBoardAttributes;
+function View( {
+	attributes,
+	editing,
+}: ViewProps< FolderBoardAttributes > ): ReactElement {
+	const { show, folders } = attributes;
 	const { canTune } = useIntelActions();
 	return (
 		<FolderBoard
@@ -91,10 +96,9 @@ function FolderTokens( {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as FolderBoardAttributes;
+}: ControlsProps< Partial< FolderBoardAttributes > > ): ReactElement {
 	return (
 		<>
 			<SelectControl
@@ -106,11 +110,18 @@ function Controls( {
 				onChange={ ( show ) => setAttributes( { show } ) }
 			/>
 			<FolderTokens
-				value={ attributes.folders }
+				value={ attributes.folders ?? [] }
 				onChange={ ( folders ) => setAttributes( { folders } ) }
 			/>
 		</>
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< FolderBoardAttributes >( {
+		show: isString,
+		folders: arrayOf( isString ),
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< FolderBoardAttributes >;

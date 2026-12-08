@@ -26,7 +26,7 @@ import {
 	useIntelWrite,
 } from '../hooks/useIntelCommand';
 import { useHeld } from '../hooks/useHeld';
-import { usePageRead } from '../hooks/usePageRead';
+import { isFolderAnswer, isKeyed, usePageRead } from '../hooks/usePageRead';
 import { useDeferredWrite } from '../hooks/useDeferredWrite';
 import { useReturnFocus } from '../hooks/useReturnFocus';
 import { AnswerBody } from './Answer';
@@ -49,8 +49,8 @@ import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
 import type { AnswerRead } from '../hooks/useIntelCommand';
 import type {
 	Folder,
-	FolderAnswer,
 	HeldFolder,
+	KeyedFolder,
 	SavedItem,
 	ShownFolders,
 } from '../hooks/usePageRead';
@@ -111,26 +111,31 @@ type Board = {
  * reflects it: a move, a mark or a removal of one item, `tokens` the JSON of
  * what it sent, null until it is sent.
  */
-type BoardWrite = {
+type BoardWrite = BoardEdit & {
 	/** Its key in the undo window. */
 	id: string;
-	/** What it does. */
-	kind: 'move' | 'mark' | 'remove';
+	/** What it sent, as JSON, or null. */
+	tokens: string | null;
+};
+
+/** A write as it is made, before the undo window keys it. */
+type BoardEdit = BoardChange & {
 	/** The item, as its card showed it. */
 	item: SavedItem;
 	/** The folder it is in. */
 	from: string;
-	/** The folder a move takes it into. */
-	into?: string;
-	/** The place a mark names. */
-	mark?: string;
-	/** The day a mark names, Y-m-d. */
-	day?: string;
 	/** The snackbar's words while it can be undone. */
 	snack: string;
-	/** What it sent, as JSON, or null. */
-	tokens: string | null;
 };
+
+/**
+ * What a write does: a move names the folder it takes the item into, a mark
+ * the place and the day, Y-m-d, it names.
+ */
+type BoardChange =
+	| { kind: 'move'; into: string }
+	| { kind: 'mark'; mark: string; day: string }
+	| { kind: 'remove' };
 
 /**
  * Whether a listed folder is one created by name.
@@ -224,7 +229,7 @@ function shown(
 	return [ ...arrived, ...stayed ].map( ( item ) =>
 		writes
 			.filter(
-				( write ) =>
+				( write ): write is Extract< BoardWrite, { kind: 'mark' } > =>
 					'mark' === write.kind &&
 					write.item.item_key === item.item_key
 			)
@@ -320,7 +325,7 @@ function NewFolder( {
 				<button
 					type="button"
 					className="button"
-					onClick={ () => handleRef.current.close() }
+					onClick={ () => handleRef.current?.close() }
 				>
 					{ __( 'Cancel', 'newspack-intelligence' ) }
 				</button>
@@ -373,8 +378,8 @@ function Column( {
 	show,
 	board,
 }: {
-	/** The listed folder, or one held. */
-	folder: BoardFolder;
+	/** The listed folder, or one held once its create answered. */
+	folder: KeyedFolder;
 	/** The filter. */
 	show: string;
 	/** What the board lends each column. */
@@ -382,9 +387,12 @@ function Column( {
 } ): ReactElement {
 	const headingId = useId();
 	const key = folder.collection_key;
-	const read = useIntelRead( `collections:${ key }`, 'collections', [
-		key,
-	] ) as AnswerRead< FolderAnswer >;
+	const read = useIntelRead(
+		`collections:${ key }`,
+		'collections',
+		[ key ],
+		isFolderAnswer
+	);
 	const { answer } = read;
 	const { onListed } = board;
 	useEffect( () => {
@@ -392,9 +400,10 @@ function Column( {
 			onListed( key, answer.items );
 		}
 	}, [ answer, key, onListed ] );
-	const items = answer?.items
-		? shown( key, answer.items, board.writes )
-		: null;
+	const held = answer && {
+		...answer,
+		items: shown( key, answer.items, board.writes ),
+	};
 	return (
 		<Card
 			as="section"
@@ -407,11 +416,16 @@ function Column( {
 		>
 			<CardHeader>
 				<h3 id={ headingId }>{ folder.name }</h3>
-				<FolderCount count={ items ? items.length : folder.items } />
+				<FolderCount
+					count={ held ? held.items.length : folder.items }
+				/>
 			</CardHeader>
 			<CardBody>
-				<AnswerBody read={ read } skeleton={ <Skeleton count={ 3 } /> }>
-					{ () => {
+				<AnswerBody
+					read={ { ...read, answer: held } }
+					skeleton={ <Skeleton count={ 3 } /> }
+				>
+					{ ( { items } ) => {
 						if ( 0 === items.length ) {
 							return (
 								<p className="newspack-nodes-empty-state is-quiet">
@@ -596,7 +610,7 @@ function useBoardWrites( nameOf: ( key: string ) => string ): BoardWrites {
 	runs.current = writers;
 
 	const add = (
-		write: Omit< BoardWrite, 'id' | 'tokens' >,
+		write: BoardEdit,
 		announced: string,
 		args: Record< string, string >
 	) => {
@@ -700,9 +714,9 @@ function useBoardWrites( nameOf: ( key: string ) => string ): BoardWrites {
 		);
 	};
 
+	const { latest } = deferred;
 	const pending =
-		deferred.latest &&
-		writes.find( ( one ) => one.id === deferred.latest.keys[ 0 ] );
+		latest && writes.find( ( one ) => one.id === latest.keys[ 0 ] );
 	const refusalOf = ( key: string ) =>
 		refused.find( ( [ item ] ) => item === key )?.[ 1 ] ?? null;
 	return {
@@ -714,9 +728,10 @@ function useBoardWrites( nameOf: ( key: string ) => string ): BoardWrites {
 		remove,
 		refusalOf,
 		snackbar: {
-			latest: pending
-				? { id: deferred.latest.id, message: pending.snack }
-				: null,
+			latest:
+				latest && pending
+					? { id: latest.id, message: pending.snack }
+					: null,
 			onUndo: undo,
 		},
 	};
@@ -825,7 +840,8 @@ export default function FolderBoard( {
 		cardProps: ( item, from ) => ( {
 			item,
 			others: every.filter(
-				( one ) => one.collection_key && one.collection_key !== from
+				( one ): one is KeyedFolder =>
+					isKeyed( one ) && one.collection_key !== from
 			),
 			canTune,
 			focused:
@@ -859,7 +875,7 @@ export default function FolderBoard( {
 	};
 
 	const column = ( folder: BoardFolder ) =>
-		folder.collection_key ? (
+		isKeyed( folder ) ? (
 			<Column
 				key={ folder.collection_key }
 				folder={ folder }
@@ -918,9 +934,10 @@ export default function FolderBoard( {
 					const shownFolders = every.filter(
 						( one ) =>
 							0 === folders.length ||
-							folders.includes( one.collection_key )
+							( isKeyed( one ) &&
+								folders.includes( one.collection_key ) )
 					);
-					const keyed = shownFolders.filter( collectionKey );
+					const keyed = shownFolders.filter( isKeyed );
 					const open =
 						keyed.find(
 							( one ) => one.collection_key === chosen

@@ -159,9 +159,13 @@ export const ITEM = {
 	tier: 'public',
 	item_ts: 1790035200,
 	summary: 'The Acme Quillsheet took the regional prize.',
+	excerpt: '',
 	kind: 'award',
 	relevance: 7,
 	importance: 6,
+	rank_reason: null,
+	kind_check: null,
+	copies: 0,
 	entities: [
 		{
 			entity_key: 'organization:acme-quillsheet',
@@ -198,6 +202,8 @@ export const ENTITY = {
 		},
 		last_item_ts: 1790035200,
 		churn_open: false,
+		churn_items: [],
+		churn_note: null,
 	},
 	available: true,
 };
@@ -241,6 +247,31 @@ export const LENSES = {
 	],
 	available: true,
 };
+
+/**
+ * A saved lens as `lenses` answers it, filtering nothing.
+ *
+ * @param {string} key  Its key.
+ * @param {string} name Its name.
+ * @return {Object} The lens.
+ */
+export const savedLens = ( key, name ) => ( {
+	lens_key: key,
+	name,
+	description: '',
+	filters: {
+		kinds: [],
+		topics: [],
+		roles: [],
+		sources: [],
+		entity: null,
+		days: null,
+		tiers: [],
+		by: null,
+		bucket: null,
+	},
+	week_items: 0,
+} );
 
 const HARBOR = {
 	entity_key: 'organization:harbor-ledger',

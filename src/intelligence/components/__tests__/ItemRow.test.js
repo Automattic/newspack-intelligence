@@ -52,7 +52,8 @@ jest.mock( '@wordpress/a11y', () => ( { speak: jest.fn() } ) );
  * @return {import('react').ReactElement} Its state.
  */
 function Probe( { scope, command, args } ) {
-	const { loading, stale } = useIntelRead( scope, command, args );
+	// The probe reads the cache's state, so it takes any answer's shape.
+	const { loading, stale } = useIntelRead( scope, command, args, () => true );
 	if ( loading ) {
 		return <p>{ `${ command } owed` }</p>;
 	}

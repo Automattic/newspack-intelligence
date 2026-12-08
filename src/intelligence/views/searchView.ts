@@ -8,11 +8,22 @@ import { commandArgs } from '../hooks/useIntelCommand';
 import { listOf } from '../components/lensDraft';
 import type { Filter, View, ViewList } from '@wordpress/dataviews';
 
+/** The fields a view may leave out that Search always holds. */
+type Held = {
+	search: string;
+	filters: Filter[];
+	page: number;
+	perPage: number;
+};
+
 /**
  * A view naming no layout options, so any layout's type may replace its
  * own.
  */
-export type PlainView = Omit< ViewList, 'layout' >;
+export type PlainView = Omit< ViewList, 'layout' > & Held;
+
+/** The view Search holds, in any layout. */
+export type SearchView = View & Held;
 
 /** The `search` options one filter names. */
 type FilterArgs = Record< string, string | string[] >;
@@ -23,7 +34,8 @@ const PER_PAGE = 20;
 /**
  * Each filter field by the args its value names: a list's values repeat its
  * one arg, a topic's text repeats it at each comma, and the day's bounds name
- * `since` and `until` by operator, each bound counted in.
+ * `since` and `until` by operator, each bound counted in; an operator naming
+ * no bound throws.
  */
 const FILTER_ARGS: Record<
 	string,
@@ -35,12 +47,20 @@ const FILTER_ARGS: Record<
 	source: ( { value } ) => ( { source: value ?? [] } ),
 	lens: ( { value } ) => ( { lens: value ?? '' } ),
 	entity: ( { value } ) => ( { entity: value ?? '' } ),
-	day: ( { operator, value } ) =>
-		( {
-			between: { since: value?.[ 0 ] ?? '', until: value?.[ 1 ] ?? '' },
-			afterInc: { since: value ?? '' },
-			beforeInc: { until: value ?? '' },
-		} )[ operator ],
+	day: ( { operator, value } ): FilterArgs => {
+		if ( 'between' === operator ) {
+			return { since: value?.[ 0 ] ?? '', until: value?.[ 1 ] ?? '' };
+		}
+		if ( 'afterInc' === operator ) {
+			return { since: value ?? '' };
+		}
+		if ( 'beforeInc' === operator ) {
+			return { until: value ?? '' };
+		}
+		throw new Error(
+			`searchView: day bound for operator ${ operator } missing`
+		);
+	},
 };
 
 /**
@@ -86,6 +106,24 @@ export function newView(): PlainView {
 }
 
 /**
+ * A view DataViews hands back, as Search holds it: a field it leaves out at
+ * the value `newView()` gives it.
+ *
+ * @param view The view.
+ * @return The view Search holds.
+ */
+export function searchViewOf( view: View ): SearchView {
+	const first = newView();
+	return {
+		...view,
+		search: view.search ?? first.search,
+		filters: view.filters ?? first.filters,
+		page: view.page ?? first.page,
+		perPage: view.perPage ?? first.perPage,
+	};
+}
+
+/**
  * The day filter `since` and `until` name: a span when both do, else the one
  * bound given, or none.
  *
@@ -125,7 +163,9 @@ export function namedView( named: Record< string, string > ): PlainView {
 			...Object.entries( lists )
 				.filter( ( [ name, text ] ) => {
 					if ( ! NAMED[ name ] ) {
-						throw new Error( `no search filter: ${ name }` );
+						throw new Error(
+							`searchView: search filter ${ name } missing`
+						);
 					}
 					return '' !== text;
 				} )
@@ -142,16 +182,19 @@ export function namedView( named: Record< string, string > ): PlainView {
  *
  * @param  view The view.
  * @return The tokens.
- * @throws {Error} For a filter field `search` does not take.
+ * @throws {Error} For a filter field `search` does not take, or a day
+ *                 operator naming no bound.
  */
-export function viewToArgs( view: View ): string[] {
+export function viewToArgs( view: SearchView ): string[] {
 	const offset = ( view.page - 1 ) * view.perPage;
 	return [
 		...commandArgs( { q: view.search } ),
 		...view.filters.flatMap( ( filter ) => {
 			const args = FILTER_ARGS[ filter.field ];
 			if ( ! args ) {
-				throw new Error( `no search filter: ${ filter.field }` );
+				throw new Error(
+					`searchView: search filter ${ filter.field } missing`
+				);
 			}
 			return commandArgs( args( filter ) );
 		} ),

@@ -3,7 +3,6 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import { Spinner, TextControl } from '@wordpress/components';
 import { Icon, check } from '@wordpress/icons';
-import { Core } from '@newspack-nodes/runtime';
 import useRouterTick from '@newspack-nodes/shared/hooks/useRouterTick';
 import { usePersistedFlag } from '@newspack-nodes/shared/hooks/usePersistedState';
 import {
@@ -12,18 +11,26 @@ import {
 	useIntelWrite,
 } from '../hooks/useIntelCommand';
 import Citation from './Citation';
-import ItemRow, { ItemRows } from './ItemRow';
+import ItemRow, { ItemRows, isItem } from './ItemRow';
+import { Core } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import Refusal from './Refusal';
 import Unread from '@newspack-nodes/shared/components/Unread';
 import { CanManage } from './Answer';
-import { pageFormat } from './format';
+import { pageFormat, present } from './format';
 import { daysSince } from './lensDraft';
-import { word } from './words';
+import { pageData, word } from './words';
 import { useEditing } from '@newspack-nodes/shared/composition/page';
 import type { ReactElement, ReactNode } from 'react';
 import type { AnswerRead } from '../hooks/useIntelCommand';
-import type { Item } from './ItemRow';
-import type { IntelWindow } from './words';
+import type { Item, SaveItem } from './ItemRow';
 
 /** How often an ask still owed its answer is read again, on the Router's tick. */
 const POLL_MS = 3000;
@@ -270,7 +277,7 @@ function Answered( {
 	/** Opens an entity. */
 	onOpenEntity: ( key: string ) => void;
 	/** Saves an item; absent for a reader. */
-	onSave?: ( item: Item ) => void;
+	onSave?: SaveItem;
 	/** Whether the reader holds tune, which offers each item's exclusion. */
 	canTune?: boolean;
 } ): ReactElement {
@@ -304,7 +311,7 @@ function Answered( {
 				),
 				answer.hidden
 			),
-	].filter( Boolean );
+	].filter( present );
 	if ( 0 === answer.found ) {
 		return (
 			<p className="newspack-nodes-empty-state is-quiet">
@@ -453,7 +460,7 @@ function AskState( {
 	/** Opens an entity. */
 	onOpenEntity: ( key: string ) => void;
 	/** Saves an item; absent for a reader. */
-	onSave?: ( item: Item ) => void;
+	onSave?: SaveItem;
 	/** Whether the reader holds tune, which offers each item's exclusion. */
 	canTune?: boolean;
 } ): ReactNode {
@@ -468,7 +475,7 @@ function AskState( {
 			/>
 		);
 	}
-	if ( loading ) {
+	if ( loading || null === answer ) {
 		return <Stages answer={ { state: 'asked', searches: [], found: 0 } } />;
 	}
 	if ( false === answer.available ) {
@@ -569,6 +576,37 @@ type AskResult = {
 	available: boolean;
 };
 
+/** Whether `ask` answered the key its question was asked under. */
+const isAsked = shaped< { ask_key: string } >( { ask_key: isString } );
+
+const isAskResult = shaped< AskResult >( {
+	ask_key: isString,
+	state: isString,
+	reason: isString,
+	found: isNumber,
+	dropped: isNumber,
+	hidden: isNumber,
+	sentences: arrayOf(
+		shaped< AskResult[ 'sentences' ][ number ] >( {
+			text: isString,
+			cites: arrayOf( isNumber ),
+		} )
+	),
+	items: arrayOf( isItem ),
+	searches: arrayOf(
+		shaped< AskSearch >( {
+			words: optional( isString ),
+			lens: optional( isString ),
+			entity: optional( isString ),
+			kinds: optional( arrayOf( isString ) ),
+			roles: optional( arrayOf( isString ) ),
+			days: optional( isNumber ),
+		} )
+	),
+	wait_s: isNumber,
+	available: isBoolean,
+} );
+
 /**
  * The `ask` block's component, on Search and on any team view or profile
  * whose layout holds the block, a plain part of the page: a question
@@ -613,7 +651,7 @@ export default function AskBox( {
 	/** Opens an entity. */
 	onOpenEntity: ( key: string ) => void;
 	/** Saves an item; absent for a reader. */
-	onSave?: ( item: Item ) => void;
+	onSave?: SaveItem;
 	/** Whether the reader holds tune, which offers each item's exclusion. */
 	canTune?: boolean;
 } ): ReactElement {
@@ -621,18 +659,17 @@ export default function AskBox( {
 	const fieldRef = useRef< HTMLInputElement >( null );
 	const sentRef = useRef( '' );
 	const [ askedOnce, , markAsked ] = usePersistedFlag(
-		`newspack-intelligence:asked-once:${
-			( window as IntelWindow ).NewspackNodesData.userId
-		}`,
+		`newspack-intelligence:asked-once:${ pageData().userId }`,
 		false
 	);
 	const ask = useIntelWrite( 'ask', {
 		scope: 'ask-box:ask',
 		// A new ask changes no answer read before it.
 		dirties: [],
+		guard: isAsked,
 		refresh: ( landed ) =>
 			onAsked( {
-				key: ( landed as { ask_key: string } ).ask_key,
+				key: landed.ask_key,
 				at: Core.now(),
 				gaveUp: false,
 				question: sentRef.current,
@@ -641,25 +678,30 @@ export default function AskBox( {
 	const read = useIntelRead(
 		'ask-box:result',
 		'ask_result',
-		null === asked ? null : commandArgs( { key: asked.key } )
-	) as AnswerRead< AskResult >;
+		null === asked ? null : commandArgs( { key: asked.key } ),
+		isAskResult
+	);
 	const { answer } = read;
 	useAnnounced( null === asked ? null : answer, Boolean( asked?.gaveUp ) );
+	const owed =
+		null !== asked &&
+		! asked.gaveUp &&
+		null !== answer &&
+		OWED.includes( answer.state ) &&
+		false !== answer.available
+			? { asked, waitS: answer.wait_s }
+			: null;
 	useRouterTick( {
 		name: 'ask-box:poll',
 		onTick: () => {
-			if ( Core.now() - asked.at >= answer.wait_s ) {
-				onAsked( { ...asked, gaveUp: true } );
+			if ( owed && Core.now() - owed.asked.at >= owed.waitS ) {
+				onAsked( { ...owed.asked, gaveUp: true } );
 			} else {
 				read.refresh();
 			}
 		},
 		intervalMs: POLL_MS,
-		enabled:
-			null !== asked &&
-			! asked.gaveUp &&
-			OWED.includes( answer?.state ) &&
-			false !== answer.available,
+		enabled: null !== owed,
 	} );
 	const editing = useEditing();
 	const send = ( text: string ) => {

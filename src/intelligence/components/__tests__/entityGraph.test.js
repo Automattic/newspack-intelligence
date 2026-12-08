@@ -292,7 +292,7 @@ describe( 'toEntityGraph', () => {
 			pairs: [ [ 0, 1, 9 ] ],
 		};
 		expect( () => toEntityGraph( odd, { minShared: 9 } ) ).toThrow(
-			'no roleWords word for "landlord"'
+			'word: roleWords word for "landlord" missing'
 		);
 	} );
 
@@ -306,7 +306,7 @@ describe( 'toEntityGraph', () => {
 			pairs: [ [ 0, 1, 9 ] ],
 		};
 		expect( () => toEntityGraph( odd, { minShared: 9 } ) ).toThrow(
-			'no typeWords word for "vessel"'
+			'word: typeWords word for "vessel" missing'
 		);
 	} );
 } );

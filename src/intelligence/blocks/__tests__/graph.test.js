@@ -411,6 +411,27 @@ describe( 'its types', () => {
 		expect( chips() ).toEqual( [ 'Harbor Ledger', 'Prairie Signal' ] );
 	} );
 
+	it( 'leave out an entity whose type the entities table never named, under every box', async () => {
+		const UNTYPED = 'organization:quill-ferry';
+		const answer = wire.replies.graph;
+		wire.replies.graph = {
+			...answer,
+			entities: [
+				...answer.entities,
+				{
+					...coves( 1 )[ 0 ],
+					key: UNTYPED,
+					name: 'Quill Ferry',
+					type: null,
+				},
+			],
+			pairs: [ ...answer.pairs, [ 0, 6, 27 ] ],
+		};
+		await open( 9, [ ...WIDE, 'Offering', 'Subject area' ] );
+		expect( shown() ).toEqual( [ HARBOR, IDA, PRAIRIE, TIDES, PRESS ] );
+		expect( chips() ).not.toContain( 'Quill Ferry' );
+	} );
+
 	it( 'take their entities, lines and chips in and out without a second read', async () => {
 		await open( 9 );
 		fireEvent.click( check( 'Subject area' ) );

@@ -52,7 +52,12 @@ beforeEach( () => {
 	window.NewspackNodesData = pageData();
 	window.localStorage.clear();
 	wire = intelWire();
-	wire.replies.trends = { rows: ROWS, by: 'kind', bucket: 'week' };
+	wire.replies.trends = {
+		rows: ROWS,
+		by: 'kind',
+		bucket: 'week',
+		available: true,
+	};
 	wire.replies.lenses = LENSES;
 } );
 
@@ -123,7 +128,12 @@ describe( 'trend-chart', () => {
 	} );
 
 	it( 'says nothing is in the view over the days it looks back', async () => {
-		wire.replies.trends = { rows: [], by: 'kind', bucket: 'week' };
+		wire.replies.trends = {
+			rows: [],
+			by: 'kind',
+			bucket: 'week',
+			available: true,
+		};
 		block();
 		expect(
 			await screen.findByText(
@@ -136,7 +146,12 @@ describe( 'trend-chart', () => {
 	} );
 
 	it( 'says a view looking back over everything holds nothing yet', async () => {
-		wire.replies.trends = { rows: [], by: 'kind', bucket: 'week' };
+		wire.replies.trends = {
+			rows: [],
+			by: 'kind',
+			bucket: 'week',
+			available: true,
+		};
 		wire.replies.lenses = {
 			lenses: [
 				{ ...SUPPORT, filters: { ...SUPPORT.filters, days: null } },

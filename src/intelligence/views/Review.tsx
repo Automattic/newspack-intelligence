@@ -43,6 +43,15 @@ import {
 	pageFormat,
 } from '../components/format';
 import { word } from '../components/words';
+import { messageOf } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type {
 	ComponentType,
 	MutableRefObject,
@@ -154,18 +163,80 @@ type SuggestionsAnswer = {
 };
 
 /** A row's judgment while the page holds it. */
+const isReviewLink = shaped< ReviewLink >( {
+	item_key: isString,
+	entity_key: isString,
+	name: nullable( isString ),
+	type: nullable( isString ),
+	role: isString,
+	method: isString,
+	confidence: isNumber,
+	evidence: isString,
+	title: isString,
+	url: isString,
+	item_links: isNumber,
+} );
+
+export const isLinksAnswer = shaped< LinksAnswer >( {
+	links: arrayOf( isReviewLink ),
+	total: isNumber,
+	next: nullable( isString ),
+	available: isBoolean,
+} );
+
+const isEntitiesAnswer = shaped< EntitiesAnswer >( {
+	entities: arrayOf(
+		shaped< ProposedEntity >( {
+			entity_key: isString,
+			type: nullable( isString ),
+			name: nullable( isString ),
+			items: arrayOf(
+				shaped< ProposedEntity[ 'items' ][ number ] >( {
+					item_key: isString,
+					url: isString,
+					title: isString,
+					evidence: isString,
+				} )
+			),
+		} )
+	),
+	total: isNumber,
+	next: nullable( isString ),
+	available: isBoolean,
+} );
+
+const isSuggestionsAnswer = shaped< SuggestionsAnswer >( {
+	suggestions: arrayOf(
+		shaped< ThemeSuggestion >( {
+			themes: arrayOf(
+				shaped< ThemeSuggestion[ 'themes' ][ number ] >( {
+					theme: isString,
+					stories: isNumber,
+				} )
+			),
+			words: arrayOf( isString ),
+			shared: isNumber,
+		} )
+	),
+	total: isNumber,
+	available: isBoolean,
+} );
+
 type Judged = {
 	/** The row's queue. */
 	queue: string;
-	/** Its verdict in words. */
-	words: string;
-	/** What the row is called. */
-	label: string;
-	/** `waiting`, `sent`, `landed` or `refused`. */
-	state: string;
-	/** The refusal, once refused. */
-	error?: string;
-};
+	/** Its verdict in words, absent on a refused row the page had forgotten. */
+	words?: string;
+	/** What the row is called, absent as its words are. */
+	label?: string;
+} & (
+	| { state: 'waiting' | 'sent' | 'landed' }
+	| {
+			state: 'refused';
+			/** The refusal. */
+			error: string;
+	  }
+);
 
 /**
  * One row's write as a judgment sends it: the row's key, the send, and the
@@ -181,6 +252,15 @@ type ListAction< R > = NonNullable<
 /** A link's two answers. */
 type YesNo = { onYes: () => void; onNo: () => void };
 
+/** A proposed entity's answers: Yes, No, and Same as… */
+type EntityAnswers = YesNo & { onSame: () => void };
+
+/** A pair of themes' answers: Keep either one, or Not the same. */
+type ThemeAnswers = {
+	onKeep: ( from: string, into: string ) => void;
+	onApart: () => void;
+};
+
 /** The entity "Same as…" merges, and once sent, the entity it merges into. */
 type Merging = {
 	key: string;
@@ -190,7 +270,10 @@ type Merging = {
 };
 
 /** The merge owed its answer, and the row that takes its place. */
-type Merge = Merging & { after: string | null };
+type Merge = Merging & {
+	into: { key: string; name: string };
+	after: string | null;
+};
 
 /** What the snackbar says of a landed merge. */
 type Notice = { id: string; message: string };
@@ -381,14 +464,28 @@ type Verdict = {
 	undo: { message: string; onUndo: () => void } | null;
 };
 
-/** A row's answers by name, as its Row takes them. */
-type RowAnswers = Record< string, ( ...args: string[] ) => void >;
+/** What every queue's row takes beside its item and its answers. */
+type SharedRowProps = {
+	/** Opens an entity. */
+	onOpen: ( key: string ) => void;
+	/** A row's judgment. */
+	verdictOf: ( key: string ) => Verdict | null;
+	/** A row's refusal. */
+	refusalOf: ( key: string ) => string | null;
+};
+
+/** What a queue's row takes beside its item: `A`, what `J` is answered by. */
+type QueueRowProps< J, A > = SharedRowProps & {
+	/** A row's answers, or none: false for a reader. */
+	judgeOf: false | ( ( row: J ) => A );
+};
 
 /**
  * One queue Review lists: its read, its rows, and how a curator judges them,
- * `J` what its Row asks answers for, a row or one link of it.
+ * `J` what its Row asks answers for, a row or one link of it, and `A` those
+ * answers by name.
  */
-type ReviewQueue< R, J > = {
+type ReviewQueue< R, J, A > = {
 	/** The queue. */
 	id: string;
 	/** Its tab's words. */
@@ -409,20 +506,20 @@ type ReviewQueue< R, J > = {
 	/** A row's key. */
 	getItemId: ( row: R ) => string;
 	/** Draws a row. */
-	Row: ComponentType< { item: R } >;
+	Row: ComponentType< { item: R } & QueueRowProps< J, A > >;
 	/** Names a row's checkbox. */
 	selectLabel?: ( row: R ) => string;
 	/** A row's answers by name, as its Row takes them; false for a reader. */
-	judgeOf: false | ( ( row: J ) => RowAnswers );
+	judgeOf: QueueRowProps< J, A >[ 'judgeOf' ];
 	/** Its bulk judgments. */
 	actions: Array< ListAction< R > >;
 };
 
 /** Any of Review's three queues, each with its own row types. */
 type AnyQueue =
-	| DrawnQueue< LinkItemRow, ReviewLink >
-	| DrawnQueue< ProposedEntity, ProposedEntity >
-	| DrawnQueue< ThemeSuggestion, ThemeSuggestion >;
+	| DrawnQueue< LinkItemRow, ReviewLink, YesNo >
+	| DrawnQueue< ProposedEntity, ProposedEntity, EntityAnswers >
+	| DrawnQueue< ThemeSuggestion, ThemeSuggestion, ThemeAnswers >;
 
 /**
  * A review row's frame, keyed for focus: while its judgment is owed, a row
@@ -694,17 +791,9 @@ function LinkItem( {
 	judgeOf,
 	verdictOf,
 	refusalOf,
-}: {
+}: QueueRowProps< ReviewLink, YesNo > & {
 	/** The item, holding its `links`. */
 	item: LinkItemRow;
-	/** Opens an entity. */
-	onOpen: ( key: string ) => void;
-	/** A link's answers, or none. */
-	judgeOf: ( ( link: ReviewLink ) => YesNo ) | false;
-	/** A row's judgment. */
-	verdictOf: ( key: string ) => Verdict | null;
-	/** A row's refusal. */
-	refusalOf: ( key: string ) => string | null;
 } ): ReactElement {
 	return (
 		<div className="newspack-intelligence__item">
@@ -755,19 +844,9 @@ function EntityRow( {
 	judgeOf,
 	verdictOf,
 	refusalOf,
-}: {
+}: QueueRowProps< ProposedEntity, EntityAnswers > & {
 	/** The entity. */
 	item: ProposedEntity;
-	/** Opens it. */
-	onOpen: ( key: string ) => void;
-	/** Its answers, or none. */
-	judgeOf:
-		| ( ( entity: ProposedEntity ) => YesNo & { onSame: () => void } )
-		| false;
-	/** A row's judgment. */
-	verdictOf: ( key: string ) => Verdict | null;
-	/** A row's refusal. */
-	refusalOf: ( key: string ) => string | null;
 } ): ReactElement {
 	const key = entity.entity_key;
 	const label = entity.name || key;
@@ -781,14 +860,16 @@ function EntityRow( {
 		>
 			<p>
 				{ createInterpolateElement(
-					sprintf(
-						/* translators: <entity /> is the entity's name; %s: its type. */
-						__(
-							'New name: <entity />, a %s',
-							'newspack-intelligence'
-						),
-						word( 'typeWords', entity.type )
-					),
+					entity.type
+						? sprintf(
+								/* translators: <entity /> is the entity's name; %s: its type. */
+								__(
+									'New name: <entity />, a %s',
+									'newspack-intelligence'
+								),
+								word( 'typeWords', entity.type )
+						  )
+						: __( 'New name: <entity />', 'newspack-intelligence' ),
 					{
 						entity: (
 							<EntityChip
@@ -871,20 +952,9 @@ function ThemePair( {
 	judgeOf,
 	verdictOf,
 	refusalOf,
-}: {
+}: QueueRowProps< ThemeSuggestion, ThemeAnswers > & {
 	/** The pair, as `theme_suggestions` answers it. */
 	item: ThemeSuggestion;
-	/** Its answers, or none. */
-	judgeOf:
-		| ( ( pair: ThemeSuggestion ) => {
-				onKeep: ( from: string, into: string ) => void;
-				onApart: () => void;
-		  } )
-		| false;
-	/** A row's judgment. */
-	verdictOf: ( key: string ) => Verdict | null;
-	/** A row's refusal. */
-	refusalOf: ( key: string ) => string | null;
 } ): ReactElement {
 	const [ first, second ] = pair.themes;
 	const verdict = verdictOf( pairKey( pair ) );
@@ -1002,7 +1072,7 @@ function MergeDialog( {
 	/** Takes the dialog's animated close. */
 	handleRef: MutableRefObject< DialogHandle | null >;
 } ): ReactElement {
-	const close = () => handleRef.current.close();
+	const close = () => handleRef.current?.close();
 	const [ into, setInto ] = useState< {
 		key: string;
 		name: string | null;
@@ -1042,7 +1112,12 @@ function MergeDialog( {
 					type="button"
 					className={ primaryButtonClass( ! ready ) }
 					disabled={ ! ready }
-					onClick={ () => onMerge( into ) }
+					onClick={ () => {
+						if ( ! into.name ) {
+							throw new Error( 'Review: merge target missing' );
+						}
+						onMerge( { key: into.key, name: into.name } );
+					} }
 				>
 					{ __( 'Merge', 'newspack-intelligence' ) }
 				</button>
@@ -1057,14 +1132,20 @@ function MergeDialog( {
  */
 type SharedListProps = Omit<
 	DataViewsListProps,
-	'items' | 'getItemId' | 'render' | 'actions' | 'selectLabel' | 'fields'
+	| 'items'
+	| 'getItemId'
+	| 'render'
+	| 'rowProps'
+	| 'actions'
+	| 'selectLabel'
+	| 'fields'
 > &
 	Record< string, unknown >;
 
 /** A queue with its rows' keys and its list. */
-type DrawnQueue< R, J > = ReviewQueue< R, J > & {
+type DrawnQueue< R, J, A > = ReviewQueue< R, J, A > & {
 	keys: () => string[];
-	list: ( shared: SharedListProps ) => ReactElement;
+	list: ( shared: SharedListProps, rows: SharedRowProps ) => ReactElement;
 };
 
 /**
@@ -1074,10 +1155,12 @@ type DrawnQueue< R, J > = ReviewQueue< R, J > & {
  * @param queue The queue.
  * @return The queue, drawn.
  */
-const drawn = < R, J >( queue: ReviewQueue< R, J > ): DrawnQueue< R, J > => ( {
+const drawn = < R, J, A >(
+	queue: ReviewQueue< R, J, A >
+): DrawnQueue< R, J, A > => ( {
 	...queue,
 	keys: () => queue.items.map( queue.getItemId ),
-	list: ( shared ) => (
+	list: ( shared, rows ) => (
 		<DataViewsList
 			key={ queue.id }
 			items={ queue.items }
@@ -1085,6 +1168,7 @@ const drawn = < R, J >( queue: ReviewQueue< R, J > ): DrawnQueue< R, J > => ( {
 			render={ queue.Row }
 			actions={ queue.actions }
 			{ ...shared }
+			rowProps={ { ...rows, judgeOf: queue.judgeOf } }
 			{ ...( 0 < queue.actions.length && {
 				selectLabel: queue.selectLabel,
 			} ) }
@@ -1141,6 +1225,12 @@ export default function Review( {
 	const mergeDialog = useRef< DialogHandle >( null );
 	// The merge owed its answer; Merge waits for it, so there is one.
 	const sentMerge = useRef< Merge | null >( null );
+	const sentOne = (): Merge => {
+		if ( ! sentMerge.current ) {
+			throw new Error( 'Review: sent merge missing' );
+		}
+		return sentMerge.current;
+	};
 	const [ notice, setNotice ] = useState< Notice | null >( null );
 	const [ checked, setChecked ] = useState< string[] >( [] );
 	const view = useRef< HTMLDivElement >( null );
@@ -1151,6 +1241,9 @@ export default function Review( {
 			return;
 		}
 		restored.current = null;
+		if ( ! view.current ) {
+			throw new Error( 'Review: view missing' );
+		}
 		[
 			...view.current.querySelectorAll< HTMLElement >(
 				'[data-review-key]'
@@ -1159,17 +1252,24 @@ export default function Review( {
 			.find( ( row ) => key === row.dataset.reviewKey )
 			?.focus();
 	} );
-	const links = useQueuePage( 'review:links', 'links', LISTED.links );
+	const links = useQueuePage(
+		'review:links',
+		'links',
+		LISTED.links,
+		isLinksAnswer
+	);
 	const entities = useQueuePage(
 		'review:entities',
 		'entities',
-		LISTED.entities
+		LISTED.entities,
+		isEntitiesAnswer
 	);
 	const themes = useIntelRead(
 		'review:themes',
 		'theme_suggestions',
-		[]
-	) as AnswerRead< SuggestionsAnswer >;
+		[],
+		isSuggestionsAnswer
+	);
 	const linksAnswer = links.answer;
 	const entitiesAnswer = entities.answer;
 	const themesAnswer = themes.answer;
@@ -1185,7 +1285,7 @@ export default function Review( {
 	useEffect( flush, [ flush, open, links.page, entities.page ] );
 	const land = useCallback(
 		( to: number ) => {
-			if ( turn( to ) ) {
+			if ( turn?.( to ) ) {
 				setChecked( [] );
 			}
 		},
@@ -1198,12 +1298,15 @@ export default function Review( {
 		setJudged( ( was ) =>
 			new Map( was ).set( key, { queue, words, label, state: 'waiting' } )
 		);
-	const settle = ( key: string, state: string ) =>
-		setJudged( ( was ) =>
-			was.has( key )
-				? new Map( was ).set( key, { ...was.get( key ), state } )
-				: was
-		);
+	const settle = ( key: string | null, state: 'sent' | 'landed' ) => {
+		if ( null === key ) {
+			return;
+		}
+		setJudged( ( was ) => {
+			const entry = was.get( key );
+			return entry ? new Map( was ).set( key, { ...entry, state } ) : was;
+		} );
+	};
 	const went = ( key: string ) => settle( key, 'sent' );
 	const landedIn =
 		( queue: string ) => ( answer: unknown, tokens: string[] ) =>
@@ -1234,8 +1337,8 @@ export default function Review( {
 	) => {
 		setJudged( ( was ) => {
 			const owed = ( one: string ) =>
-				queue === was.get( one ).queue &&
-				'sent' === was.get( one ).state;
+				queue === was.get( one )?.queue &&
+				'sent' === was.get( one )?.state;
 			const named =
 				null === key ? [ ...was.keys() ].filter( owed ) : [ key ];
 			const next = new Map( was );
@@ -1266,7 +1369,7 @@ export default function Review( {
 	}, [ undoWrite, forget ] );
 	const verdictOf = ( key: string ): Verdict | null => {
 		const entry = judged.get( key );
-		if ( ! entry || 'refused' === entry.state ) {
+		if ( ! entry?.words || 'refused' === entry.state ) {
 			return null;
 		}
 		const latest = deferred.latest;
@@ -1322,7 +1425,7 @@ export default function Review( {
 			refuse( 'entities', argsOf( tokens ).from ?? null, null ),
 		refresh: ( answer, tokens ) => {
 			settle( argsOf( tokens ).from, 'landed' );
-			const merged = sentMerge.current;
+			const merged = sentOne();
 			restored.current = merged.after;
 			setNotice( {
 				id: `merged:${ merged.key }`,
@@ -1397,7 +1500,7 @@ export default function Review( {
 						one.run();
 						went( one.key );
 					} catch ( error ) {
-						refuse( queue, one.key, error.message );
+						refuse( queue, one.key, messageOf( error ) );
 					}
 				},
 			} ) ),
@@ -1530,7 +1633,7 @@ export default function Review( {
 		);
 
 	const queues: AnyQueue[] = [
-		drawn< LinkItemRow, ReviewLink >( {
+		drawn< LinkItemRow, ReviewLink, YesNo >( {
 			id: 'links',
 			name: __( 'Suggested matches', 'newspack-intelligence' ),
 			count: linksAnswer ? linksAnswer.total : null,
@@ -1622,7 +1725,7 @@ export default function Review( {
 				  ]
 				: [],
 		} ),
-		drawn< ProposedEntity, ProposedEntity >( {
+		drawn< ProposedEntity, ProposedEntity, EntityAnswers >( {
 			id: 'entities',
 			name: __( 'Suggested names', 'newspack-intelligence' ),
 			count: entitiesAnswer ? entitiesAnswer.total : null,
@@ -1719,7 +1822,7 @@ export default function Review( {
 				  ]
 				: [],
 		} ),
-		drawn< ThemeSuggestion, ThemeSuggestion >( {
+		drawn< ThemeSuggestion, ThemeSuggestion, ThemeAnswers >( {
 			id: 'themes',
 			name: __( 'Similar themes', 'newspack-intelligence' ),
 			count: themesAnswer ? themesAnswer.total : null,
@@ -1782,13 +1885,17 @@ export default function Review( {
 		} ),
 	];
 	const shown = queues.find( ( queue ) => open === queue.id );
+	if ( ! shown ) {
+		throw new Error( `Review: queue ${ open } missing` );
+	}
 	const onPage = new Set(
 		'links' === open
 			? linkRows.flatMap( ( row ) => row.links.map( linkKey ) )
 			: shown.keys()
 	);
 	const elsewhere = [ ...judged ].filter(
-		( [ key, entry ] ) => 'refused' === entry.state && ! onPage.has( key )
+		( pair ): pair is [ string, Extract< Judged, { state: 'refused' } > ] =>
+			'refused' === pair[ 1 ].state && ! onPage.has( pair[ 0 ] )
 	);
 	const totalItems = shown.paged ? shown.count ?? 0 : shown.items.length;
 	const shownAnswer = shown.read.answer;
@@ -1798,8 +1905,8 @@ export default function Review( {
 	const emptied =
 		shown.paged &&
 		1 < page &&
-		! paged.paging &&
-		Boolean( shownAnswer ) &&
+		! paged?.paging &&
+		null !== shownAnswer &&
 		0 === shown.items.length &&
 		! shownAnswer.next;
 	useEffect( () => {
@@ -1865,11 +1972,14 @@ export default function Review( {
 					onUndo={ undo }
 					legend={ shown.paged ? legendText() : null }
 					page
-					heading={ () =>
-						view.current.ownerDocument.getElementById(
+					heading={ () => {
+						if ( ! view.current ) {
+							throw new Error( 'Review: view missing' );
+						}
+						return view.current.ownerDocument.getElementById(
 							tabDomId( SCOPE, open )
-						)
-					}
+						);
+					} }
 				>
 					{ ( describedBy ) => (
 						<>
@@ -1886,37 +1996,44 @@ export default function Review( {
 										label={ shown.name }
 										describedBy={ describedBy }
 									>
-										{ shown.list( {
-											view: {
-												type: 'list',
-												page,
-												perPage: Math.max(
-													shown.items.length,
-													1
-												),
+										{ shown.list(
+											{
+												view: {
+													type: 'list',
+													page,
+													perPage: Math.max(
+														shown.items.length,
+														1
+													),
+												},
+												onChangeView: ( moved ) => {
+													if (
+														undefined !==
+															moved.page &&
+														moved.page !== page
+													) {
+														land( moved.page );
+													}
+												},
+												isLoading: paged?.paging,
+												empty: emptyText(),
+												paginationInfo: {
+													totalItems,
+													totalPages: pages,
+												},
+												...( 0 <
+													shown.actions.length && {
+													selection: checked,
+													onChangeSelection:
+														setChecked,
+												} ),
 											},
-											onChangeView: ( moved ) => {
-												if ( moved.page !== page ) {
-													land( moved.page );
-												}
-											},
-											isLoading: paged?.paging,
-											empty: emptyText(),
-											paginationInfo: {
-												totalItems,
-												totalPages: pages,
-											},
-											rowProps: {
+											{
 												onOpen: onOpenEntity,
-												judgeOf: shown.judgeOf,
 												verdictOf,
 												refusalOf,
-											},
-											...( 0 < shown.actions.length && {
-												selection: checked,
-												onChangeSelection: setChecked,
-											} ),
-										} ) }
+											}
+										) }
 									</ReviewList>
 								) }
 							</AnswerBody>
@@ -1979,7 +2096,7 @@ export default function Review( {
 					} }
 					onClose={ () => {
 						if ( merging.sent ) {
-							restored.current = sentMerge.current.after;
+							restored.current = sentOne().after;
 						}
 						setMerging( null );
 					} }

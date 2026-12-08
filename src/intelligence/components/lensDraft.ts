@@ -14,8 +14,11 @@ import type { Lens } from '../hooks/usePageRead';
 /** A form's text, keyed by option. */
 type Draft = Record< string, string >;
 
+/** A list a lens holds: one of its list filters, or its tiers. */
+type HeldList = { field: LensList[ 'field' ] | 'tiers'; option: string };
+
 /** The lens's tiers, the list it holds beside its list filters. */
-const TIERS = { field: 'tiers', option: 'tier' };
+const TIERS: HeldList = { field: 'tiers', option: 'tier' };
 
 /**
  * Every list a lens holds: its list filters, then its tiers.
@@ -23,12 +26,15 @@ const TIERS = { field: 'tiers', option: 'tier' };
  * @param lists The lens's list filters.
  * @return Every list.
  */
-const listsOf = (
-	lists: LensList[]
-): Array< { field: string; option: string } > => [ ...lists, TIERS ];
+const listsOf = ( lists: LensList[] ): HeldList[] => [ ...lists, TIERS ];
 
 /** Each one-value filter, named alike as the lens's field and its option. */
-const VALUES = [ 'entity', 'days', 'by', 'bucket' ];
+const VALUES: Array< 'entity' | 'days' | 'by' | 'bucket' > = [
+	'entity',
+	'days',
+	'by',
+	'bucket',
+];
 
 /** Seconds in a UTC day. */
 const DAY_SECONDS = 86400;
@@ -50,7 +56,7 @@ export function lensDraft( lens: Lens | DraftLens, lists: LensList[] ): Draft {
 		...Object.fromEntries(
 			listsOf( lists ).map( ( { field, option } ) => [
 				option,
-				filters[ field ].join( ', ' ),
+				listText( filters[ field ] ),
 			] )
 		),
 		...Object.fromEntries(
@@ -60,6 +66,16 @@ export function lensDraft( lens: Lens | DraftLens, lists: LensList[] ): Draft {
 			] )
 		),
 	};
+}
+
+/**
+ * A list as a form's text, its values joined by commas.
+ *
+ * @param list A list, as a lens holds it or as a draft's filters type it.
+ * @return The text.
+ */
+function listText( list: string[] | string | null ): string {
+	return Array.isArray( list ) ? list.join( ', ' ) : list ?? '';
 }
 
 /**

@@ -4,16 +4,22 @@ import {
 	useIntelWrite,
 } from '../hooks/useIntelCommand';
 import { useHeld } from '../hooks/useHeld';
+import { Core } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { AnswerBody } from '../components/Answer';
 import Cite from '../components/Cite';
 import FolderBoard from '../components/FolderBoard';
 import Refusal from '../components/Refusal';
 import Section from '@newspack-nodes/shared/components/Section';
 import { __, sprintf } from '@wordpress/i18n';
-import { Core } from '@newspack-nodes/runtime';
 import { actorNoun, dayLabel, itemKey, utcDay } from '../components/format';
 import type { ReactElement } from 'react';
-import type { AnswerRead } from '../hooks/useIntelCommand';
 
 /** One excluded item as `excluded` lists it, as it was when excluded. */
 type ExcludedItem = {
@@ -33,6 +39,20 @@ type ExcludedItem = {
 
 type ExcludedAnswer = { items: ExcludedItem[]; available: boolean };
 
+const isExcludedAnswer = shaped< ExcludedAnswer >( {
+	items: arrayOf(
+		shaped< ExcludedItem >( {
+			item_key: isString,
+			title: isString,
+			url: isString,
+			actor: isString,
+			excluded_ts: isNumber,
+			why: isString,
+		} )
+	),
+	available: isBoolean,
+} );
+
 /**
  * The items a curator excluded from every view, a section of the Folders
  * page like the board above it, the latest first, each with
@@ -47,8 +67,9 @@ function Excluded(): ReactElement {
 	const read = useIntelRead(
 		'collections:excluded',
 		'excluded',
-		[]
-	) as AnswerRead< ExcludedAnswer >;
+		[],
+		isExcludedAnswer
+	);
 	const listed = useHeld( read, 'items', itemKey );
 	const include = useIntelWrite( 'include_item', {
 		dirties: ITEM_READS,

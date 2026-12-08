@@ -22,7 +22,7 @@ import Unread from '@newspack-nodes/shared/components/Unread';
 import Sheet from './Sheet';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import UndoSnackbar from './UndoSnackbar';
-import { metaLine, pageFormat } from './format';
+import { metaLine, pageFormat, present } from './format';
 import { word, words } from './words';
 import type { MutableRefObject, ReactElement, ReactNode } from 'react';
 import type { EndClient as EndingClient } from '../hooks/useEndClient';
@@ -62,7 +62,10 @@ type HealthReadsBySlice = Pick<
  * `useEndClient()` over the sources slice, its `ask` also taking the button
  * pressed.
  */
-type EndClient = Omit< EndingClient< SharedReads[ 'sources' ] >, 'ask' > & {
+type EndClient = Omit<
+	EndingClient< SharedReads[ 'sources' ], DeadClient >,
+	'ask'
+> & {
 	ask: ( client: DeadClient, button: HTMLElement ) => void;
 };
 
@@ -81,15 +84,15 @@ type SliceAnswers = {
 type HealthAnswer =
 	| CollectionSlice
 	| BacklogSlice
-	| BacklogSlice[ 'dropped' ]
+	| NonNullable< BacklogSlice[ 'dropped' ] >
 	| ExtractionSlice
-	| ExtractionSlice[ 'queue' ]
+	| NonNullable< ExtractionSlice[ 'queue' ] >
 	| SourceRow
 	| DeadClient;
 
 /**
- * What the fixes take: the reader's roles, the holds, `landed`, the client
- * ending, the first failing source, and per row its `refresh` and `scope`.
+ * What the causes and fixes take: the reader's roles, the holds, `landed`,
+ * the client ending and the first failing source.
  */
 type FixContext = {
 	/** Whether the reader may curate. */
@@ -104,10 +107,14 @@ type FixContext = {
 	endClient: EndClient | null;
 	/** The first failing source. */
 	firstFailing?: SourceRow;
+};
+
+/** What a row's fix takes beside the context: its `refresh` and `scope`. */
+type RowFixContext = FixContext & {
 	/** Holds the row once its fix lands. */
-	refresh?: ( ok: string ) => void;
+	refresh: ( ok: string ) => void;
 	/** The scope its fix sends under. */
-	scope?: string;
+	scope: string;
 };
 
 type HealthRow = {
@@ -130,8 +137,8 @@ type TableAnswers = {
 	source: SourceRow;
 	dead: DeadClient;
 	backlog: BacklogSlice;
-	dropped: BacklogSlice[ 'dropped' ];
-	calls: ExtractionSlice[ 'queue' ];
+	dropped: NonNullable< BacklogSlice[ 'dropped' ] >;
+	calls: NonNullable< ExtractionSlice[ 'queue' ] >;
 	extraction: ExtractionSlice;
 };
 
@@ -150,7 +157,7 @@ type HealthState< A > = {
 	/** Its cause. */
 	text: ( answer: A, ctx: FixContext ) => ReactNode;
 	/** Its fix, for a reader who may apply it. */
-	fix?: ( answer: A, ctx: FixContext ) => ReactNode;
+	fix?: ( answer: A, ctx: RowFixContext ) => ReactNode;
 };
 
 /**
@@ -179,7 +186,7 @@ function Step( {
 /**
  * A fix sent as one write, with its answer beside it, for a reader holding
  * its role; its text step for anyone else, who mounts no write. One button
- * sends `args` under `label`, or one per entry of `choices`.
+ * per entry of `choices` sends its args under its label.
  *
  * @param props The reader's role, the fix as words and buttons, and its write.
  * @return The fix.
@@ -187,21 +194,15 @@ function Step( {
 function Fix( {
 	can,
 	action,
-	label,
-	args = {},
-	choices = [ { label, args } ],
+	choices,
 	...send
 }: FixSend & {
 	/** Whether the reader holds the role. */
 	can: boolean;
 	/** The text step's action. */
 	action: string;
-	/** The button's words. */
-	label?: string;
-	/** Its named args. */
-	args?: Record< string, string >;
-	/** One button each, in place of `label` and `args`. */
-	choices?: FixChoice[];
+	/** One button each. */
+	choices: FixChoice[];
 } ): ReactElement {
 	return can ? (
 		// A new state may name a new write, which needs nodes of its own.
@@ -412,7 +413,9 @@ function MarkFormerClient( {
 			type="button"
 			className="button button-small"
 			aria-disabled={ owed }
-			{ ...useWriteControl( () => onAsk( button.current ) ) }
+			{ ...useWriteControl(
+				() => button.current && onAsk( button.current )
+			) }
 		>
 			{ __( 'Mark former client', 'newspack-intelligence' ) }
 		</button>
@@ -495,7 +498,7 @@ function answeredText( {
 	requests,
 }: Pick< SourceRow, 'last_ok_at' | 'failed' | 'requests' > ): ReactNode {
 	const count =
-		failed > 0 ? (
+		failed && requests ? (
 			<span
 				className={
 					failingShare( { failed, requests } )
@@ -533,7 +536,7 @@ const failingShare = ( {
 	failed,
 	requests,
 }: Pick< SourceRow, 'failed' | 'requests' > ): boolean =>
-	requests > 0 && failed / requests >= FAILING_SHARE;
+	Boolean( failed && requests && failed / requests >= FAILING_SHARE );
 
 /**
  * A failing row's cause: its error, when the reader may read it, and since
@@ -665,7 +668,7 @@ function queueText( queue: ExtractionSlice[ 'queue' ] ): string {
 				__( '%s new', 'newspack-intelligence' ),
 				count.format( queue.new )
 			),
-	].filter( Boolean );
+	].filter( present );
 	return metaLine(
 		0 < waiting
 			? sprintf(
@@ -761,6 +764,16 @@ const UNKNOWN = {
 	unknown: true,
 };
 
+/**
+ * The compositions an inactive slice offers to activate; none for a running
+ * worker whose state reads inactive.
+ *
+ * @param slice The collection slice.
+ * @return The compositions.
+ */
+const offered = ( slice: CollectionSlice ): string[] =>
+	'topologies' in slice ? slice.topologies : [];
+
 /** A worker running, whether busy or idle. */
 const RUNNING = {
 	word: __( 'Running', 'newspack-intelligence' ),
@@ -784,8 +797,8 @@ const STATES: {
 		inactive: {
 			word: __( 'Off', 'newspack-intelligence' ),
 			tone: 'is-neutral',
-			text: ( { topologies } ) =>
-				topologies.length
+			text: ( slice ) =>
+				offered( slice ).length
 					? __( 'Collecting is off.', 'newspack-intelligence' )
 					: createInterpolateElement(
 							__(
@@ -794,11 +807,11 @@ const STATES: {
 							),
 							{ code: <code /> }
 					  ),
-			fix: ( { topologies }, ctx ) =>
-				topologies.length > 0 && (
+			fix: ( slice, ctx ) =>
+				offered( slice ).length > 0 && (
 					<Fix
 						can={ ctx.canManage }
-						choices={ topologies.map( ( name ) => ( {
+						choices={ offered( slice ).map( ( name ) => ( {
 							label: name,
 							args: { name },
 						} ) ) }
@@ -821,15 +834,15 @@ const STATES: {
 			word: __( 'No lists file', 'newspack-intelligence' ),
 			tone: 'is-error',
 			fault: true,
-			text: ( { file } ) =>
-				file
+			text: ( slice ) =>
+				'file' in slice && slice.file
 					? sprintf(
 							/* translators: %s: the path the lists file belongs at. */
 							__(
 								'No lists file: create %s, empty if this site has no settings of its own.',
 								'newspack-intelligence'
 							),
-							file
+							slice.file
 					  )
 					: __(
 							'An administrator can create the lists file; an empty one will do.',
@@ -845,25 +858,30 @@ const STATES: {
 					'The worker has stopped sending its heartbeat.',
 					'newspack-intelligence'
 				),
-			fix: ( { topology }, ctx ) => (
-				<Fix
-					can={ ctx.canManage }
-					label={ __( 'Restart', 'newspack-intelligence' ) }
-					action={ __(
-						'restart the worker',
-						'newspack-intelligence'
-					) }
-					verb="restart"
-					ci="workers"
-					refresh={ ctx.refresh }
-					scope={ ctx.scope }
-					args={ { types: topology } }
-					texts={ {
-						busy: __( 'Restarting…', 'newspack-intelligence' ),
-						ok: __( 'Restarted.', 'newspack-intelligence' ),
-					} }
-				/>
-			),
+			fix: ( slice, ctx ) =>
+				'topology' in slice && (
+					<Fix
+						can={ ctx.canManage }
+						choices={ [
+							{
+								label: __( 'Restart', 'newspack-intelligence' ),
+								args: { types: slice.topology },
+							},
+						] }
+						action={ __(
+							'restart the worker',
+							'newspack-intelligence'
+						) }
+						verb="restart"
+						ci="workers"
+						refresh={ ctx.refresh }
+						scope={ ctx.scope }
+						texts={ {
+							busy: __( 'Restarting…', 'newspack-intelligence' ),
+							ok: __( 'Restarted.', 'newspack-intelligence' ),
+						} }
+					/>
+				),
 		},
 		down: {
 			word: __( 'Down', 'newspack-intelligence' ),
@@ -902,10 +920,15 @@ const STATES: {
 				ctx.firstFailing === source && (
 					<Fix
 						can={ ctx.canManage }
-						label={ __(
-							'Fetch all sources now',
-							'newspack-intelligence'
-						) }
+						choices={ [
+							{
+								label: __(
+									'Fetch all sources now',
+									'newspack-intelligence'
+								),
+								args: {},
+							},
+						] }
 						action={ __(
 							'fetch all sources now',
 							'newspack-intelligence'
@@ -975,7 +998,15 @@ const STATES: {
 			fix: ( backlog, ctx ) => (
 				<Fix
 					can={ ctx.canTune }
-					label={ __( 'Seed the ontology', 'newspack-intelligence' ) }
+					choices={ [
+						{
+							label: __(
+								'Seed the ontology',
+								'newspack-intelligence'
+							),
+							args: {},
+						},
+					] }
 					action={ __(
 						'seed the ontology',
 						'newspack-intelligence'
@@ -1029,7 +1060,12 @@ const STATES: {
 			fix: ( { first_day: since, last_day: until }, ctx ) => (
 				<Fix
 					can={ ctx.canManage }
-					label={ __( 'Re-resolve', 'newspack-intelligence' ) }
+					choices={ [
+						{
+							label: __( 'Re-resolve', 'newspack-intelligence' ),
+							args: { since, until },
+						},
+					] }
 					action={ __(
 						're-resolve those days',
 						'newspack-intelligence'
@@ -1037,7 +1073,6 @@ const STATES: {
 					verb="reresolve"
 					refresh={ ctx.refresh }
 					scope={ ctx.scope }
-					args={ { since, until } }
 					texts={ {
 						busy: __( 'Asking…', 'newspack-intelligence' ),
 						ok: __( 'Re-resolving.', 'newspack-intelligence' ),
@@ -1244,7 +1279,7 @@ const extractionState = ( {
  * @param source The source's row.
  * @return The state.
  */
-function sourceState( source: SourceRow ): string | null {
+function sourceState( source: SourceRow ): string {
 	if ( 'ok' === source.state && failingShare( source ) ) {
 		return 'partial';
 	}
@@ -1358,7 +1393,8 @@ function rowSpecs( {
 				extractionState( extraction ),
 				extraction
 			),
-		queueText( extraction?.queue ) &&
+		extraction?.queue &&
+			queueText( extraction.queue ) &&
 			spec(
 				'calls',
 				word( 'healthWords', 'calls' ),
@@ -1384,7 +1420,7 @@ function rowSpecs( {
 				one
 			)
 		),
-	].filter( Boolean );
+	].filter( present );
 }
 
 /**
@@ -1463,7 +1499,8 @@ const listFormat = (): Intl.ListFormat =>
 
 /**
  * The strip's one line, the first that holds of: the worst fault; a slice
- * refused; a slice owed; collection off, which outranks the unknown rows its
+ * refused; a slice owed; a slice it reads that answered nothing, as not fully
+ * known; collection off, which outranks the unknown rows its
  * expired snapshots leave; a row whose health is not known but a source that
  * has not reported yet; else how many sources it collects from, naming each
  * source that has not reported yet, the backlog row's cause, unless the row
@@ -1502,6 +1539,13 @@ function healthLine( {
 	if ( reads.some( ( read ) => read.loading ) ) {
 		return __( 'Reading the pipeline’s health…', 'newspack-intelligence' );
 	}
+	const waiting = rows.find( ( row ) => 'backlog' === row.key );
+	if ( ! collection || ! sources || ! waiting ) {
+		return __(
+			'The pipeline’s health is not fully known.',
+			'newspack-intelligence'
+		);
+	}
 	if ( 'inactive' === collection.state ) {
 		return __( 'Collecting is off.', 'newspack-intelligence' );
 	}
@@ -1517,7 +1561,6 @@ function healthLine( {
 			'newspack-intelligence'
 		);
 	}
-	const waiting = rows.find( ( row ) => 'backlog' === row.key );
 	const calls = rows.find( ( row ) => 'calls' === row.key );
 	return [
 		collectingText(
@@ -1561,13 +1604,13 @@ function EndingClients( {
 	/** Renders the health. */
 	children: ( endClient: EndClient ) => ReactElement;
 } ): ReactElement {
-	const endClient = useEndClient(
-		`${ scope }:former-client`,
-		sources,
-		'dead_clients'
-	);
-	const asked = useRef< number >( null );
-	const pressed = useRef< number >( null );
+	const endClient = useEndClient<
+		'dead_clients',
+		SharedReads[ 'sources' ],
+		DeadClient
+	>( `${ scope }:former-client`, sources, 'dead_clients' );
+	const asked = useRef< number | null >( null );
+	const pressed = useRef< number | null >( null );
 	useLayoutEffect( () => {
 		if ( null === pressed.current ) {
 			return;
@@ -1580,8 +1623,7 @@ function EndingClients( {
 		const left = panel.current.querySelectorAll( 'li' );
 		( left[ at ] ?? left[ left.length - 1 ] ?? panel.current ).focus();
 	} );
-	// A dead feed's fix asks about the feed's whole row.
-	const asking = endClient.asking as DeadClient | null;
+	const { asking } = endClient;
 	return (
 		<>
 			{ children( {
@@ -1590,11 +1632,13 @@ function EndingClients( {
 					if ( null !== endClient.owed ) {
 						return;
 					}
-					asked.current = panel.current
-						? [ ...panel.current.querySelectorAll( 'li' ) ].indexOf(
-								button.closest( 'li' )
-						  )
-						: -1;
+					const row = button.closest( 'li' );
+					asked.current =
+						panel.current && row
+							? [
+									...panel.current.querySelectorAll( 'li' ),
+							  ].indexOf( row )
+							: -1;
 					endClient.ask( client );
 				},
 			} ) }
@@ -2061,7 +2105,7 @@ function headerPhrase(
 		};
 	}
 	const held = backlog.answer?.held;
-	if ( '' === backlog.answer?.reason && held > 0 ) {
+	if ( '' === backlog.answer?.reason && held ) {
 		return {
 			text: sprintf(
 				/* translators: %d: items waiting to be matched. */
@@ -2183,8 +2227,8 @@ function FaultNotice( {
 function stoppedAt( stopped: HealthRow[], sources: SourceRow[] ): number {
 	const times = stopped
 		.map( ( row ) =>
-			'source' === row.table
-				? ( row.answer as SourceRow ).last_ok_at ?? 0
+			'class' in row.answer
+				? row.answer.last_ok_at ?? 0
 				: Math.max(
 						0,
 						...sources.map( ( one ) => one.last_ok_at ?? 0 )

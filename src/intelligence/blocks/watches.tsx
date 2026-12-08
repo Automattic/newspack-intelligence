@@ -13,8 +13,10 @@ import WatchRow from '../components/WatchRow';
 import { usePageRead } from '../hooks/usePageRead';
 import { useWriteControl } from '@newspack-nodes/shared/composition/page';
 import { useIntelActions } from '../layout/PageContext';
+import { isNumber, isString, shaped } from '@newspack-nodes/runtime/guards';
 import type { ReactElement } from 'react';
 import type {
+	CompositionBlockView,
 	ControlsProps,
 	ViewProps,
 } from '@newspack-nodes/shared/composition/CompositionView';
@@ -30,8 +32,9 @@ type WatchesAttributes = {
  * @param props The block's attributes.
  * @return The block.
  */
-function View( { attributes }: ViewProps ): ReactElement {
-	const { heading, max } = attributes as WatchesAttributes;
+function View( {
+	attributes: { heading, max },
+}: ViewProps< WatchesAttributes > ): ReactElement {
 	const { onOpenWatch, onNewWatch } = useIntelActions();
 	const newWatch = useWriteControl( onNewWatch );
 	const read = usePageRead( 'watches' );
@@ -82,17 +85,16 @@ function View( { attributes }: ViewProps ): ReactElement {
  * @return The controls.
  */
 function Controls( {
-	attributes: given,
+	attributes,
 	setAttributes,
-}: ControlsProps ): ReactElement {
-	const attributes = given as WatchesAttributes;
+}: ControlsProps< Partial< WatchesAttributes > > ): ReactElement {
 	return (
 		<>
 			<TextControl
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 				label={ __( 'Heading', 'newspack-intelligence' ) }
-				value={ attributes.heading }
+				value={ attributes.heading ?? '' }
 				onChange={ ( heading ) => setAttributes( { heading } ) }
 			/>
 			<RangeControl
@@ -108,4 +110,11 @@ function Controls( {
 	);
 }
 
-export default { View, Controls };
+export default {
+	attributes: shaped< WatchesAttributes >( {
+		heading: isString,
+		max: isNumber,
+	} ),
+	View,
+	Controls,
+} satisfies CompositionBlockView< WatchesAttributes >;
