@@ -64,7 +64,13 @@ cd tests && ../vendor/bin/phpunit --enforce-time-limit   # PHP; needs newspack-n
 
 ## Docs
 
-- Working guide: [`AGENTS.md`](AGENTS.md) — the streams, the node catalogue,
-  the topologies, the Intelligence page, the WordPress surface and the release
-  order
+- Working guide: [`AGENTS.md`](AGENTS.md) — the build and test commands, the
+  seams and item contracts, the file layout, the WordPress surface and the
+  release order
+- Architecture: [`docs/architecture.md`](docs/architecture.md) — the streams,
+  the projection, resolution, extraction, the reads, watches, the Ask,
+  curation, the MCP door, the sources, the topologies, the node catalogue and
+  the client roster
+- Dashboard: [`docs/dashboard.md`](docs/dashboard.md) — the Intelligence
+  page's modules, reads and writes, and its composed layouts
 - Substrate: `newspack-nodes`, the sibling plugin this one requires

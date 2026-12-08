@@ -12,7 +12,7 @@ const path = require( 'node:path' );
 
 const ROOT = path.resolve( __dirname, '../..' );
 
-/** What is read: the shipped trees, the plugin's two root files and the two docs. */
+/** What is read: the shipped trees, the plugin's two root files, the two docs and `docs/`. */
 const SHIPPED = [
 	'includes',
 	'src',
@@ -22,6 +22,7 @@ const SHIPPED = [
 	'uninstall.php',
 	'README.md',
 	'AGENTS.md',
+	'docs',
 ];
 
 /** The words no shipped file may hold, case aside. */
