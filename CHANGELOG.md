@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The Graph tab draws each entity as the rounded rect of its name.** The circle sized by item count, and the count written in it, are gone, and every name shows from a quarter scale up, where an entity outside the twelve the most items are about showed its name only under the pointer, selected or from twice scale. An entity's item count stays in its tooltip, and the inspector still lists the items about it.
+
 ## [0.52.8] - 2026-12-07
 
 ### Changed

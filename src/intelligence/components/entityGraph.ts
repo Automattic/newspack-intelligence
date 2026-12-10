@@ -1,11 +1,10 @@
 /**
  * The entity graph as the shared force graph draws it: what the `graph`
- * command answered as nodes and lines, each entity a circle holding how many
- * items are about it.
+ * command answered as nodes and lines, each entity the rect of its name, its
+ * items in its tooltip.
  */
 
-import { circleSize, nameTheMost } from '@newspack-nodes/shared/forceGraph';
-import { entityName, itemsPhrase, metaLine, pageFormat } from './format';
+import { entityName, itemsPhrase, metaLine } from './format';
 import { word, words } from './words';
 import {
 	arrayOf,
@@ -156,18 +155,11 @@ const DISTANCE = 600;
 /** What a joined entity carries, so the lines it holds do not pile names up. */
 const JOINED_CHARGE = -6000;
 
-/** How much larger than the shared size a circle draws, against that charge. */
-const CIRCLE_SCALE = 3;
-
-/** The least radius a circle takes before its scale, a fifth of the most. */
-const LEAST_RADIUS = 5;
-
 /**
- * The answer as the force graph draws it: every entity, colored by its
- * type's place in the vocabulary, a circle sized by its share of the most
- * items any entity drawn holds and holding its count in the page's language,
- * and a line for each pair sharing at least `minShared` items, pulling less
- * the more lines its less joined end has.
+ * The answer as the force graph draws it: every entity a line joins, named
+ * and colored by its type's place in the vocabulary, and a line for each pair
+ * sharing at least `minShared` items, pulling less the more lines its less
+ * joined end has.
  *
  * @param answer  What `graph` answered, or the part of it drawn.
  * @param options How many items a line must stand for.
@@ -188,23 +180,15 @@ export function toEntityGraph(
 	for ( const place of drawn.flatMap( ( [ a, b ] ) => [ a, b ] ) ) {
 		joins.set( place, ( joins.get( place ) ?? 0 ) + 1 );
 	}
-	const joined = entities.filter( ( _, place ) => joins.has( place ) );
-	const most = joined.reduce(
-		( high, { items } ) => Math.max( high, items ),
-		0
-	);
-	const count = pageFormat( Intl.NumberFormat );
-	const items = new Map( joined.map( ( { key, items: n } ) => [ key, n ] ) );
-	const drawnNodes = joined.map( ( entity ) => ( {
-		id: entity.key,
-		label: labelOf( entity ),
-		className: `is-type-${ types.indexOf( entity.type ) + 1 }`,
-		title: titleOf( entity ),
-		charge: JOINED_CHARGE,
-		size: CIRCLE_SCALE * circleSize( entity.items, most, LEAST_RADIUS ),
-		detail: count.format( entity.items ),
-	} ) );
-	const nodes = nameTheMost( drawnNodes, ( { id } ) => items.get( id ) );
+	const nodes = entities
+		.filter( ( _, place ) => joins.has( place ) )
+		.map( ( entity ) => ( {
+			id: entity.key,
+			label: labelOf( entity ),
+			className: `is-type-${ types.indexOf( entity.type ) + 1 }`,
+			title: titleOf( entity ),
+			charge: JOINED_CHARGE,
+		} ) );
 	const links = drawn.map( ( [ a, b, shared ] ) => {
 		const [ source, target ] = [ entities[ a ].key, entities[ b ].key ];
 		return {

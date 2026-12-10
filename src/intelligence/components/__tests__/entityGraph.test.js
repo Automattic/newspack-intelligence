@@ -1,9 +1,9 @@
 /* eslint-env jest */
 /**
- * The `graph` answer as the force graph draws it: a node for every entity
- * whatever the least shared, a line for each pair sharing at least that many,
- * no hull, each entity a circle holding its item count, and what the shared
- * lighting makes of a selection.
+ * The `graph` answer as the force graph draws it: a line for each pair
+ * sharing at least the least shared, a node for each entity a line joins, no
+ * hull, each entity the rect of its name with its item count in its tooltip,
+ * and what the shared lighting makes of a selection.
  */
 
 import { lightGraph } from '@newspack-nodes/shared/forceGraph';
@@ -58,17 +58,6 @@ const TYPE = Object.fromEntries(
 	] )
 );
 
-/**
- * A circle's size for a share of the most items: three times the shared size
- * from a least radius of 5, so the largest is five times the smallest, since
- * the graph's charge spreads it far wider than its circles.
- *
- * @param {number} items Its items.
- * @param {number} most  The most any entity drawn holds.
- * @return {number} Its size.
- */
-const sized = ( items, most ) => 3 * ( 5 + 20 * Math.sqrt( items / most ) );
-
 beforeEach( () => {
 	window.NewspackNodesData = pageData();
 	document.documentElement.lang = '';
@@ -89,7 +78,7 @@ describe( 'ofTypes', () => {
 } );
 
 describe( 'toEntityGraph', () => {
-	it( 'draws every entity a line joins, in the answer’s order, colored by its type and titled by type, roles and items', () => {
+	it( 'draws every entity a line joins as its name, in the answer’s order, colored by its type and titled by type, roles and items', () => {
 		expect( toEntityGraph( ANSWER, { minShared: 9 } ).nodes ).toEqual( [
 			{
 				id: 'organization:harbor-ledger',
@@ -97,10 +86,6 @@ describe( 'toEntityGraph', () => {
 				className: TYPE.organization,
 				title: 'Harbor Ledger\nOutfit, Rival, Lapsed member, 31 items',
 				charge: -6000,
-				size: 75,
-				detail: '31',
-				landmark: true,
-				quiet: false,
 			},
 			{
 				id: 'person:ida-marsh',
@@ -108,10 +93,6 @@ describe( 'toEntityGraph', () => {
 				className: TYPE.person,
 				title: 'person:ida-marsh\nHuman, 12 items',
 				charge: -6000,
-				size: sized( 12, 31 ),
-				detail: '12',
-				landmark: true,
-				quiet: false,
 			},
 			{
 				id: 'organization:prairie-signal',
@@ -119,62 +100,8 @@ describe( 'toEntityGraph', () => {
 				className: TYPE.organization,
 				title: 'Prairie Signal\nOutfit, Lapsed member, 7 items',
 				charge: -6000,
-				size: sized( 7, 31 ),
-				detail: '7',
-				landmark: true,
-				quiet: false,
 			},
 		] );
-	} );
-
-	it( 'names the twelve entities the most items are about at every scale, the rest on demand', () => {
-		const many = {
-			entities: Array.from( { length: 14 }, ( _, place ) => ( {
-				key: `topic:kea-${ place }`,
-				name: `Kea ${ place }`,
-				type: 'topic',
-				roles: [],
-				items: 14 - place,
-			} ) ),
-			pairs: Array.from( { length: 13 }, ( _, place ) => [
-				place,
-				place + 1,
-				3,
-			] ),
-		};
-		const { nodes } = toEntityGraph( many, { minShared: 1 } );
-		expect( nodes.map( ( { landmark } ) => landmark ) ).toEqual( [
-			...Array( 12 ).fill( true ),
-			false,
-			false,
-		] );
-		expect( nodes.map( ( { quiet } ) => quiet ) ).toEqual( [
-			...Array( 12 ).fill( false ),
-			true,
-			true,
-		] );
-	} );
-
-	it( 'names by items, whatever order the answer gives', () => {
-		const rising = {
-			entities: Array.from( { length: 14 }, ( _, place ) => ( {
-				key: `topic:weka-${ place }`,
-				name: `Weka ${ place }`,
-				type: 'topic',
-				roles: [],
-				items: place + 1,
-			} ) ),
-			pairs: Array.from( { length: 13 }, ( _, place ) => [
-				place,
-				place + 1,
-				3,
-			] ),
-		};
-		expect(
-			toEntityGraph( rising, { minShared: 1 } )
-				.nodes.filter( ( { quiet } ) => quiet )
-				.map( ( { id } ) => id )
-		).toEqual( [ 'topic:weka-0', 'topic:weka-1' ] );
 	} );
 
 	it( 'draws no entity a line does not join', () => {
@@ -186,35 +113,6 @@ describe( 'toEntityGraph', () => {
 		expect( toEntityGraph( ANSWER, { minShared: 99 } ).nodes ).toEqual(
 			[]
 		);
-	} );
-
-	it( 'sizes each circle by the most items an entity it draws holds', () => {
-		const part = ofTypes( ANSWER, [ 'organization', 'event' ] );
-		expect(
-			toEntityGraph( part, { minShared: 9 } ).nodes.map(
-				( { size } ) => size
-			)
-		).toEqual( [ 75, sized( 7, 31 ) ] );
-		const apart = { ...ANSWER, pairs: [ [ 1, 2, 8 ] ] };
-		expect(
-			toEntityGraph( apart, { minShared: 8 } ).nodes.map(
-				( { size } ) => size
-			)
-		).toEqual( [ 75, sized( 7, 12 ) ] );
-	} );
-
-	it( 'writes an item count in the page’s own language', () => {
-		document.documentElement.lang = 'de';
-		const many = {
-			entities: [
-				{ ...ANSWER.entities[ 0 ], items: 48213 },
-				ANSWER.entities[ 1 ],
-			],
-			pairs: [ [ 0, 1, 9 ] ],
-		};
-		expect(
-			toEntityGraph( many, { minShared: 9 } ).nodes[ 0 ].detail
-		).toBe( '48.213' );
 	} );
 
 	it( 'gives each type a color of its own', () => {
@@ -331,17 +229,23 @@ describe( 'the shared lighting', () => {
 		] );
 	} );
 
-	it( 'keeps each circle’s size and count', () => {
+	it( 'keeps each entity’s name and its tooltip’s items', () => {
 		const lit = lightGraph(
 			toEntityGraph( ANSWER, { minShared: 9 } ),
 			'person:ida-marsh'
 		);
 		expect(
-			lit.nodes.map( ( { size, detail } ) => [ size, detail ] )
+			lit.nodes.map( ( { label, title } ) => [ label, title ] )
 		).toEqual( [
-			[ 75, '31' ],
-			[ sized( 12, 31 ), '12' ],
-			[ sized( 7, 31 ), '7' ],
+			[
+				'Harbor Ledger',
+				'Harbor Ledger\nOutfit, Rival, Lapsed member, 31 items',
+			],
+			[ 'person:ida-marsh', 'person:ida-marsh\nHuman, 12 items' ],
+			[
+				'Prairie Signal',
+				'Prairie Signal\nOutfit, Lapsed member, 7 items',
+			],
 		] );
 	} );
 } );

@@ -1,6 +1,6 @@
 /* eslint-env jest */
 /**
- * The graph's paint: each type's color on a box or a circle, the lines at
+ * The graph's paint: each type's color on a box, the lines at
  * rest, what a selection lights and dims, and the canvas's height. The force
  * graph's own sheet and this plugin's ship in files that may load in either
  * order, so each is read both ways, and the colors are resolved under every
@@ -176,15 +176,14 @@ const onCanvas = ( slug, part, at, longhand ) =>
  * @param {string} slug       The skin.
  * @param {string} [longhand] The longhand; the stroke without one.
  * @param {string} [view]     The view's classes, such as `is-far`.
- * @param {string} [element]  The shape's element, a box's `rect` or a `circle`.
  * @return {string[]} The values, in the vocabulary's order.
  */
-const typeColors = ( slug, longhand = 'stroke', view = '', element = 'rect' ) =>
+const typeColors = ( slug, longhand = 'stroke', view = '' ) =>
 	graphOf( null ).nodes.map( ( { className } ) =>
 		schemed(
 			onCanvas(
 				slug,
-				`<g class="${ BLOCK }__view ${ view }"><g class="${ BLOCK }__node ${ className }"><${ element } class="${ BLOCK }__shape"></${ element }></g></g>`,
+				`<g class="${ BLOCK }__view ${ view }"><g class="${ BLOCK }__node ${ className }"><rect class="${ BLOCK }__shape"></rect></g></g>`,
 				`.${ BLOCK }__shape`,
 				longhand
 			),
@@ -292,29 +291,6 @@ describe( 'the graph’s paint', () => {
 							} 85%, ${ under })`
 					)
 				);
-			} );
-
-			it( 'paints each circle as it paints a box, over the shared ring', () => {
-				for ( const [ longhand, view ] of [
-					[ 'stroke', '' ],
-					[ 'fill', '' ],
-					[ 'fill', 'is-far' ],
-				] ) {
-					expect(
-						typeColors( slug, longhand, view, 'circle' )
-					).toEqual( typeColors( slug, longhand, view ) );
-				}
-			} );
-
-			it( 'writes a circle’s count in the ink', () => {
-				expect(
-					paintedOn(
-						slug,
-						`<g class="${ BLOCK }__node is-type-1"><circle class="${ BLOCK }__shape"></circle><text class="${ BLOCK }__detail"></text></g>`,
-						`.${ BLOCK }__detail`,
-						'fill'
-					)
-				).toBe( tokenOf( slug, '--ink' ) );
 			} );
 
 			it( 'draws a line faintly at rest over the page’s ground, in the accent lit, and fainter dimmed', () => {

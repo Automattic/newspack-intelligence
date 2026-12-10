@@ -1,6 +1,6 @@
 /**
  * The `graph` block: every entity the items a reader may read are about, on
- * the shared force graph, each a circle holding how many items are about it,
+ * the shared force graph, each the rect of its name, its items in its tooltip,
  * and a line for each one and what its Related list holds, sharing at least
  * the slider's count of items. The slider filters what it holds, and so does
  * a checkbox for each type, organizations alone at first, which lays the
