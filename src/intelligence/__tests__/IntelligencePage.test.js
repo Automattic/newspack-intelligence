@@ -1618,10 +1618,9 @@ describe( 'IntelligencePage', () => {
 				screen.getByText( 'This could not be read just now.' )
 			).toBeInTheDocument();
 			expect(
-				screen.getByText(
-					'This layout names a block or a setting this version does not have.',
-					{ exact: false }
-				)
+				screen.getByText( 'This layout cannot be shown.', {
+					exact: false,
+				} )
 			).toBeInTheDocument();
 			expect( wire.sent( 'briefing' ) ).toEqual( [] );
 		} );

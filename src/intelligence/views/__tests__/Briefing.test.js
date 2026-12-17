@@ -3,8 +3,8 @@
  * Briefing draws the page data's Briefing layout under the shared header,
  * each block by its view on the page itself, and reads the week once for
  * its `since` and `week` blocks, through the categories its `week` names. A block whose read fails shows
- * the read error in its own place while the rest render; a layout that no
- * longer reads shows the shared read error. A curator finds **Edit layout**
+ * the read error in its own place while the rest render; a refused
+ * layout shows the shared read error. A curator finds **Edit layout**
  * in the ⋯ menu at the end of the Briefing's header; a reader finds no menu.
  */
 
@@ -244,7 +244,7 @@ describe( 'Briefing', () => {
 		).toHaveLength( 10 );
 	} );
 
-	it( 'shows the shared read error for a layout that no longer reads', async () => {
+	it( 'shows the shared read error for a refused layout', async () => {
 		props.layout = {
 			context: 'newspack-intelligence/briefing',
 			error: 'this layout could not be read',

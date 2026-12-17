@@ -1,8 +1,8 @@
 /* eslint-env jest */
 /**
  * The Graph tab draws the page data's graph layout under the shared header,
- * whose ⋯ menu offers a curator **Edit layout**; a layout that no longer
- * reads shows the shared read error.
+ * whose ⋯ menu offers a curator **Edit layout**; a refused
+ * layout shows the shared read error.
  */
 
 import { fireEvent, screen } from '@testing-library/react';
@@ -128,7 +128,7 @@ describe( 'Graph', () => {
 		expect( mockLoads ).toEqual( [ '?view=graph&edit=graph' ] );
 	} );
 
-	it( 'shows the shared read error for a layout that no longer reads', () => {
+	it( 'shows the shared read error for a refused layout', () => {
 		renderGraph( {
 			layout: {
 				context: 'newspack-intelligence/graph',
