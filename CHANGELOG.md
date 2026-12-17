@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The timeline block starts at its first page when its entity or its `limit` changes.** The page number outlived both, so a block moved from page 4 of one entity to another with a single page asked for a page that entity did not have. The layout editor's preview showed it, where both change under a block that stays on the page.
+
 ## [0.52.9] - 2026-12-10
 
 ### Changed

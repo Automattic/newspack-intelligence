@@ -564,6 +564,39 @@ describe( 'timeline', () => {
 		] );
 	} );
 
+	it.each( [
+		[ 'of another entity', {}, 'place:kea-point', '--limit=7' ],
+		[ 'of another page size', { limit: 9 }, KEY, '--limit=9' ],
+	] )(
+		'starts a list %s at its first page',
+		async ( _, change, key, limit ) => {
+			const activity = {
+				heading: 'Activity',
+				published: 'none',
+				layout: 'activity',
+				limit: 7,
+			};
+			const { rerender } = renderBlock( timeline, activity );
+			await screen.findByText( 'Page 1 of 2' );
+			fireEvent.click( screen.getByRole( 'button', { name: 'Next' } ) );
+			await screen.findByText( 'Page 2 of 2' );
+
+			rerender(
+				onPage(
+					timeline,
+					{ ...activity, ...change },
+					{ entity_key: key }
+				)
+			);
+
+			await screen.findByText( 'Page 1 of 2' );
+			expect( wire.sent( 'timeline' ).at( -1 ) ).toEqual( [
+				key,
+				limit,
+			] );
+		}
+	);
+
 	it( 'shows only what the entity published when it says so', async () => {
 		renderBlock( timeline, {
 			heading: 'Its own stories',

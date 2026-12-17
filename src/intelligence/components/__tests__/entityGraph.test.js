@@ -116,9 +116,26 @@ describe( 'toEntityGraph', () => {
 	} );
 
 	it( 'gives each type a color of its own', () => {
-		expect( new Set( Object.values( TYPE ) ).size ).toBe( 6 );
-		expect( TYPE.organization ).toBe( 'is-type-1' );
-		expect( TYPE.event ).toBe( 'is-type-6' );
+		const types = Object.keys( VOCABULARY.typeWords );
+		const { nodes } = toEntityGraph(
+			{
+				entities: types.map( ( type ) => ( {
+					...ANSWER.entities[ 3 ],
+					key: `${ type }:heron`,
+					type,
+				} ) ),
+				pairs: types.map( ( _, place ) => [ 0, place, 9 ] ),
+			},
+			{ minShared: 9 }
+		);
+		expect( nodes.map( ( { className } ) => className ) ).toEqual( [
+			'is-type-1',
+			'is-type-2',
+			'is-type-3',
+			'is-type-4',
+			'is-type-5',
+			'is-type-6',
+		] );
 	} );
 
 	it( 'draws a line for each pair at or above the least shared, as wide as they share', () => {

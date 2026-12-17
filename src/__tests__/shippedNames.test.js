@@ -16,6 +16,7 @@ const ROOT = path.resolve( __dirname, '../..' );
 const SHIPPED = [
 	'includes',
 	'src',
+	'layouts',
 	'topologies',
 	'examples',
 	'newspack-intelligence.php',

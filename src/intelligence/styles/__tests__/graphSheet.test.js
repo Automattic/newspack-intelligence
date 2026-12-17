@@ -338,7 +338,10 @@ describe( 'the graph’s paint', () => {
 							`<button class="${ names }"></button>`,
 							'button',
 							longhand,
-							[ [ SHEET, SHARED ] ]
+							[
+								[ SHEET, SHARED ],
+								[ SHARED, SHEET ],
+							]
 						)
 					);
 				const pill =

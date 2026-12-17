@@ -160,6 +160,7 @@ function Published( {
 			<div id={ id } hidden={ ! open }>
 				{ open && (
 					<Items
+						key={ `${ entityKey }:${ limit }` }
 						entityKey={ entityKey }
 						published
 						layout={ layout }
@@ -184,7 +185,7 @@ function View( { attributes }: ViewProps< TimelineAttributes > ): ReactElement {
 	return (
 		<Section heading={ heading }>
 			<Items
-				key={ 'only' === published ? 'published' : 'timeline' }
+				key={ `${ 'only' === published }:${ key }:${ limit }` }
 				entityKey={ key }
 				published={ 'only' === published }
 				layout={ layout }
