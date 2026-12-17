@@ -2,7 +2,7 @@
  * A composed Intelligence page's layout, laid out by the substrate's frame:
  * Intelligence's blocks under the page they stand on, sent for its command
  * group, the page naming an operator (`CanManage`), who alone reads why a
- * block could not render or a stored layout no longer reads.
+ * block could not render or its context's check refused a stored layout.
  *
  * The reader half of Intelligence's layouts: it imports no block library.
  */

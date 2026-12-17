@@ -27,7 +27,6 @@ use Newspack_Nodes\Config;
 use Newspack_Nodes\Topology_Analyzer;
 use Newspack_Nodes\Topology_Registry;
 use Newspack_Nodes\Tests\TestCase;
-use PHPUnit\Framework\Attributes\DataProvider;
 use function Newspack_Intelligence\enqueue_intelligence_assets;
 use function Newspack_Intelligence\register_intelligence_admin_page;
 use const Newspack_Intelligence\INTELLIGENCE_MENU_SLUG;
@@ -143,42 +142,20 @@ final class IntelligencePageTest extends TestCase {
 		$this->assertArrayNotHasKey( LAYOUT_EDITOR_HANDLE, $GLOBALS['_registered_scripts'] ?? [] );
 	}
 
-	/**
-	 * A stored layout that no longer reads stands where the layout would,
-	 * and the page still renders for a signed-in user: a reader's page holds
-	 * the class word, an operator's the refusal.
-	 *
-	 * @param string $scope The session scope the page renders under.
-	 * @param string $error What the page holds for the lens layout.
-	 */
-	#[DataProvider( 'unread_layouts' )]
-	public function test_a_layout_that_no_longer_reads_is_sent_as_its_refusal( string $scope, string $error ): void {
+	/** A stored layout naming a retired block sends the page its default, and the refusal reaches stderr alone. */
+	public function test_a_layout_that_no_longer_parses_is_sent_as_the_default(): void {
 		\update_option( Composition_Store::OPTION_PREFIX . 'newspack-intelligence/lens', [ 'markup' => '<!-- wp:newspack-intelligence/retired /-->', 'actor' => 'heron-ops', 'ts' => 1792000000.5 ] );
 		self::sign_in( 8402, 'heron-ops', 'manage_options' );
-		Capabilities::$session_scope = $scope;
+		Capabilities::$session_scope = Capabilities::READ;
 		$_GET                        = [ 'page' => INTELLIGENCE_MENU_SLUG ];
+		$stderr                      = $this->capture_stderr();
 
 		enqueue_intelligence_assets( self::PAGE_HOOK );
 
-		$this->assertSame(
-			[
-				'context' => 'newspack-intelligence/lens',
-				'error'   => $error,
-			],
-			$this->localized( 'newspack-intelligence' )['compositions']['newspack-intelligence/lens']
-		);
-	}
-
-	/**
-	 * Each scope, and what its page holds for a layout that no longer reads.
-	 *
-	 * @return array<string,array{0:string,1:string}>
-	 */
-	public static function unread_layouts(): array {
-		return [
-			'a reader'    => [ Capabilities::READ, 'this layout could not be read' ],
-			'an operator' => [ Capabilities::MANAGE, 'composition newspack-intelligence/lens: newspack-intelligence/retired is not a declared block' ],
-		];
+		$lens = $this->localized( 'newspack-intelligence' )['compositions']['newspack-intelligence/lens'];
+		$this->assertSame( 'default', $lens['source'] );
+		$this->assertArrayNotHasKey( 'error', $lens );
+		$this->assertCount( 1, self::stderr_lines( $stderr, 'newspack-intelligence/retired is not a declared block' ) );
 	}
 
 	public function test_a_reader_gets_the_intelligence_menu_under_the_read_capability(): void {

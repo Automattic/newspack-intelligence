@@ -2183,7 +2183,8 @@ and its answer that user's tiers. The page's `AskBox`, the `ask` block's
 component, stands on Search under the block's declared defaults, which
 the page data carries as `askDefaults`, whatever any layout holds, and on a team view or a profile whose layout holds the block under
 its `label`, `placeholder` and `examples`; the Briefing context does not
-take the block, so a stored Briefing layout holding it reads as refused.
+take the block, so a stored Briefing layout holding it reads as the
+default and stays stored.
 `IntelligencePage` holds Search's ask, `{ key, at, gaveUp, question }`, so
 a switch to another view and back keeps it until **Clear**: the box sends `ask`,
 the question alone, through `useIntelWrite`,

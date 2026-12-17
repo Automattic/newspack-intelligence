@@ -1579,7 +1579,7 @@ describe( 'IntelligencePage', () => {
 					...COMPOSITIONS,
 					[ context ]: {
 						context,
-						error: `composition ${ context }: newspack-intelligence/retired is not a declared block`,
+						error: 'newspack-intelligence/week categories: no lens: desk-q3',
 					},
 				} );
 				fireEvent.click( nav( tab ) );
@@ -1602,12 +1602,12 @@ describe( 'IntelligencePage', () => {
 			}
 		);
 
-		it( 'shows a curator a Briefing naming the retired aside as the read error, with Restore default', async () => {
+		it( 'shows a curator a Briefing naming a lens never saved as the read error, with Restore default', async () => {
 			renderPage( true, false, {
 				...COMPOSITIONS,
 				'newspack-intelligence/briefing': {
 					context: 'newspack-intelligence/briefing',
-					error: 'composition newspack-intelligence/briefing: newspack-intelligence/aside is not a declared block',
+					error: 'newspack-intelligence/week categories: no lens: desk-q3',
 				},
 			} );
 
@@ -1684,17 +1684,17 @@ describe( 'IntelligencePage', () => {
 			).not.toHaveLength( 0 );
 		} );
 
-		it( 'shows a layout that no longer reads as the read error in its place', async () => {
+		it( 'shows a layout its check refuses as the read error in its place', async () => {
 			renderPage( false, true, {
 				...COMPOSITIONS,
 				'newspack-intelligence/briefing': {
 					context: 'newspack-intelligence/briefing',
-					error: 'composition newspack-intelligence/briefing: newspack-intelligence/retired is not a declared block',
+					error: 'newspack-intelligence/week categories: no lens: desk-q3',
 				},
 			} );
 			expect(
 				await screen.findByText(
-					'composition newspack-intelligence/briefing: newspack-intelligence/retired is not a declared block'
+					'newspack-intelligence/week categories: no lens: desk-q3'
 				)
 			).toBeInTheDocument();
 			expect( wire.sent( 'briefing' ) ).toEqual( [] );

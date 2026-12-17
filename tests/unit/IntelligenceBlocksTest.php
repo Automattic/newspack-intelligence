@@ -102,22 +102,25 @@ final class IntelligenceBlocksTest extends TestCase {
 	}
 
 	/**
-	 * A stored layout naming a retired aside is refused, never migrated.
+	 * A stored layout naming a retired aside reads as the default, and stays
+	 * stored as it was: nothing migrates it.
 	 *
 	 * @param string $aside The retired block.
 	 */
 	#[DataProvider( 'retired_asides' )]
-	public function test_a_stored_layout_naming_an_old_aside_is_refused( string $aside ): void {
-		\update_option( Composition_Store::OPTION_PREFIX . 'newspack-intelligence/entity', [ 'markup' => "<!-- wp:{$aside} -->\n<!-- wp:newspack-intelligence/related {\"limit\":7} /-->\n<!-- /wp:{$aside} -->", 'actor' => 'egret-ops', 'ts' => 1792000411.5 ] );
+	public function test_a_stored_layout_naming_an_old_aside_reads_as_the_default( string $aside ): void {
+		$option = Composition_Store::OPTION_PREFIX . 'newspack-intelligence/entity';
+		$stored = [ 'markup' => "<!-- wp:{$aside} -->\n<!-- wp:newspack-intelligence/related {\"limit\":7} /-->\n<!-- /wp:{$aside} -->", 'actor' => 'egret-ops', 'ts' => 1792000411.5 ];
+		\update_option( $option, $stored );
 		self::sign_in( self::HOLDER, 'egret-analyst', 'manage_options' );
+		$stderr = $this->capture_stderr();
 
-		$this->assertSame(
-			[
-				'context' => 'newspack-intelligence/entity',
-				'error'   => "composition newspack-intelligence/entity: {$aside} is not a declared block",
-			],
-			Composition_Store::page_data( [ 'newspack-intelligence/entity' ] )['newspack-intelligence/entity']
-		);
+		$layout = Composition_Store::page_data( [ 'newspack-intelligence/entity' ] )['newspack-intelligence/entity'];
+
+		$this->assertSame( 'default', $layout['source'] );
+		$this->assertSame( Composition::validate( 'newspack-intelligence/entity', Composition::default_markup( 'newspack-intelligence/entity' ) ), $layout['blocks'] );
+		$this->assertSame( $stored, \get_option( $option ) );
+		$this->assertCount( 1, self::stderr_lines( $stderr, "{$aside} is not a declared block" ) );
 	}
 
 	/** No Intelligence block reaches the server's block registry, so no post, site or widget editor offers one. */

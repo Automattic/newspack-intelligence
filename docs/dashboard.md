@@ -111,8 +111,8 @@ columns, headings and prose counted with the rest; every page lays its
 blocks out in the core blocks every context admits, the profile's default
 in a 66.66% and a 33.33% `core/column`, and admits no shared block. A
 stored layout naming either retired aside, `newspack-intelligence/aside` or
-`newspack-nodes/aside`, is refused, not migrated, until a curator restores
-the default. No block
+`newspack-nodes/aside`, reads as the default and stays stored, not
+migrated. No block
 reaches `register_block_type()`, so no post, site or widget editor offers
 one. Each context's `check` refuses a block naming, in `lens`, `lenses` or
 `categories`, a lens never saved (`no lens: <key>`), in `folders` a
@@ -122,7 +122,7 @@ a key whose merge chain is broken among them, whatever tiers the caller
 holds, because every reader reads every layout; a block naming no key reads
 nothing. `enqueue_intelligence_assets()` localizes
 `Composition_Store::page_data()` for the four contexts as `compositions`,
-a layout that no longer reads standing as `{ context, error }`, `error`
+a layout its context's `check` refuses standing as `{ context, error }`, `error`
 the refusal for a `manage` caller and `this layout could not be read` for
 anyone else, since a refusal can name a restricted entity's key, and hands
 `Composition::enqueue_editor()` the four pages, each mapped to its
@@ -159,7 +159,7 @@ and the Graph's as the view itself and a team view's or a profile's below its fi
 header, core's columns side by side from 782 px and stacked below that; a
 block that cannot render shows the substrate's
 `Unread` in its place, its reason for an operator alone. A stored layout
-that no longer reads shows the shared read error with no Try again, its
+its context's `check` refuses shows the shared read error with no Try again, its
 refusal beneath for an operator, and for a curator **Restore default**, which the substrate asks
 first and sends as `compositions restore`. A curator finds **Edit layout**
 in the Briefing's and the Graph's header menu and in a team view's or a profile's ⋯ menu
